@@ -846,8 +846,8 @@ def detect_wood_board(img):
     return (x0, y0, x1, y1)
 
 
-def _wood_line_profiles(rgb, board_rect):
-    """盤領域内の細い暗線の列プロファイル・行プロファイルを返す（各要素 0-255＝細線画素の割合×255）。
+def _wood_thin_masks(rgb, board_rect):
+    """盤領域内の細い暗線のマスク (縦線用, 横線用) を返す（L 画像・255＝細線の画素・座標は縁 WOOD_EDGE_PAD を除いた盤領域）。
 
     「両側 WOOD_THIN_GAP px が非暗」の細線マスクを PIL の C 演算（point/offset/invert/multiply）で
     作り、BOX リサイズで軸ごとに畳む＝純 Python の全画素走査を避ける（実測 15-16ms/軸ペア）。
@@ -864,10 +864,20 @@ def _wood_line_profiles(rgb, board_rect):
     up = ImageChops.invert(ImageChops.offset(dark, 0, WOOD_THIN_GAP))
     down = ImageChops.invert(ImageChops.offset(dark, 0, -WOOD_THIN_GAP))
     thin_h = ImageChops.multiply(dark, ImageChops.multiply(up, down))
-    w, h = dark.size
+    return thin_v, thin_h
+
+
+def _wood_mask_profiles(thin_v, thin_h):
+    """細線マスクを軸ごとに畳んだ (列プロファイル, 行プロファイル)。各要素 0-255＝細線画素の割合×255"""
+    w, h = thin_v.size
     col_profile = list(thin_v.resize((w, 1), Image.BOX).tobytes())
     row_profile = list(thin_h.resize((1, h), Image.BOX).tobytes())
     return col_profile, row_profile
+
+
+def _wood_line_profiles(rgb, board_rect):
+    """盤領域内の細い暗線の列プロファイル・行プロファイルを返す（各要素 0-255＝細線画素の割合×255）"""
+    return _wood_mask_profiles(*_wood_thin_masks(rgb, board_rect))
 
 
 def _wood_line_peaks(profile):
@@ -923,19 +933,192 @@ def _wood_fit_line_progression(peaks, sizes):
     return count, tuple(base + k * gap for k in range(count))
 
 
+# --- 格子線検出の第2段: 石で混んだ盤（櫛フィット）。上のピーク列フィットが不成立のときだけ使う ---
+# 石が増えると線は石の無い交点の周りにしか見えず、「最大値の半分超」のピークが線本数の 6 割を割る
+# （実測 2026-11-20 野狐 19 路: 189 手目で 縦 11 / 横 11、終局図で 縦 9 / 横 8）。閾値を下げても分離できない
+# （白石の陰影が作る偽の細線 16〜49 と、ほぼ隠れた本物の線 38〜48 が重なる）ので、ピークを拾う代わりに
+# 「n 本・等間隔」の櫛をプロファイルに当てて細線をいちばん多く拾う位置を探し、出た格子を2次元で検算する
+WOOD_COMB_MAX_MARGIN = 1.7  # 端の線から盤領域の縁までの余白の上限[セル]（実測 野狐 0.2〜0.4・木目盤 19 路の帯つき 1.3）
+WOOD_COMB_MAX_ASYMMETRY = 0.75  # 両側の余白の差の上限[セル]（実測 0.19 以下。線 1 本ぶんずれた櫛は差が 2 セル）
+WOOD_COMB_WINDOW = 2  # 櫛の歯が線を拾う許容[px]。間隔・位置の探索の刻みと対（刻みを粗くするならここも広げる）
+WOOD_COMB_VISIBLE_CELLS = 0.5  # 細線がこのセル数ぶん見えていれば「その線は見えている」と数える
+WOOD_COMB_MIN_SUPPORT = 0.75  # 見えている線の割合の下限
+WOOD_COMB_MID_MAX = 0.5  # 線と線の中間の見え方（中央値）の上限（線の中央値比）＝倍の間隔の偽の櫛を落とす
+WOOD_CROSS_ARM_RATIO = 0.3  # 検算で見る「腕」＝交点から線に沿って セル×この値 離れた点（石の半径 0.5 の外・隣の石の手前）
+WOOD_CROSS_MIN_SHARE = 0.8  # 腕が1本でも見える交点のうち、腕が全部見える交点の割合の下限
+
+
+def _wood_median(values):
+    ordered = sorted(values)
+    return ordered[len(ordered) // 2] if ordered else 0
+
+
+def _wood_comb_axis(profile, n, gap_range=None):
+    """profile（細線の列/行プロファイル）に n 本・等間隔の櫛を当てる。(拾った量, 位置タプル) か None。
+
+    間隔と基点を総当たりし、歯の位置（±WOOD_COMB_WINDOW px）の細線の量の合計が最大の櫛を採る。
+    候補にするのは (1) 見えている線が WOOD_COMB_MIN_SUPPORT 以上で、(2) 線と線の中間に線が無い櫛だけ
+    （19 路の線を 1 本おきに拾うと 9 本の櫛に見える＝間隔が倍の偽の櫛。歯がすべて本物の線に乗るので
+    (1) は通ってしまう）。最後に見えている線の重心で最小二乗し、位置を 1px 未満に詰める。
+    gap_range=(下限, 上限) は間隔の探索範囲（もう一方の軸で間隔が分かっているとき）
+    """
+    length = len(profile)
+    if n < 2 or length < n or max(profile, default=0) <= 0:
+        return None
+    window = WOOD_COMB_WINDOW
+    reach = [max(profile[max(0, i - window) : i + window + 1]) for i in range(length)]
+    gap_lo = (length - 1) / (n - 1 + 2 * WOOD_COMB_MAX_MARGIN)
+    gap_hi = (length - 1) / (n - 1)
+    if gap_range is not None:
+        gap_lo, gap_hi = max(gap_lo, gap_range[0]), min(gap_hi, gap_range[1])
+    gap_step = 2.0 / (n - 1)  # 端の線でのずれが 1px 以内＝基点の刻み・丸めと合わせて window に収まる
+    best = None
+    gap = gap_lo
+    while gap <= gap_hi:
+        floor = 255.0 * gap * WOOD_COMB_VISIBLE_CELLS / length
+        slack = length - 1 - gap * (n - 1)
+        base = max(0.0, (slack - WOOD_COMB_MAX_ASYMMETRY * gap) / 2)
+        base_hi = min(slack, (slack + WOOD_COMB_MAX_ASYMMETRY * gap) / 2)
+        while base <= base_hi:
+            values = [reach[int(base + k * gap + 0.5)] for k in range(n)]
+            total = sum(values)
+            if (best is None or total > best[0]) and sum(1 for v in values if v > floor) >= n * WOOD_COMB_MIN_SUPPORT:
+                mids = [reach[int(base + (k + 0.5) * gap + 0.5)] for k in range(n - 1)]
+                if _wood_median(mids) < WOOD_COMB_MID_MAX * _wood_median(values):
+                    best = (total, gap, base)
+            base += 1.0
+        gap += gap_step
+    if best is None:
+        return None
+    total, gap, base = best
+    floor = 255.0 * gap * WOOD_COMB_VISIBLE_CELLS / length
+    seen = []
+    for k in range(n):
+        centre = int(base + k * gap + 0.5)
+        run = [(x, profile[x]) for x in range(max(0, centre - window), min(length - 1, centre + window) + 1)]
+        run = [(x, v) for x, v in run if v > floor]
+        if run:
+            seen.append((k, sum(x * v for x, v in run) / sum(v for _x, v in run)))
+    if len(seen) < 2:
+        return None
+    mean_k = sum(k for k, _p in seen) / len(seen)
+    mean_p = sum(p for _k, p in seen) / len(seen)
+    denom = sum((k - mean_k) ** 2 for k, _p in seen)
+    if denom <= 0:
+        return None
+    gap = sum((k - mean_k) * (p - mean_p) for k, p in seen) / denom
+    base = mean_p - gap * mean_k
+    if gap <= 0 or any(abs(p - (base + k * gap)) > WOOD_FIT_MAX_RESIDUAL for k, p in seen):
+        return None
+    return total, tuple(base + k * gap for k in range(n))
+
+
+def _wood_cross_counts(thin_v, thin_h, xs, ys):
+    """格子 (xs, ys) の各交点で線の「腕」が見えるかを数え (腕が全部見える交点の数, 一部だけ見える交点の数) を返す。
+
+    石の無い交点では、交点から線に沿って セル×WOOD_CROSS_ARM_RATIO 離れた4点（辺は3点・隅は2点）に細線が
+    見える。石の乗った交点では1本も見えない。格子が正しければ交点は「全部」か「0本」のどちらかになる
+    """
+    pv, ph = thin_v.load(), thin_h.load()
+    width, height = thin_v.size
+    n = len(xs)
+    arm = min(xs[1] - xs[0], ys[1] - ys[0]) * WOOD_CROSS_ARM_RATIO
+
+    def seen(px, cx, cy):
+        cx, cy = int(cx + 0.5), int(cy + 0.5)
+        for y in range(max(0, cy - 1), min(height, cy + 2)):
+            for x in range(max(0, cx - 1), min(width, cx + 2)):
+                if px[x, y]:
+                    return True
+        return False
+
+    full = partial = 0
+    for i, y in enumerate(ys):
+        for j, x in enumerate(xs):
+            arms = []
+            if i > 0:
+                arms.append(seen(pv, x, y - arm))
+            if i < n - 1:
+                arms.append(seen(pv, x, y + arm))
+            if j > 0:
+                arms.append(seen(ph, x - arm, y))
+            if j < n - 1:
+                arms.append(seen(ph, x + arm, y))
+            hits = sum(arms)
+            if hits == len(arms):
+                full += 1
+            elif hits:
+                partial += 1
+    return full, partial
+
+
+def _wood_crosses_confirmed(thin_v, thin_h, xs, ys):
+    """櫛フィットで出た格子の検算。1次元のプロファイルだけだと、間隔や位置のずれた櫛が石の縁の細い影を
+    拾って通ることがある（合成の高密度盤で実測）＝ずれた格子は腕が一部だけの交点だらけになるので落とせる"""
+    full, partial = _wood_cross_counts(thin_v, thin_h, xs, ys)
+    return full >= len(xs) and full >= (full + partial) * WOOD_CROSS_MIN_SHARE
+
+
+def _wood_fit_crowded(thin_v, thin_h, col_profile, row_profile, sizes, v_fit, h_fit):
+    """第2段（櫛フィット）で縦横の格子線を決め直し (v_fit, h_fit) を返す。決まらなければ (None, None)。
+
+    片方の軸が第1段で決まっていれば、その本数と間隔（±WOOD_GAP_TOLERANCE）にもう一方を合わせる。
+    どちらも決まっていなければ、盤サイズごとに縦を櫛で決め → 横をその間隔に合わせる（縦横を別々に
+    選ばない＝片方だけ別の本数に落ちない）。どの候補も2次元の検算（_wood_crosses_confirmed）を通った
+    ものだけを採り、複数のサイズが通ったら拾った細線の量が最大のものにする
+    """
+
+    def matched(fit, profile):
+        n, positions = fit
+        gap = (positions[-1] - positions[0]) / (n - 1)
+        other = _wood_comb_axis(profile, n, (gap * (1 - WOOD_GAP_TOLERANCE), gap * (1 + WOOD_GAP_TOLERANCE)))
+        return other and (other[0], (n, other[1]))
+
+    if v_fit is not None and h_fit is None:
+        found = matched(v_fit, row_profile)
+        if found and _wood_crosses_confirmed(thin_v, thin_h, v_fit[1], found[1][1]):
+            return v_fit, found[1]
+        return None, None
+    if h_fit is not None and v_fit is None:
+        found = matched(h_fit, col_profile)
+        if found and _wood_crosses_confirmed(thin_v, thin_h, found[1][1], h_fit[1]):
+            return found[1], h_fit
+        return None, None
+    best = None
+    for n in sizes:
+        v = _wood_comb_axis(col_profile, n)
+        if v is None:
+            continue
+        h = matched((n, v[1]), row_profile)
+        if h is None or (best is not None and v[0] + h[0] <= best[0]):
+            continue
+        if _wood_crosses_confirmed(thin_v, thin_h, v[1], h[1][1]):
+            best = (v[0] + h[0], (n, v[1]), h[1])
+    return (best[1], best[2]) if best else (None, None)
+
+
 def detect_wood_grid(img, board_rect, sizes=DEFAULT_BOARD_SIZES):
     """木目盤の格子線を検出し (盤サイズ, 縦線の x 座標タプル, 横線の y 座標タプル) を返す。
 
     座標は img（＝窓画像）座標。規則配置の割り算を使わないので、座標ラベル帯の有無や余白幅が
     盤サイズごとに違ってもそのまま吸収される（19 路: 帯あり・第1線は縁から 1.4 セル ／
-    13・9 路: 帯なし・約半セル、を同じコードで読む）。失敗は CaptureError
+    13・9 路: 帯なし・約半セル、を同じコードで読む）。失敗は CaptureError。
+
+    2段構え: 第1段は線のピーク列を等差数列に当てる（石が少ない盤・従来どおり）。石で混んで第1段が
+    不成立のときだけ第2段の櫛フィット（_wood_fit_crowded）で決め直す
     """
     rgb = img.convert("RGB")
-    col_profile, row_profile = _wood_line_profiles(rgb, board_rect)
+    thin_v, thin_h = _wood_thin_masks(rgb, board_rect)
+    col_profile, row_profile = _wood_mask_profiles(thin_v, thin_h)
     v_peaks = _wood_line_peaks(col_profile)
     h_peaks = _wood_line_peaks(row_profile)
     v_fit = _wood_fit_line_progression(v_peaks, sizes)
     h_fit = _wood_fit_line_progression(h_peaks, sizes)
+    if v_fit is None or h_fit is None or v_fit[0] != h_fit[0]:
+        # 石で混んだ盤はピークが足りない＝櫛フィットで決め直す。第1段が通る盤はここに来ない＝従来とビット同一
+        if v_fit is not None and h_fit is not None:
+            v_fit = h_fit = None  # 縦横で本数が食い違った＝どちらも信用しない
+        v_fit, h_fit = _wood_fit_crowded(thin_v, thin_h, col_profile, row_profile, sizes, v_fit, h_fit)
     if v_fit is None or h_fit is None or v_fit[0] != h_fit[0]:
         raise CaptureError(f"木目盤の格子線を検出できません（線候補 縦 {len(v_peaks)} 本 / 横 {len(h_peaks)} 本）")
     size, xs = v_fit
