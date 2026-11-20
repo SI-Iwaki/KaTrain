@@ -1,0 +1,25 @@
+turns 742, hp floor 0.03, mean eligible alternatives 2.20
+
+terr (settled territory, lower): re-measurement sd 3.5
+   best alternative better by >=  2: observed  25.2% of turns (9.3/game) | noise alone  20.4% | excess  +4.8% (+1.8/game)
+   best alternative better by >=  4: observed  17.4% of turns (6.5/game) | noise alone   9.8% | excess  +7.6% (+2.8/game)
+   best alternative better by >=  6: observed  11.7% of turns (4.3/game) | noise alone   4.9% | excess  +6.8% (+2.5/game)
+   best alternative better by >=  8: observed   9.2% of turns (3.4/game) | noise alone   3.7% | excess  +5.4% (+2.0/game)
+   best alternative better by >= 10: observed   7.5% of turns (2.8/game) | noise alone   1.8% | excess  +5.8% (+2.1/game)
+
+opp_weak (opponent weak stones, higher): re-measurement sd 2.5
+   best alternative better by >=  2: observed  20.8% of turns (7.7/game) | noise alone  14.0% | excess  +6.8% (+2.5/game)
+   best alternative better by >=  3: observed  14.8% of turns (5.5/game) | noise alone   9.9% | excess  +5.0% (+1.8/game)
+   best alternative better by >=  5: observed   7.5% of turns (2.8/game) | noise alone   6.0% | excess  +1.5% (+0.6/game)
+   best alternative better by >=  8: observed   2.8% of turns (1.1/game) | noise alone   2.0% | excess  +0.8% (+0.3/game)
+
+weak both (higher): re-measurement sd 3.3
+   best alternative better by >=  3: observed  22.1% of turns (8.2/game) | noise alone  12.8% | excess  +9.3% (+3.4/game)
+   best alternative better by >=  5: observed  13.5% of turns (5.0/game) | noise alone   8.8% | excess  +4.7% (+1.7/game)
+   best alternative better by >=  8: observed   6.1% of turns (2.2/game) | noise alone   3.9% | excess  +2.2% (+0.8/game)
+
+unsettled (higher): re-measurement sd 9.0
+   best alternative better by >=  5: observed  31.1% of turns (11.6/game) | noise alone  22.7% | excess  +8.5% (+3.1/game)
+   best alternative better by >= 10: observed  21.6% of turns (8.0/game) | noise alone   8.8% | excess +12.8% (+4.8/game)
+   best alternative better by >= 20: observed  10.8% of turns (4.0/game) | noise alone   3.3% | excess  +7.5% (+2.8/game)
+   best alternative better by >= 30: observed   4.2% of turns (1.6/game) | noise alone   0.9% | excess  +3.3% (+1.2/game)

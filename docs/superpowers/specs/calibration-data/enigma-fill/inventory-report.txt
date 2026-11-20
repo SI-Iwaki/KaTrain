@@ -1,0 +1,163 @@
+turns loaded: 742 (with the played move probed: 742); hp floor 0.03
+
+== all games: 742 turns in 20 games (37.1 turns/game) ==
+  played move: vloss 1.11  E 2.11  own_hp 0.37  | played == KataGo best 50%
+  turns with >=1 eligible alternative: 78%  (median 2 alternatives)
+  [opp_unst] range among eligible moves: median 0  | best alternative vs played: median +0, mean +0.1
+      improve by >= 3: 9% of turns (3.2/game; cheapest costs dvloss -1.51, dE -1.69 on average) | free: 1% (0.4/game)
+      improve by >= 6: 2% of turns (0.9/game; cheapest costs dvloss -0.93, dE -1.24 on average) | free: 0% (0.1/game)
+  [terr] range among eligible moves: median 3  | best alternative vs played: median +0, mean +1.2
+      improve by >= 2: 25% of turns (9.3/game; cheapest costs dvloss +0.02, dE -0.93 on average) | free: 4% (1.4/game)
+      improve by >= 4: 17% of turns (6.5/game; cheapest costs dvloss -0.09, dE -1.07 on average) | free: 3% (0.9/game)
+  [unsettled] range among eligible moves: median 14  | best alternative vs played: median +2, mean +4.4
+      improve by >= 5: 31% of turns (11.6/game; cheapest costs dvloss -0.26, dE -1.14 on average) | free: 5% (1.8/game)
+      improve by >= 10: 22% of turns (8.0/game; cheapest costs dvloss -0.36, dE -1.27 on average) | free: 2% (0.8/game)
+  within-turn corr(E, opp_unst): median -0.15 (n=109 turns)
+  within-turn corr(E, -terr): median +0.19 (n=364 turns)
+  within-turn corr(E, unsettled): median +0.10 (n=419 turns)
+  played move captured >= 3 stones: 2 turns (0.10/game); a non-capturing eligible move within +0.5 loss existed in 0
+  eligible move that gives up >= 3 more own stones within +0.5 loss: 12 turns (0.60/game)
+
+== label good: 146 turns in 3 games (48.7 turns/game) ==
+  played move: vloss 1.14  E 3.01  own_hp 0.41  | played == KataGo best 55%
+  turns with >=1 eligible alternative: 73%  (median 2 alternatives)
+  [opp_unst] range among eligible moves: median 0  | best alternative vs played: median +0, mean +0.2
+      improve by >= 3: 8% of turns (4.0/game; cheapest costs dvloss -1.51, dE -1.33 on average) | free: 1% (0.3/game)
+      improve by >= 6: 3% of turns (1.7/game; cheapest costs dvloss +2.34, dE -0.10 on average) | free: 0% (0.0/game)
+  [terr] range among eligible moves: median 3  | best alternative vs played: median +0, mean +1.4
+      improve by >= 2: 26% of turns (12.7/game; cheapest costs dvloss -0.19, dE -0.78 on average) | free: 1% (0.7/game)
+      improve by >= 4: 15% of turns (7.3/game; cheapest costs dvloss -1.43, dE -1.46 on average) | free: 1% (0.3/game)
+  [unsettled] range among eligible moves: median 15  | best alternative vs played: median +3, mean +6.4
+      improve by >= 5: 32% of turns (15.3/game; cheapest costs dvloss +0.16, dE -0.98 on average) | free: 3% (1.3/game)
+      improve by >= 10: 21% of turns (10.3/game; cheapest costs dvloss +0.34, dE -1.13 on average) | free: 1% (0.7/game)
+  within-turn corr(E, opp_unst): median -0.20 (n=23 turns)
+  within-turn corr(E, -terr): median +0.24 (n=61 turns)
+  within-turn corr(E, unsettled): median +0.03 (n=74 turns)
+  played move captured >= 3 stones: 1 turns (0.33/game); a non-capturing eligible move within +0.5 loss existed in 0
+  eligible move that gives up >= 3 more own stones within +0.5 loss: 1 turns (0.33/game)
+
+== label mid: 102 turns in 3 games (34.0 turns/game) ==
+  played move: vloss 1.24  E 2.68  own_hp 0.35  | played == KataGo best 53%
+  turns with >=1 eligible alternative: 72%  (median 2 alternatives)
+  [opp_unst] range among eligible moves: median 0  | best alternative vs played: median +0, mean -0.0
+      improve by >= 3: 13% of turns (4.3/game; cheapest costs dvloss -0.56, dE -1.72 on average) | free: 2% (0.7/game)
+      improve by >= 6: 2% of turns (0.7/game; cheapest costs dvloss -0.54, dE -0.21 on average) | free: 0% (0.0/game)
+  [terr] range among eligible moves: median 2  | best alternative vs played: median +0, mean +0.5
+      improve by >= 2: 14% of turns (4.7/game; cheapest costs dvloss -0.13, dE -1.97 on average) | free: 1% (0.3/game)
+      improve by >= 4: 6% of turns (2.0/game; cheapest costs dvloss +0.74, dE -1.65 on average) | free: 1% (0.3/game)
+  [unsettled] range among eligible moves: median 13  | best alternative vs played: median +2, mean +3.0
+      improve by >= 5: 27% of turns (9.3/game; cheapest costs dvloss -0.04, dE -1.24 on average) | free: 7% (2.3/game)
+      improve by >= 10: 19% of turns (6.3/game; cheapest costs dvloss +0.40, dE -1.33 on average) | free: 3% (1.0/game)
+  within-turn corr(E, opp_unst): median +0.08 (n=19 turns)
+  within-turn corr(E, -terr): median +0.09 (n=44 turns)
+  within-turn corr(E, unsettled): median +0.05 (n=55 turns)
+  played move captured >= 3 stones: 0 turns (0.00/game); a non-capturing eligible move within +0.5 loss existed in 0
+  eligible move that gives up >= 3 more own stones within +0.5 loss: 1 turns (0.33/game)
+
+== label simple: 411 turns in 10 games (41.1 turns/game) ==
+  played move: vloss 1.05  E 1.69  own_hp 0.37  | played == KataGo best 47%
+  turns with >=1 eligible alternative: 80%  (median 2 alternatives)
+  [opp_unst] range among eligible moves: median 0  | best alternative vs played: median +0, mean +0.2
+      improve by >= 3: 9% of turns (3.5/game; cheapest costs dvloss -1.83, dE -1.80 on average) | free: 1% (0.5/game)
+      improve by >= 6: 3% of turns (1.1/game; cheapest costs dvloss -2.49, dE -1.95 on average) | free: 0% (0.1/game)
+  [terr] range among eligible moves: median 4  | best alternative vs played: median +0, mean +1.3
+      improve by >= 2: 27% of turns (11.1/game; cheapest costs dvloss +0.37, dE -0.77 on average) | free: 5% (1.9/game)
+      improve by >= 4: 20% of turns (8.3/game; cheapest costs dvloss +0.54, dE -0.79 on average) | free: 3% (1.2/game)
+  [unsettled] range among eligible moves: median 12  | best alternative vs played: median +2, mean +3.2
+      improve by >= 5: 29% of turns (12.0/game; cheapest costs dvloss -0.38, dE -1.17 on average) | free: 5% (2.1/game)
+      improve by >= 10: 20% of turns (8.1/game; cheapest costs dvloss -0.62, dE -1.38 on average) | free: 2% (0.8/game)
+  within-turn corr(E, opp_unst): median -0.15 (n=57 turns)
+  within-turn corr(E, -terr): median +0.24 (n=208 turns)
+  within-turn corr(E, unsettled): median +0.16 (n=234 turns)
+  played move captured >= 3 stones: 1 turns (0.10/game); a non-capturing eligible move within +0.5 loss existed in 0
+  eligible move that gives up >= 3 more own stones within +0.5 loss: 7 turns (0.70/game)
+
+== label simple, 90+ move games: 275 turns in 5 games (55.0 turns/game) ==
+  played move: vloss 0.99  E 1.52  own_hp 0.38  | played == KataGo best 47%
+  turns with >=1 eligible alternative: 80%  (median 2 alternatives)
+  [opp_unst] range among eligible moves: median 0  | best alternative vs played: median +0, mean +0.1
+      improve by >= 3: 8% of turns (4.2/game; cheapest costs dvloss -2.41, dE -2.26 on average) | free: 0% (0.0/game)
+      improve by >= 6: 3% of turns (1.6/game; cheapest costs dvloss -2.06, dE -1.80 on average) | free: 0% (0.0/game)
+  [terr] range among eligible moves: median 5  | best alternative vs played: median +0, mean +1.6
+      improve by >= 2: 29% of turns (15.8/game; cheapest costs dvloss +0.25, dE -0.77 on average) | free: 5% (3.0/game)
+      improve by >= 4: 23% of turns (12.4/game; cheapest costs dvloss +0.57, dE -0.70 on average) | free: 4% (2.2/game)
+  [unsettled] range among eligible moves: median 11  | best alternative vs played: median +1, mean +2.5
+      improve by >= 5: 25% of turns (14.0/game; cheapest costs dvloss -0.39, dE -1.24 on average) | free: 3% (1.6/game)
+      improve by >= 10: 17% of turns (9.2/game; cheapest costs dvloss -0.79, dE -1.54 on average) | free: 1% (0.4/game)
+  within-turn corr(E, opp_unst): median -0.34 (n=31 turns)
+  within-turn corr(E, -terr): median +0.24 (n=138 turns)
+  within-turn corr(E, unsettled): median +0.10 (n=148 turns)
+  played move captured >= 3 stones: 1 turns (0.20/game); a non-capturing eligible move within +0.5 loss existed in 0
+  eligible move that gives up >= 3 more own stones within +0.5 loss: 4 turns (0.80/game)
+
+== close (cost weight 1): 283 turns in 20 games (14.2 turns/game) ==
+  played move: vloss 0.38  E 0.72  own_hp 0.38  | played == KataGo best 53%
+  turns with >=1 eligible alternative: 80%  (median 2 alternatives)
+  [opp_unst] range among eligible moves: median 0  | best alternative vs played: median +0, mean +0.1
+      improve by >= 3: 5% of turns (0.8/game; cheapest costs dvloss +0.24, dE -0.37 on average) | free: 1% (0.2/game)
+      improve by >= 6: 0% of turns (0.0/game; cheapest costs dvloss +nan, dE +nan on average) | free: 0% (0.0/game)
+  [terr] range among eligible moves: median 2  | best alternative vs played: median +0, mean +1.0
+      improve by >= 2: 17% of turns (2.5/game; cheapest costs dvloss +0.41, dE -0.34 on average) | free: 5% (0.7/game)
+      improve by >= 4: 12% of turns (1.6/game; cheapest costs dvloss +0.45, dE -0.46 on average) | free: 3% (0.4/game)
+  [unsettled] range among eligible moves: median 15  | best alternative vs played: median +3, mean +4.9
+      improve by >= 5: 34% of turns (4.8/game; cheapest costs dvloss +0.19, dE -0.38 on average) | free: 8% (1.1/game)
+      improve by >= 10: 24% of turns (3.4/game; cheapest costs dvloss +0.22, dE -0.43 on average) | free: 4% (0.6/game)
+  within-turn corr(E, opp_unst): median -0.30 (n=24 turns)
+  within-turn corr(E, -terr): median +0.20 (n=132 turns)
+  within-turn corr(E, unsettled): median +0.11 (n=166 turns)
+  played move captured >= 3 stones: 0 turns (0.00/game); a non-capturing eligible move within +0.5 loss existed in 0
+  eligible move that gives up >= 3 more own stones within +0.5 loss: 4 turns (0.20/game)
+
+== winning (spending mode): 459 turns in 19 games (24.2 turns/game) ==
+  played move: vloss 1.56  E 2.96  own_hp 0.36  | played == KataGo best 48%
+  turns with >=1 eligible alternative: 77%  (median 2 alternatives)
+  [opp_unst] range among eligible moves: median 0  | best alternative vs played: median +0, mean +0.1
+      improve by >= 3: 11% of turns (2.6/game; cheapest costs dvloss -2.04, dE -2.09 on average) | free: 1% (0.2/game)
+      improve by >= 6: 4% of turns (0.9/game; cheapest costs dvloss -0.93, dE -1.24 on average) | free: 0% (0.1/game)
+  [terr] range among eligible moves: median 5  | best alternative vs played: median +0, mean +1.4
+      improve by >= 2: 30% of turns (7.3/game; cheapest costs dvloss -0.12, dE -1.13 on average) | free: 3% (0.7/game)
+      improve by >= 4: 21% of turns (5.1/game; cheapest costs dvloss -0.27, dE -1.28 on average) | free: 2% (0.6/game)
+  [unsettled] range among eligible moves: median 13  | best alternative vs played: median +2, mean +4.1
+      improve by >= 5: 29% of turns (7.1/game; cheapest costs dvloss -0.59, dE -1.68 on average) | free: 3% (0.7/game)
+      improve by >= 10: 20% of turns (4.9/game; cheapest costs dvloss -0.77, dE -1.87 on average) | free: 1% (0.3/game)
+  within-turn corr(E, opp_unst): median -0.12 (n=85 turns)
+  within-turn corr(E, -terr): median +0.19 (n=232 turns)
+  within-turn corr(E, unsettled): median +0.10 (n=253 turns)
+  played move captured >= 3 stones: 2 turns (0.11/game); a non-capturing eligible move within +0.5 loss existed in 0
+  eligible move that gives up >= 3 more own stones within +0.5 loss: 8 turns (0.42/game)
+
+== moves 10-49: 385 turns in 20 games (19.2 turns/game) ==
+  played move: vloss 1.04  E 1.58  own_hp 0.34  | played == KataGo best 49%
+  turns with >=1 eligible alternative: 82%  (median 2 alternatives)
+  [opp_unst] range among eligible moves: median 0  | best alternative vs played: median +0, mean +0.2
+      improve by >= 3: 8% of turns (1.6/game; cheapest costs dvloss -1.89, dE -1.61 on average) | free: 2% (0.3/game)
+      improve by >= 6: 1% of turns (0.1/game; cheapest costs dvloss -2.92, dE -1.81 on average) | free: 0% (0.0/game)
+  [terr] range among eligible moves: median 2  | best alternative vs played: median +0, mean +0.9
+      improve by >= 2: 18% of turns (3.5/game; cheapest costs dvloss -0.45, dE -1.11 on average) | free: 3% (0.6/game)
+      improve by >= 4: 12% of turns (2.4/game; cheapest costs dvloss -0.60, dE -1.42 on average) | free: 2% (0.3/game)
+  [unsettled] range among eligible moves: median 17  | best alternative vs played: median +4, mean +6.1
+      improve by >= 5: 39% of turns (7.6/game; cheapest costs dvloss -0.25, dE -0.92 on average) | free: 7% (1.3/game)
+      improve by >= 10: 29% of turns (5.5/game; cheapest costs dvloss -0.36, dE -0.94 on average) | free: 4% (0.7/game)
+  within-turn corr(E, opp_unst): median -0.26 (n=52 turns)
+  within-turn corr(E, -terr): median +0.16 (n=192 turns)
+  within-turn corr(E, unsettled): median +0.08 (n=246 turns)
+  played move captured >= 3 stones: 0 turns (0.00/game); a non-capturing eligible move within +0.5 loss existed in 0
+  eligible move that gives up >= 3 more own stones within +0.5 loss: 5 turns (0.25/game)
+
+== moves 50-89: 256 turns in 17 games (15.1 turns/game) ==
+  played move: vloss 1.55  E 3.15  own_hp 0.35  | played == KataGo best 48%
+  turns with >=1 eligible alternative: 76%  (median 2 alternatives)
+  [opp_unst] range among eligible moves: median 0  | best alternative vs played: median +0, mean +0.2
+      improve by >= 3: 13% of turns (1.9/game; cheapest costs dvloss -1.14, dE -1.77 on average) | free: 1% (0.1/game)
+      improve by >= 6: 6% of turns (0.9/game; cheapest costs dvloss -0.53, dE -1.13 on average) | free: 0% (0.1/game)
+  [terr] range among eligible moves: median 7  | best alternative vs played: median +1, mean +1.7
+      improve by >= 2: 36% of turns (5.4/game; cheapest costs dvloss +0.04, dE -0.99 on average) | free: 4% (0.6/game)
+      improve by >= 4: 25% of turns (3.8/game; cheapest costs dvloss -0.26, dE -1.01 on average) | free: 4% (0.6/game)
+  [unsettled] range among eligible moves: median 14  | best alternative vs played: median +2, mean +3.3
+      improve by >= 5: 29% of turns (4.3/game; cheapest costs dvloss -0.44, dE -1.63 on average) | free: 4% (0.6/game)
+      improve by >= 10: 19% of turns (2.9/game; cheapest costs dvloss -0.36, dE -1.99 on average) | free: 1% (0.1/game)
+  within-turn corr(E, opp_unst): median -0.07 (n=55 turns)
+  within-turn corr(E, -terr): median +0.20 (n=132 turns)
+  within-turn corr(E, unsettled): median +0.22 (n=136 turns)
+  played move captured >= 3 stones: 0 turns (0.00/game); a non-capturing eligible move within +0.5 loss existed in 0
+  eligible move that gives up >= 3 more own stones within +0.5 loss: 7 turns (0.41/game)

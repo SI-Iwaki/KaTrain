@@ -1,0 +1,9 @@
+arm : median AI lead at move 40 / 60 / 80 / 100 / 120 | first move with lead >= 15 (median, n never) | >= 30
+E   :   +9.0  +15.6  +36.8  +54.3  +74.4 |    46 (never 0) |    73 (never 5)
+F   :   +8.7  +21.6  +31.6  +46.7  +79.3 |    50 (never 2) |    64 (never 8)
+H   :   +8.2  +20.5  +47.7  +61.3  +76.5 |    53 (never 3) |    65 (never 5)
+
+arm : opponent mean loss per move by window (moves 1-60 / 61-120 / 121+), own mean loss same windows
+E   : opp 1.76 / 2.25 / 0.59 | own 1.24 / 1.02 / 0.13
+F   : opp 1.25 / 1.77 / 0.58 | own 0.50 / 0.40 / 0.25
+H   : opp 1.17 / 2.03 / 0.73 | own 0.48 / 0.34 / 0.17

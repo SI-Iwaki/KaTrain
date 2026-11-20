@@ -1,0 +1,15 @@
+all turns                          hp>=0.00: 742 turns/20 games | buyable trap in 23.9% (8.8/game) | dE mean +1.26, dvloss mean +2.51, median +2.13 | net-positive 39 (1.9/game) | hp median 0.018
+close turns (cw=1)                 hp>=0.00: 283 turns/20 games | buyable trap in 18.4% (2.6/game) | dE mean +0.91, dvloss mean +1.45, median +1.33 | net-positive 12 (0.6/game) | hp median 0.019
+winning turns (cw<1)               hp>=0.00: 459 turns/19 games | buyable trap in 27.2% (6.6/game) | dE mean +1.40, dvloss mean +2.95, median +2.76 | net-positive 27 (1.4/game) | hp median 0.018
+simple 90+ games, close turns      hp>=0.00: 110 turns/ 5 games | buyable trap in 17.3% (3.8/game) | dE mean +1.03, dvloss mean +1.49, median +1.70 | net-positive 5 (1.0/game) | hp median 0.019
+simple 90+ games, winning turns    hp>=0.00: 165 turns/ 5 games | buyable trap in 34.5% (11.4/game) | dE mean +1.40, dvloss mean +2.78, median +2.49 | net-positive 9 (1.8/game) | hp median 0.004
+good games, all turns              hp>=0.00: 146 turns/ 3 games | buyable trap in 22.6% (11.0/game) | dE mean +1.44, dvloss mean +2.85, median +2.56 | net-positive 10 (3.3/game) | hp median 0.029
+
+all turns                          hp>=0.03: 742 turns/20 games | buyable trap in 11.5% (4.2/game) | dE mean +1.27, dvloss mean +2.13, median +1.95 | net-positive 24 (1.2/game) | hp median 0.120
+close turns (cw=1)                 hp>=0.03: 283 turns/20 games | buyable trap in  8.1% (1.1/game) | dE mean +0.81, dvloss mean +1.45, median +1.27 | net-positive 5 (0.2/game) | hp median 0.102
+winning turns (cw<1)               hp>=0.03: 459 turns/19 games | buyable trap in 13.5% (3.3/game) | dE mean +1.44, dvloss mean +2.38, median +2.44 | net-positive 19 (1.0/game) | hp median 0.122
+simple 90+ games, close turns      hp>=0.03: 110 turns/ 5 games | buyable trap in  8.2% (1.8/game) | dE mean +0.78, dvloss mean +1.43, median +1.73 | net-positive 2 (0.4/game) | hp median 0.072
+simple 90+ games, winning turns    hp>=0.03: 165 turns/ 5 games | buyable trap in 13.3% (4.4/game) | dE mean +1.42, dvloss mean +2.73, median +2.27 | net-positive 5 (1.0/game) | hp median 0.130
+good games, all turns              hp>=0.03: 146 turns/ 3 games | buyable trap in 13.7% (6.7/game) | dE mean +1.51, dvloss mean +2.30, median +2.47 | net-positive 7 (2.3/game) | hp median 0.102
+
+played move is within 0.2 of the highest E among eligible probed moves: 62% of 742 turns

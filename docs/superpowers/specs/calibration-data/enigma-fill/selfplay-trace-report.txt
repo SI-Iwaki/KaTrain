@@ -1,0 +1,61 @@
+runs: experiments/selfplay/20261119_1931_fill-3arm + experiments/selfplay/20261119_2310_hunt-aggr  games: 96
+
+at move 40 (medians): arm   n  terr_nk     terr opp_terr  ai_terr     open unsettled     weak     kill     lost     lead
+                      E     24      4.5      4.5      0.5      1.0    124.5    109.0      9.0      1.5      1.0      8.4
+                      F     24      3.0      3.0      0.0      0.0    126.5    100.0      6.0      0.0      1.0      8.3
+                      H     24      5.5      5.5      5.0      1.0    124.0     91.0      7.0      1.0      0.0      7.8
+                      HA    24      2.0      3.0      1.0      0.5    127.0     93.5      5.0      0.0      1.0      6.2
+
+at move 60 (medians): arm   n  terr_nk     terr opp_terr  ai_terr     open unsettled     weak     kill     lost     lead
+                      E     24     12.5     14.0      8.0      5.5     97.0     64.5      7.0      3.0      4.0     14.8
+                      F     24     16.5     18.5      5.0     12.0     92.5     51.0      4.0      4.5      2.0     20.1
+                      H     24     16.5     17.0      6.0     10.5     92.5     55.0      7.0      5.0      2.5     20.3
+                      HA    24     22.0     24.0      5.5     17.5     87.0     45.0      4.0      4.5      2.0     21.2
+
+at move 80 (medians): arm   n  terr_nk     terr opp_terr  ai_terr     open unsettled     weak     kill     lost     lead
+                      E     24     28.0     31.5     13.5     17.5     61.0     32.0      3.0     13.5      6.0     35.7
+                      F     24     37.5     41.5     11.0     25.0     51.5     29.5      2.5     11.0      3.0     31.8
+                      H     24     34.5     37.5     12.0     29.0     54.5     24.5      3.0     16.0      4.0     46.8
+                      HA    24     45.0     48.0     13.0     24.5     44.5     28.0      3.0     10.5      4.0     36.5
+
+at move 100 (medians): arm   n  terr_nk     terr opp_terr  ai_terr     open unsettled     weak     kill     lost     lead
+                      E     24     49.5     54.0     14.5     35.5     19.5      8.5      1.0     23.5      7.0     53.5
+                      F     24     49.5     54.0     10.0     37.5     19.5      9.0      0.0     19.0      4.5     46.1
+                      H     24     49.5     56.5     15.5     39.5     19.5      8.0      1.0     26.5      5.0     60.7
+                      HA    24     57.0     61.5     14.0     37.5     12.0      7.5      0.0     25.0      4.0     58.1
+
+at move 120 (medians): arm   n  terr_nk     terr opp_terr  ai_terr     open unsettled     weak     kill     lost     lead
+                      E     23     42.0     48.0     14.0     33.0      7.0      4.0      0.0     35.0      8.0     72.1
+                      F     22     46.0     54.0     14.0     37.5      3.0      0.5      0.0     34.5      5.0     78.7
+                      H     24     47.0     58.0     13.5     38.0      2.5      1.5      0.0     36.0      6.0     76.4
+                      HA    23     48.0     57.0     15.0     38.0      1.0      0.0      0.0     36.0      5.0     81.5
+
+at move end (medians): arm   n  terr_nk     terr opp_terr  ai_terr     open unsettled     weak     kill     lost     lead
+                      E     24      0.0     30.5      7.0     23.0      0.0      0.0      0.0     56.5     15.5     84.1
+                      F     24     16.0     52.5     11.0     40.5      0.0      0.0      0.0     38.5      8.0     79.0
+                      H     24      0.0     49.0      2.0     44.0      0.0      0.0      0.0     89.0     10.0    126.7
+                      HA    24      3.5     44.5      5.0     40.0      0.0      0.0      0.0     57.0      7.0     83.0
+
+paired F - E (same seed and colour; mean +- se):
+  @40   | terr_nk   -0.1 +-  2.1 (n=24) | terr   +0.0 +-  2.2 (n=24) | opp_terr   +0.8 +-  1.3 (n=24) | ai_terr   -0.8 +-  1.5 (n=24) | unsettled   +0.4 +-  6.6 (n=24) | weak   -0.6 +-  1.7 (n=24) | kill   +0.0 +-  0.9 (n=24)
+  @60   | terr_nk   +5.2 +-  5.4 (n=24) | terr   +4.5 +-  5.4 (n=24) | opp_terr   +0.0 +-  2.1 (n=24) | ai_terr   +4.4 +-  4.2 (n=24) | unsettled   -7.1 +-  7.1 (n=24) | weak   -1.4 +-  2.0 (n=24) | kill   +2.2 +-  1.7 (n=24)
+  @80   | terr_nk   +2.1 +-  6.2 (n=24) | terr   +1.1 +-  6.2 (n=24) | opp_terr   -0.8 +-  2.8 (n=24) | ai_terr   +1.9 +-  4.3 (n=24) | unsettled   -4.9 +-  5.1 (n=24) | weak   -1.3 +-  1.7 (n=24) | kill   +2.5 +-  2.4 (n=24)
+  @100  | terr_nk   +1.2 +-  4.7 (n=24) | terr   +0.6 +-  4.4 (n=24) | opp_terr   -2.3 +-  3.0 (n=24) | ai_terr   +2.9 +-  3.5 (n=24) | unsettled   -0.5 +-  3.4 (n=24) | weak   +0.4 +-  1.0 (n=24) | kill   +0.6 +-  3.5 (n=24)
+  @120  | terr_nk   +6.9 +-  2.9 (n=21) | terr   +7.7 +-  2.6 (n=21) | opp_terr   -1.0 +-  3.2 (n=21) | ai_terr   +8.7 +-  4.5 (n=21) | unsettled   -2.7 +-  1.9 (n=21) | weak   -0.5 +-  0.4 (n=21) | kill   +2.6 +-  4.9 (n=21)
+  @end  | terr_nk  +10.4 +-  5.3 (n=24) | terr  +15.8 +-  3.7 (n=24) | opp_terr   +2.6 +-  3.1 (n=24) | ai_terr  +13.1 +-  3.0 (n=24) | unsettled   +0.8 +-  0.8 (n=24) | weak   +0.7 +-  0.7 (n=24) | kill  -11.6 +- 12.6 (n=24)
+
+paired H - E (same seed and colour; mean +- se):
+  @40   | terr_nk   +1.6 +-  2.3 (n=24) | terr   +2.1 +-  2.5 (n=24) | opp_terr   +2.4 +-  1.5 (n=24) | ai_terr   -0.2 +-  1.6 (n=24) | unsettled   -7.3 +-  5.9 (n=24) | weak   -0.6 +-  1.4 (n=24) | kill   +0.1 +-  0.8 (n=24)
+  @60   | terr_nk   +5.6 +-  5.1 (n=24) | terr   +5.4 +-  5.2 (n=24) | opp_terr   +1.3 +-  2.3 (n=24) | ai_terr   +4.1 +-  3.3 (n=24) | unsettled   -2.3 +-  6.6 (n=24) | weak   +0.3 +-  1.9 (n=24) | kill   +1.6 +-  1.4 (n=24)
+  @80   | terr_nk   +3.4 +-  6.6 (n=24) | terr   +2.0 +-  6.7 (n=24) | opp_terr   -3.1 +-  2.7 (n=24) | ai_terr   +5.2 +-  4.7 (n=24) | unsettled   -2.8 +-  5.6 (n=24) | weak   -0.5 +-  1.6 (n=24) | kill   +2.9 +-  2.2 (n=24)
+  @100  | terr_nk   +2.2 +-  5.4 (n=24) | terr   +0.8 +-  5.4 (n=24) | opp_terr   -3.0 +-  2.7 (n=24) | ai_terr   +3.8 +-  3.6 (n=24) | unsettled   +1.0 +-  4.8 (n=24) | weak   +0.3 +-  1.7 (n=24) | kill   +3.2 +-  3.2 (n=24)
+  @120  | terr_nk   +5.7 +-  3.3 (n=23) | terr   +5.8 +-  3.4 (n=23) | opp_terr   -1.2 +-  2.6 (n=23) | ai_terr   +7.0 +-  2.6 (n=23) | unsettled   -2.2 +-  1.8 (n=23) | weak   -0.0 +-  0.4 (n=23) | kill   +2.3 +-  4.5 (n=23)
+  @end  | terr_nk   +5.8 +-  5.0 (n=24) | terr  +15.0 +-  3.9 (n=24) | opp_terr   -0.6 +-  2.5 (n=24) | ai_terr  +15.6 +-  3.1 (n=24) | unsettled   +0.0 +-  0.0 (n=24) | weak   +0.0 +-  0.0 (n=24) | kill   +6.6 +- 12.0 (n=24)
+
+paired HA - E (same seed and colour; mean +- se):
+  @40   | terr_nk   -0.4 +-  2.2 (n=24) | terr   -0.1 +-  2.3 (n=24) | opp_terr   +0.6 +-  1.6 (n=24) | ai_terr   -0.7 +-  1.2 (n=24) | unsettled   -6.0 +-  6.9 (n=24) | weak   -1.7 +-  1.4 (n=24) | kill   -0.9 +-  0.7 (n=24)
+  @60   | terr_nk   +8.1 +-  6.0 (n=24) | terr   +7.3 +-  6.1 (n=24) | opp_terr   +0.8 +-  2.5 (n=24) | ai_terr   +6.5 +-  4.3 (n=24) | unsettled   -7.2 +-  7.6 (n=24) | weak   -1.4 +-  2.0 (n=24) | kill   +2.4 +-  1.6 (n=24)
+  @80   | terr_nk   +3.9 +-  6.6 (n=24) | terr   +2.9 +-  6.5 (n=24) | opp_terr   -1.3 +-  2.9 (n=24) | ai_terr   +4.2 +-  4.4 (n=24) | unsettled   +0.5 +-  5.9 (n=24) | weak   +1.5 +-  2.0 (n=24) | kill   +0.9 +-  2.7 (n=24)
+  @100  | terr_nk   +4.8 +-  5.4 (n=24) | terr   +2.8 +-  5.6 (n=24) | opp_terr   -1.4 +-  3.1 (n=24) | ai_terr   +4.2 +-  3.8 (n=24) | unsettled   -0.3 +-  5.3 (n=24) | weak   +1.5 +-  2.3 (n=24) | kill   +1.5 +-  2.7 (n=24)
+  @120  | terr_nk   +5.7 +-  3.4 (n=22) | terr   +6.6 +-  4.5 (n=22) | opp_terr   -1.0 +-  2.9 (n=22) | ai_terr   +7.5 +-  3.8 (n=22) | unsettled   -1.5 +-  2.6 (n=22) | weak   +0.5 +-  0.9 (n=22) | kill   +1.3 +-  4.3 (n=22)
+  @end  | terr_nk   +8.0 +-  4.4 (n=24) | terr  +12.8 +-  3.8 (n=24) | opp_terr   +1.0 +-  2.4 (n=24) | ai_terr  +11.7 +-  3.5 (n=24) | unsettled   +0.0 +-  0.0 (n=24) | weak   +0.0 +-  0.0 (n=24) | kill   +1.1 +- 12.5 (n=24)

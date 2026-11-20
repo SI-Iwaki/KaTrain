@@ -56,6 +56,8 @@ def gtp_to_sgf(gtp, size=13):
 
 
 RE_OPP = re.compile(r"^board_watch: 相手の着手 ([A-T][0-9]+|pass) を反映しました")
+# 盤面監視の複数候補の差し替え（2026-11-18〜）: アプリで別の候補が打たれると、KaTrain の決定手がその手に置き換わる
+RE_SWAP = re.compile(r"^board_watch: アプリで打たれた ([A-T][0-9]+|pass) に差し替えました（KaTrain の決定手は ([A-T][0-9]+|pass)）")
 RE_GEN = re.compile(r"^Generating move using (\w+) \(mode ([^)]+)\)")
 RE_DONE = re.compile(r"^Move generation complete: ([A-T][0-9]+|pass) -- (.*)$")
 RE_SETTINGS = re.compile(r"^Initializing (\w+) with settings: (\{.*\})\s*$")
@@ -130,6 +132,16 @@ def parse(game, log_dir, size):
             elif cfg != settings[m.group(1)] and m.group(1) not in settings_changed:
                 settings_changed.append(m.group(1))
             last_settings[m.group(1)] = cfg
+            continue
+        m = RE_SWAP.match(ln)
+        if m:
+            # 直前の AI の手を、実際にアプリで打たれた手に直す（理由文とスコアは決定手のもの＝swapped_from に残す）
+            for i in range(len(events) - 1, -1, -1):
+                if events[i][0] == "ai" and events[i][1] == m.group(2):
+                    events[i][2]["swapped_from"] = m.group(2)
+                    events[i][2]["move"] = m.group(1)
+                    events[i] = ("ai", m.group(1), events[i][2])
+                    break
             continue
         m = RE_OPP.match(ln)
         if m:
