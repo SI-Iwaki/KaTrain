@@ -14,7 +14,7 @@ import threading
 import time
 from typing import NamedTuple, Optional, Tuple
 
-from katrain.core.constants import AI_TSUMEGO, AI_TSUMEGO_SOLVER
+from katrain.core.constants import AI_PARITY_9, AI_TSUMEGO, AI_TSUMEGO_SOLVER
 
 EMPTY = "."
 BLACK = "B"
@@ -138,6 +138,53 @@ def watch_player_assignment(ai_colors, near_color):
     if near_color == current:
         return current, "手前の対局者の色＝設定どおり"
     return near_color, "手前の対局者の色に入れ替え"
+
+
+# 路数専用の戦略のうち、クラスに BOARD_LEN を持たないもの（ai.py の Parity9Strategy はゲート1で 9 を直書きしている）
+_STRATEGY_FIXED_BOARD_LEN = {AI_PARITY_9: 9}
+
+
+def strategy_board_len(subtype):
+    """戦略が対応する盤の一辺。路数専用でない戦略・未知の戦略は None。
+
+    路数専用の戦略は ai.py のクラス属性 BOARD_LEN（難解・難解＋・擬態・一致率ひかえめ）か
+    _STRATEGY_FIXED_BOARD_LEN（一致率追随）で分かる。ai.py は KataGo まわりに依存するので
+    ここで遅延 import する（このモジュールの import は依存なしのまま）
+    """
+    if subtype in _STRATEGY_FIXED_BOARD_LEN:
+        return _STRATEGY_FIXED_BOARD_LEN[subtype]
+    try:
+        from katrain.core.ai import STRATEGY_REGISTRY
+    except Exception:
+        return None
+    side = getattr(STRATEGY_REGISTRY.get(subtype), "BOARD_LEN", None)
+    return int(side) if side else None
+
+
+def strategy_size_warning(label, board_len, board_size):
+    """AI の戦略が盤の路数に対応していなければ警告文を返す。対応していれば（路数専用でない戦略も）None。
+
+    路数専用の戦略は違う路数の盤では KataGo の最善手しか打たない（ログに1行出るだけ＝バナーは緑のまま）。
+    実測 2026-12-17（game_20261217_121823）: 難解＋（13路）のまま19路を監視し、約20手を最善手で打っていた。
+    label は戦略の表示名（`i18n._(subtype)`。このモジュールは i18n に依存しないので呼び出し側が渡す）
+    """
+    if not board_len or not board_size or int(board_len) == int(board_size):
+        return None
+    return (
+        f"{label}は{int(board_len)}路専用です。この{int(board_size)}路の盤では KataGo の最善手しか打ちません"
+        f"（{int(board_size)}路用の戦略に変えてください）"
+    )
+
+
+def watch_status_with_size_warning(kind, text, warning):
+    """対局監視のバナー。戦略の路数が盤と合わない間は「監視中」の代わりにその警告を橙で出す。
+
+    「監視中」は相手の着手のたびに出し直されるので、開始時に1回警告を出すだけだと最初の周で消える。
+    ほかの状態（盤が読めない・停滞・自動停止・次の対局）は今起きていることの方が急ぐのでそのまま通す
+    """
+    if warning and kind == STATUS_WATCHING:
+        return STATUS_WARN, warning
+    return kind, text
 
 
 def _neighbours(i, j, size):

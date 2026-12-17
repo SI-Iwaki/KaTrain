@@ -785,6 +785,8 @@ class KaTrainGui(Screen, KaTrainBase):
             grid_to_move,
             import_next_player,
             stones_to_grid,
+            strategy_board_len,
+            strategy_size_warning,
             watch_player_assignment,
             watch_settings_from_config,
         )
@@ -824,6 +826,11 @@ class KaTrainGui(Screen, KaTrainBase):
             f"board_watch: KaTrain の AI は{'黒' if ai_color == 'B' else '白'}（{ai_subtype}・{assignment}）",
             OUTPUT_INFO,
         )
+        size_warning = strategy_size_warning(i18n._(ai_subtype), strategy_board_len(ai_subtype), size)
+        if size_warning:
+            # 路数専用の戦略を違う路数の盤で使うと KataGo の最善手しか打たない（実測 2026-12-17）。開始は止めない
+            # （警告だけ）。バナーは _board_watch_game_status が「監視中」の代わりに出し続ける
+            self.log(f"board_watch: {size_warning}", OUTPUT_INFO)
         if self.game.region_of_interest is not None:
             self.game.set_region_of_interest([0, 0, 0, 0])  # 解除（詰碁キャプチャの残骸）
         size_x, size_y = self.game.board_size
@@ -888,7 +895,7 @@ class KaTrainGui(Screen, KaTrainBase):
             capture_fn=reader.read,
             get_state_fn=self._board_watch_state,
             on_move=on_move,
-            on_status=self._board_watch_status,
+            on_status=self._board_watch_game_status,
             on_ahead=self._board_watch_ahead,
             on_swap=on_swap,
             settings=watch_settings_from_config(watch_cfg),
@@ -1721,6 +1728,23 @@ class KaTrainGui(Screen, KaTrainBase):
         def _set(_dt):
             self.board_watch_status = kind
             self.board_watch_detail = text
+
+        Clock.schedule_once(_set, 0)
+
+    def _board_watch_game_status(self, kind, text):
+        """対局監視の BoardWatcher.on_status。AI の戦略が盤の路数に対応していない間は「監視中」を警告に差し替える。
+
+        戦略と盤は Kivy スレッドで毎回読み直す＝監視中に戦略を変えれば、次に「監視中」が出る周（次の着手）で緑に戻る
+        """
+        from katrain.core.board_watch import strategy_board_len, strategy_size_warning, watch_status_with_size_warning
+
+        def _set(_dt):
+            ai_subtypes = [info.player_subtype for info in self.players_info.values() if info.ai]
+            warning = None
+            if len(ai_subtypes) == 1 and self.game is not None:
+                subtype = ai_subtypes[0]
+                warning = strategy_size_warning(i18n._(subtype), strategy_board_len(subtype), max(self.game.board_size))
+            self.board_watch_status, self.board_watch_detail = watch_status_with_size_warning(kind, text, warning)
 
         Clock.schedule_once(_set, 0)
 

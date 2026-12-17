@@ -1107,3 +1107,32 @@ None＝従来どおり。`AppBoardReader` は直近フレームを保持し（�
 - 観戦モードで盤が「淡い黄の盤」と判定された周は、PC 版用の対局情報の読み取り（`read_spectate_info`・盤種 "fox"）が走る。スマホ版の画面では読めないか誤読しうる＝従来からの挙動で今回は触っていない
 
 **テスト**: `tests/test_board_watch_foxm.py`（42件）: 実スクショ2枚の色・拡縮・アバターの塗り替え・消した石・両方黒・ほかのアプリで None（純関数）／`AppBoardReader` 経由で 淡い黄の盤と木目盤の両経路で盤・色・直前手が読める／取り込みが AI の手番になる／アイコンが読めないと色なし／次の対局（実画面から石を消した序盤の盤）で `on_new_game` が自分の色で1回だけ呼ばれる。
+
+## 追記18（2026-12-17）: AI の戦略が盤の路数に対応していないときの警告
+
+**動機**: 路数専用の戦略（難解・難解＋・擬態・一致率ひかえめ＝クラス属性 `BOARD_LEN`、一致率追随＝ゲート1で 9 を
+直書き）は、違う路数の盤では KataGo の最善手しか打たない。知らせはログの1行
+（`board size (19, 19) is not 13x13; this mode is 13x13-only, playing KataGo best move`）だけで、バナーは緑のまま。
+実測 `game_20261217_121823`: 難解＋（13路）のまま野狐スマホ版の 19 路を監視し、21 手を最善手で打ってから気づいて
+難解＋（19路）に変えて張り直していた。
+
+**実装**（開始は止めない＝警告だけ。ユーザーの指定）:
+
+- `board_watch.strategy_board_len(subtype)`: `STRATEGY_REGISTRY` のクラスの `BOARD_LEN`、無ければ
+  `_STRATEGY_FIXED_BOARD_LEN`（一致率追随 = 9）。ai.py は遅延 import（モジュールの import は依存なしのまま）。
+  持碁（9路）は 9 路向けの調整だがほかの路数でも持碁の手を選ぶ（最善手に倒れない）ので対象外
+- `strategy_size_warning(label, board_len, board_size)`: 文面（label は `i18n._(subtype)` を呼び出し側が渡す）。
+  `watch_status_with_size_warning(kind, text, warning)`: 「監視中」だけを橙の警告に差し替え、ほかの状態
+  （盤が読めない・停滞・自動停止・次の対局・消去）はそのまま通す
+- `__main__._do_board_watch_start`: 開始時にログへ1行。`BoardWatcher(on_status=self._board_watch_game_status)`。
+  `_board_watch_game_status` は Kivy スレッドで戦略と盤を毎回読み直す＝監視中に戦略を変えれば、次に「監視中」が
+  出る周（次の着手）で緑に戻る。連続対局の張り直しも `_do_board_watch_start` を通るので同じ
+- 詰碁の監視（`_start_tsumego_watch`）と観戦は対象外（路数専用の戦略を使わない）
+
+**開始時に1回警告を出すだけでは足りない理由**: `BoardWatcher._on_quiet` は局面が変わるたびに「監視中」
+（`WATCHING_TEXT`）を出し直すので、開始時に出した橙は最初の周で緑に上書きされる。
+
+**テスト**: `tests/test_board_watch_size_warning.py`（28件）: 路数専用の戦略の路数・登録済みで `BOARD_LEN` を持つ
+戦略を漏れなく拾うこと・実戦の取り違え（13路用×19路盤）で警告・路数が合う／路数専用でない戦略は警告しない・
+バナーの差し替えと素通し・`__main__` の配線（静的検査）。`_board_watch_game_status` はスタブで実際に動かして
+文面を確認した。**実機の帯の見た目（文の長さで切れないか）は未確認**。
