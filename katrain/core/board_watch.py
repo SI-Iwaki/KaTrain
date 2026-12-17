@@ -8,6 +8,7 @@ KaTrain の Move.coords = (x, y) は **y が下origin**（sgf_parser.py:31-39）
 この変換漏れは実測済みのバグ源なので、変換は必ずこのモジュールの純関数を通す。
 """
 
+import math
 import os
 import threading
 import time
@@ -1160,6 +1161,101 @@ def fox_self_color(img, board_rect):
     return found[0] if len(found) == 1 else None
 
 
+# --- 野狐囲碁のスマホ版（BlueStacks の縦画面）: 対局者アバターの角の石アイコンから色を読む（spec 追記17） ---
+# 盤の上の対局者の帯は「左＝自分・右＝相手」で、アバターの外側の上の角（左は左上・右は右上）にその対局者の
+# 石が重なって描かれる。左右は色で決まらない（ユーザー提供の2枚で同じ自分の名前が黒でも白でも左＝
+# tests/data/board_watch_foxm_black.png / _white.png。PC 版の対局者パネルは左が常に白で逆＝追記13）。
+# Android の画面は窓の大きさに合わせて丸ごと拡縮されるので、位置と大きさは盤矩形の幅 W に対する比で持つ
+# （実測 W=555〜559: 石の中心は盤の左右の端から 0.045W 内側・盤の上端から 0.147W 上、半径 0.017W）。
+# 盤矩形は格子線でなく盤の外形（detect_wood_board）から取る＝格子線の位置は盤サイズで変わる（外形は変わらない見込み・9/13 路は未確認）
+FOXM_ICON_DX_RATIO = 0.045
+FOXM_ICON_DY_RATIO = 0.147
+FOXM_ICON_RADIUS_RATIO = 0.017
+# 石の中心を探す範囲（±）。盤矩形の揺れ（実測 4px）を吸収しつつ、内側の正方形が必ず石に掛かる幅に留める
+# （広げると、黒いアバターの中を黒石と読む中心が範囲に入る）
+FOXM_ICON_SEARCH_RATIO = 0.0125
+# 石の内側の正方形（一辺 約1.2r）のうちその色の画素の割合の下限。実測 黒 0.98〜0.99・白 0.90〜0.91
+FOXM_ICON_FILL_MIN = 0.8
+# 石の外側の弧（半径 1.45r）にある同じ色の画素の割合の上限＝帯の地（無彩色 241）の上に描かれた円であること。
+# 弧はアバターと反対の向きだけを見る（アバターは利用者が選ぶ画像で、何色でもありうる）。
+# 実測: 本物の石 0.00〜0.03・木目盤アプリの黒い帯 0.59〜1.00
+FOXM_ICON_RING_MAX = 0.3
+FOXM_ICON_RING_POINTS = 32
+FOXM_ICON_ARCS = ((150, 300), (-120, 30))  # (左, 右) の弧の角度（度・画面座標＝y が下向き。180=左・270=上・0=右）
+
+
+def _foxm_is_black(p):
+    """黒石の画素: 暗い無彩色（左上のハイライト 80〜124 は数えない）"""
+    return p[0] + p[1] + p[2] < 225 and max(p) - min(p) < 40
+
+
+def _foxm_is_white(p):
+    """白石の面の画素: 無彩色で明るさ 160〜236。帯の地（241）とアバターの白い台紙（255）は入らない"""
+    return max(p) - min(p) < 20 and 480 <= p[0] + p[1] + p[2] <= 708
+
+
+def _foxm_icon_color(px, size, cx, cy, width, arc):
+    """中心の目安 (cx, cy) の近くにある石アイコンの色 "B"/"W"。どちらとも言えない・両方に読めるなら None。
+
+    範囲内の各中心で「内側の正方形がその色で埋まっている」ものを埋まり方の順に見て、外側の弧が地の色なら
+    その色と読む（最も埋まった中心だけを見ると、石と同じ色のアバターの中に中心が吸われて読めなくなる）
+    """
+    w, h = size
+    radius = FOXM_ICON_RADIUS_RATIO * width
+    half = max(2, round(0.6 * radius))
+    reach = max(1, round(FOXM_ICON_SEARCH_RATIO * width))
+    ring = 1.45 * radius
+    angles = [
+        math.radians(arc[0] + (arc[1] - arc[0]) * k / (FOXM_ICON_RING_POINTS - 1)) for k in range(FOXM_ICON_RING_POINTS)
+    ]
+    cx, cy = round(cx), round(cy)
+    x_lo, x_hi = max(0, cx - reach - half), min(w, cx + reach + half + 1)
+    y_lo, y_hi = max(0, cy - reach - half), min(h, cy + reach + half + 1)
+    side = 2 * half + 1
+    readable = []
+    for color, is_color in ((BLACK, _foxm_is_black), (WHITE, _foxm_is_white)):
+        # 範囲の画素をその色かどうかの 0/1 にして累積和を取る＝各中心の正方形の数を O(1) で引く
+        acc = [[0] * (x_hi - x_lo + 1)]
+        for y in range(y_lo, y_hi):
+            prev, row, run = acc[-1], [0], 0
+            for k, x in enumerate(range(x_lo, x_hi)):
+                run += is_color(px[x, y])
+                row.append(prev[k + 1] + run)
+            acc.append(row)
+        candidates = []
+        for y in range(max(y_lo + half, cy - reach), min(y_hi - half, cy + reach + 1)):
+            for x in range(max(x_lo + half, cx - reach), min(x_hi - half, cx + reach + 1)):
+                a, b = x - half - x_lo, y - half - y_lo
+                hits = acc[b + side][a + side] - acc[b][a + side] - acc[b + side][a] + acc[b][a]
+                if hits >= FOXM_ICON_FILL_MIN * side * side:
+                    candidates.append((-hits, abs(x - cx) + abs(y - cy), x, y))
+        for _hits, _dist, x, y in sorted(candidates):
+            points = [(round(x + ring * math.cos(t)), round(y + ring * math.sin(t))) for t in angles]
+            points = [(qx, qy) for qx, qy in points if 0 <= qx < w and 0 <= qy < h]
+            if points and sum(is_color(px[q]) for q in points) <= FOXM_ICON_RING_MAX * len(points):
+                readable.append(color)
+                break
+    return readable[0] if len(readable) == 1 else None
+
+
+def fox_mobile_icon_colors(img, board_rect):
+    """野狐囲碁のスマホ版の対局画面で (自分＝左のアバター, 相手＝右のアバター) の石アイコンの色 "B"/"W"/None。
+
+    board_rect は img 上の盤の外形 (x0, y0, x1, y1)。帯が画像の外（盤が窓の上端近く）なら (None, None)。
+    自分の色として確定するのは呼び出し側（confirmed_near_color＝左右が逆の色に読めたときだけ）
+    """
+    x0, y0, x1, _y1 = board_rect
+    width = x1 - x0
+    rgb = img.convert("RGB")
+    px = rgb.load()
+    cy = y0 - FOXM_ICON_DY_RATIO * width
+    if cy < 0:
+        return None, None
+    left = _foxm_icon_color(px, rgb.size, x0 + FOXM_ICON_DX_RATIO * width, cy, width, FOXM_ICON_ARCS[0])
+    right = _foxm_icon_color(px, rgb.size, x1 - FOXM_ICON_DX_RATIO * width, cy, width, FOXM_ICON_ARCS[1])
+    return left, right
+
+
 class AppBoardReader:
     """アプリ窓を撮って観測グリッドを返す。盤矩形・盤サイズ・直前フレームをキャッシュする。
 
@@ -1351,21 +1447,27 @@ class AppBoardReader:
         return intersection_screen_point(window_rect, board_rect, size, i, j)
 
     def player_icon_colors(self):
-        """直近のフレームの対局者アイコンの色 (手前, 相手)（spec 追記10）。
+        """直近のフレームの対局者アイコンの色 (手前＝自分, 相手)（spec 追記10・13・17）。
 
-        黄盤（囲碁クエスト系）の対局画面だけが対象で、木目盤アプリ・盤が未確定・直前の read() が
-        失敗した周は (None, None)。read() と同じスレッドから呼ぶこと（直近のフレームを共有する）
+        黄盤（囲碁クエスト系）は盤の下と上のアイコン、格子線で読む盤は 野狐 PC 版のユーザー一覧のピン →
+        野狐スマホ版のアバターの角の石 の順に読む。どれでも読めない（木目盤アプリ・観戦）・盤が未確定・
+        直前の read() が失敗した周は (None, None)。read() と同じスレッドから呼ぶこと（直近のフレームを共有する）
         """
         img, board_rect = self._last_img, self._board_rect
         if img is None or board_rect is None:
             return None, None
-        if self._pale:
-            # 野狐囲碁（spec 追記13）: 自分の色が読めたら (自分, 逆の色) の形で返す＝呼び出し側は黄盤と同じ
-            own = fox_self_color(img, board_rect)
-            return (own, WHITE if own == BLACK else BLACK) if own else (None, None)
-        if self._profile != "quest":
+        if self._profile == "quest":
+            return player_icon_colors(img, board_rect)
+        if self._profile != "wood":
             return None, None
-        return player_icon_colors(img, board_rect)
+        if self._pale:
+            # 野狐囲碁 PC 版（spec 追記13）: 自分の色が読めたら (自分, 逆の色) の形で返す＝呼び出し側は黄盤と同じ
+            own = fox_self_color(img, board_rect)
+            if own:
+                return own, WHITE if own == BLACK else BLACK
+        # 野狐囲碁スマホ版（spec 追記17）。_pale では分けない: 同じアプリの盤が、フレームによって黄盤検出を
+        # 通ったり（淡い黄の盤＝_pale）通らなかったり（木目盤）する（実測 2枚で1枚ずつ）
+        return fox_mobile_icon_colors(img, board_rect)
 
     def last_mover_color(self):
         """直近のフレームで直前手の印が付いている石の色（spec 追記14）。読めなければ None。
