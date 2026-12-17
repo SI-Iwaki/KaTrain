@@ -995,6 +995,9 @@ msgstr "[9x9] Underdog trap: max deficit if answered correctly (points)"
 msgid "enigma9_underdog_probes"
 msgstr "[9x9] Underdog trap: extra probes"
 
+msgid "enigma9_min_own_hp"
+msgstr "[9x9] Naturalness floor (min 9d policy of a deviation)"
+
 msgid "ai:enigma9plus"
 msgstr "Enigma+ (9x9)"
 
@@ -1073,6 +1076,9 @@ msgstr "[9x9] Underdog trap: max deficit if answered correctly (points)"
 msgid "enigma9plus_underdog_probes"
 msgstr "[9x9] Underdog trap: extra probes"
 
+msgid "enigma9plus_min_own_hp"
+msgstr "[9x9] Naturalness floor (min 9d policy of a deviation)"
+
 msgid "ai:enigma13"
 msgstr "Enigma (13x13)"
 
@@ -1141,6 +1147,9 @@ msgstr "[13x13] Underdog trap: max deficit if answered correctly (points)"
 
 msgid "enigma13_underdog_probes"
 msgstr "[13x13] Underdog trap: extra probes"
+
+msgid "enigma13_min_own_hp"
+msgstr "[13x13] Naturalness floor (min 9d policy of a deviation)"
 
 msgid "ai:enigma13plus"
 msgstr "Enigma+ (13x13)"
@@ -1220,6 +1229,9 @@ msgstr "[13x13] Underdog trap: max deficit if answered correctly (points)"
 msgid "enigma13plus_underdog_probes"
 msgstr "[13x13] Underdog trap: extra probes"
 
+msgid "enigma13plus_min_own_hp"
+msgstr "[13x13] Naturalness floor (min 9d policy of a deviation)"
+
 msgid "ai:enigma19plus"
 msgstr "Enigma+ (19x19)"
 
@@ -1297,6 +1309,9 @@ msgstr "[19x19] Underdog trap: max deficit if answered correctly (points)"
 
 msgid "enigma19plus_underdog_probes"
 msgstr "[19x19] Underdog trap: extra probes"
+
+msgid "enigma19plus_min_own_hp"
+msgstr "[19x19] Naturalness floor (min 9d policy of a deviation)"
 
 msgid "ai:mimic13"
 msgstr "Mimic (13x13)"
@@ -1429,6 +1444,9 @@ msgstr "[19x19] Underdog trap: max deficit if answered correctly (points)"
 
 msgid "enigma19_underdog_probes"
 msgstr "[19x19] Underdog trap: extra probes"
+
+msgid "enigma19_min_own_hp"
+msgstr "[19x19] Naturalness floor (min 9d policy of a deviation)"
 
 msgid "jigo9_phase1_start"
 msgstr "[9x9] Phase1 start move (begin playing modestly)"

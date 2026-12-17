@@ -3031,6 +3031,7 @@ class Enigma9Strategy(AIStrategy):
         "underdog_until_move": 0,            # 劣勢演出の罠の窓（手数未満で発動・0=OFF）。spec 2026-11-17-enigma-underdog-design.md
         "underdog_deficit": 2.0,             # 劣勢演出の罠: 応じられた場合の最大ビハインド（目）
         "underdog_probes": 6,                # 劣勢演出の罠: 追加プローブ数
+        "min_own_hp": 0.0,                   # 自然さの床: 外す先に要る 9段 humanPolicy の下限（0=OFF）。spec 2026-12-17-enigma-natural-floor-design.md
     }
 
     def _setting(self, suffix):
@@ -3755,6 +3756,13 @@ class Enigma9Strategy(AIStrategy):
         loc_slack = float(self._setting("locality_slack") or 0.0)
         last_coords = self.cn.move.coords if (self.cn.move and not self.cn.move.is_pass) else None
         anchors = enigma9_anchors(last_coords, best_gtp) if loc_stddev > 0 else []
+
+        # ---- 自然さの床（9/13/19路・既定 OFF）----
+        # 外す先（最善手以外）に要る 9段 humanPolicy の下限。own_rare は「humanPolicy が低いほど加点」で
+        # 人間らしさの下限を持たないため、9段がほぼ打たない手（hp 0.1% 等）へも外していた。判定はプローブの
+        # 後（親 humanSL はプローブと同じバッチ）＝解析条件は変えず採用だけを狭める。通常の外し・賭け罠・
+        # 捨て身の罠・劣勢演出の罠のすべてに効き、最善手は落とさない。0 = OFF＝ビット同一
+        min_own_hp = float(self._setting("min_own_hp") or 0.0)
         if loc_stddev > 0:
             anchor_txt = ", ".join(
                 f"{'last' if i == 0 and last_coords is not None else 'best'}({Move(a, player=player).gtp()})"
@@ -3861,6 +3869,13 @@ class Enigma9Strategy(AIStrategy):
                 self._log(f"No verified lead for {c['gtp']} -> dropped")
                 continue
             vloss = best_lead_after - lead_after
+            own_hp = own_hp_of(c["gtp"])
+            if c["gtp"] != best_gtp and min_own_hp > 0 and own_hp < min_own_hp:
+                self._log(
+                    f"Drop {c['gtp']}: own hp {own_hp:.3f} < floor {min_own_hp:.3f} "
+                    f"(vloss {vloss:.2f}, raw {c['loss']:.2f})"
+                )
+                continue
             over_route = False
             if c["gtp"] != best_gtp:
                 if vloss > cap:
@@ -3898,10 +3913,9 @@ class Enigma9Strategy(AIStrategy):
                 self._log(
                     f"Over {c['gtp']}: vloss={vloss:.2f} (raw {c['loss']:.2f}) la={lead_after:+.2f} wr={wr_txt} "
                     f"E={e_punish:.2f} Ef={e_fooled:.2f} p_fooled={p_fooled:.0%} find_hp={findability:.3f} "
-                    f"reply={best_reply}"
+                    f"reply={best_reply} own_hp={own_hp:.3f}"
                 )
                 continue
-            own_hp = own_hp_of(c["gtp"])
             prox = enigma9_locality(Move.from_gtp(c["gtp"]).coords, anchors, loc_stddev)
             net = enigma9_net_score(
                 vloss, e_punish, findability, own_hp, w_own=w_own, cost_weight=cost_weight,
@@ -4070,6 +4084,7 @@ class Enigma13Strategy(Enigma9Strategy):
         "underdog_until_move": 0,            # 劣勢演出の罠の窓（手数未満で発動・0=OFF）。spec 2026-11-17-enigma-underdog-design.md
         "underdog_deficit": 2.0,             # 劣勢演出の罠: 応じられた場合の最大ビハインド（目）
         "underdog_probes": 6,                # 劣勢演出の罠: 追加プローブ数
+        "min_own_hp": 0.0,                   # 自然さの床: 外す先に要る 9段 humanPolicy の下限（0=OFF）。spec 2026-12-17-enigma-natural-floor-design.md
     }
 
 
@@ -4209,6 +4224,7 @@ class Enigma19Strategy(Enigma9Strategy):
         "underdog_until_move": 0,            # 劣勢演出の罠の窓（手数未満で発動・0=OFF）。spec 2026-11-17-enigma-underdog-design.md
         "underdog_deficit": 2.0,             # 劣勢演出の罠: 応じられた場合の最大ビハインド（目）
         "underdog_probes": 6,                # 劣勢演出の罠: 追加プローブ数
+        "min_own_hp": 0.0,                   # 自然さの床: 外す先に要る 9段 humanPolicy の下限（0=OFF）。spec 2026-12-17-enigma-natural-floor-design.md
     }
 
 

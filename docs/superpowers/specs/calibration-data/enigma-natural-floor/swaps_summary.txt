@@ -1,0 +1,50 @@
+011552 d52: actual O10 -> user B14
+  floor 0.0: O10 [vloss 0.00 hp 5.2% prox 1.00] 1.6s drops=0 | Enigma19Plus: best move is also the most confusing in budget, playing it.
+  floor 0.005: O10 [vloss 0.00 hp 2.9% prox 1.00] 0.6s drops=4 | Enigma19Plus: best move is also the most confusing in budget, playing it.
+  floor 0.01: O10 [vloss 0.00 hp 3.1% prox 1.00] 0.7s drops=8 | Enigma19Plus: best move is also the most confusing in budget, playing it.
+  floor 0.02: O10 [vloss 0.00 hp 3.1% prox 1.00] 0.8s drops=8 | Enigma19Plus: best move is also the most confusing in budget, playing it.
+011552 d146: actual J3 -> user L5
+  floor 0.0: N5 [vloss 10.21 hp 0.8% prox 0.64] 1.6s drops=0 | Enigma19Plus: deviated to N5 (verified loss 10.21, expected punish 5.82, reply findability 4.0%, own hp 0.8%, 
+  floor 0.005: N5 [vloss 9.78 hp 0.5% prox 0.64] 1.4s drops=12 | Enigma19Plus: deviated to N5 (verified loss 9.78, expected punish 5.20, reply findability 4.0%, own hp 0.5%, w
+  floor 0.01: K3 [vloss 0.00 hp 25.6% prox 1.00] 1.6s drops=14 | Enigma19Plus: best move is also the most confusing in budget, playing it.
+  floor 0.02: P3 [vloss 9.40 hp 9.4% prox 0.41] 1.6s drops=20 | Enigma19Plus: deviated to P3 (verified loss 9.40, expected punish 4.84, reply findability 11.4%, own hp 9.4%, 
+011552 d152: actual C5 -> user N6
+  floor 0.0: C5 [vloss 12.21 hp 0.2% prox 0.00] 0.5s drops=0 | Enigma19Plus: deviated to C5 (verified loss 12.21, expected punish 6.33, reply findability 10.6%, own hp 0.2%,
+  floor 0.005: N6 [vloss 0.00 hp 66.6% prox 1.00] 0.2s drops=2 | Enigma19Plus: best move is also the most confusing in budget, playing it.
+  floor 0.01: N6 [vloss 0.00 hp 77.3% prox 1.00] 0.4s drops=4 | Enigma19Plus: best move is also the most confusing in budget, playing it.
+  floor 0.02: N6 [vloss 0.00 hp 79.8% prox 1.00] 0.6s drops=6 | Enigma19Plus: best move is also the most confusing in budget, playing it.
+122129 d65: actual R2 -> user N15
+  floor 0.0: M14 [vloss 6.30 hp 0.8% prox 0.54] 4.0s drops=0 | Enigma19Plus: underdog trap M14 (verified loss 6.30, lead -0.62 if answered correctly, +4.11 if the opponent f
+  floor 0.005: M14 [vloss 6.35 hp 0.8% prox 0.54] 3.9s drops=26 | Enigma19Plus: underdog trap M14 (verified loss 6.35, lead -0.57 if answered correctly, +4.12 if the opponent f
+  floor 0.01: F7 [vloss 3.22 hp 10.3% prox 0.01] 3.9s drops=36 | Enigma19Plus: deviated to F7 (verified loss 3.22, expected punish 3.70, reply findability 0.5%, own hp 10.3%, 
+  floor 0.02: F7 [vloss 3.39 hp 13.0% prox 0.01] 3.9s drops=36 | Enigma19Plus: deviated to F7 (verified loss 3.39, expected punish 3.51, reply findability 0.4%, own hp 13.0%, 
+122129 d73: actual R2 -> user K14
+  floor 0.0: R2 [vloss 3.03 hp 0.0% prox 0.00] 3.9s drops=0 | Enigma19Plus: underdog trap R2 (verified loss 3.03, lead -0.07 if answered correctly, +1.79 if the opponent fa
+  floor 0.005: H7 [vloss 3.32 hp 0.6% (over, la -0.35)] 3.8s drops=36 | Enigma19Plus: underdog trap H7 (verified loss 3.32, lead -0.35 if answered correctly, +1.27 if the opponent fa
+  floor 0.01: G6 [vloss 3.01 hp 21.8% prox 0.67] 3.9s drops=38 | Enigma19Plus: underdog trap G6 (verified loss 3.01, lead -0.11 if answered correctly, +1.48 if the opponent fa
+  floor 0.02: G6 [vloss 3.18 hp 21.8% prox 0.67] 3.8s drops=42 | Enigma19Plus: underdog trap G6 (verified loss 3.18, lead -0.15 if answered correctly, +1.54 if the opponent fa
+122129 d77: actual R2 -> user N9
+  floor 0.0: R2 [vloss 4.07 hp 0.0% prox 0.04] 4.0s drops=0 | Enigma19Plus: underdog trap R2 (verified loss 4.07, lead -0.69 if answered correctly, +1.51 if the opponent fa
+  floor 0.005: O18 [vloss 0.00 hp 5.9% prox 1.00] 4.0s drops=38 | Enigma19Plus: best move is also the most confusing in budget, playing it.
+  floor 0.01: O18 [vloss 0.00 hp 5.9% prox 1.00] 4.0s drops=42 | Enigma19Plus: best move is also the most confusing in budget, playing it.
+  floor 0.02: O18 [vloss 0.00 hp 5.7% prox 1.00] 4.0s drops=46 | Enigma19Plus: best move is also the most confusing in budget, playing it.
+122129 d147: actual T8 -> user T9
+  floor 0.0: G4 [vloss 0.00 hp 0.2% prox 1.00] 1.7s drops=0 | Enigma19Plus: best move is also the most confusing in budget, playing it.
+  floor 0.005: S6 [vloss 9.26 hp 20.0% prox 0.46] 1.6s drops=12 | Enigma19Plus: deviated to S6 (verified loss 9.26, expected punish 7.90, reply findability 1.2%, own hp 20.0%, 
+  floor 0.01: S8 [vloss 9.49 hp 1.3% prox 0.75] 1.6s drops=12 | Enigma19Plus: deviated to S8 (verified loss 9.49, expected punish 7.92, reply findability 0.3%, own hp 1.3%, w
+  floor 0.02: S6 [vloss 10.82 hp 24.2% prox 0.46] 1.6s drops=16 | Enigma19Plus: deviated to S6 (verified loss 10.82, expected punish 7.96, reply findability 0.3%, own hp 24.2%,
+122129 d157: actual H15 -> user H1
+  floor 0.0: H15 [vloss -1.05 hp 0.0% prox 0.46] 2.0s drops=0 | Enigma19Plus: deviated to H15 (verified loss -1.05, expected punish 7.24, reply findability 2.2%, own hp 0.0%,
+  floor 0.005: G2 [vloss 0.00 hp 23.4% prox 1.00] 1.9s drops=24 | Enigma19Plus: best move is also the most confusing in budget, playing it.
+  floor 0.01: H1 [vloss 3.79 hp 23.6% prox 0.94] 1.9s drops=22 | Enigma19Plus: deviated to H1 (verified loss 3.79, expected punish 8.00, reply findability 0.1%, own hp 23.6%, 
+  floor 0.02: G2 [vloss 0.00 hp 23.4% prox 1.00] 1.9s drops=26 | Enigma19Plus: best move is also the most confusing in budget, playing it.
+122129 d161: actual J14 -> user G2
+  floor 0.0: H14 [vloss -0.23 hp 0.0% prox 0.94] 1.5s drops=0 | Enigma19Plus: deviated to H14 (verified loss -0.23, expected punish 5.34, reply findability 5.7%, own hp 0.0%,
+  floor 0.005: J15 [vloss 0.00 hp 0.1% prox 1.00] 1.5s drops=24 | Enigma19Plus: best move is also the most confusing in budget, playing it.
+  floor 0.01: J15 [vloss 0.00 hp 0.1% prox 1.00] 1.5s drops=22 | Enigma19Plus: best move is also the most confusing in budget, playing it.
+  floor 0.02: S6 [vloss 8.53 hp 10.5% prox 0.06] 1.5s drops=22 | Enigma19Plus: deviated to S6 (verified loss 8.53, expected punish 7.20, reply findability 0.2%, own hp 10.5%, 
+122129 d163: actual J15 -> user G4
+  floor 0.0: H15 [vloss 0.00 hp 0.2% prox 1.00] 1.8s drops=0 | Enigma19Plus: best move is also the most confusing in budget, playing it.
+  floor 0.005: J15 [vloss 0.00 hp 0.1% prox 1.00] 1.7s drops=18 | Enigma19Plus: best move is also the most confusing in budget, playing it.
+  floor 0.01: J15 [vloss 0.00 hp 0.2% prox 1.00] 1.7s drops=18 | Enigma19Plus: best move is also the most confusing in budget, playing it.
+  floor 0.02: H15 [vloss 0.00 hp 0.2% prox 1.00] 1.7s drops=20 | Enigma19Plus: best move is also the most confusing in budget, playing it.

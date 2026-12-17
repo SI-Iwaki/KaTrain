@@ -683,6 +683,9 @@ msgstr "[9路] 劣勢演出の罠: 応じられた場合の最大ビハインド
 msgid "enigma9_underdog_probes"
 msgstr "[9路] 劣勢演出の罠: 追加プローブ数"
 
+msgid "enigma9_min_own_hp"
+msgstr "[9路] 自然さの床（外す先の 9段 hp の下限）"
+
 msgid "ai:enigma9plus"
 msgstr "難解＋（9路）"
 
@@ -761,6 +764,9 @@ msgstr "[9路] 劣勢演出の罠: 応じられた場合の最大ビハインド
 msgid "enigma9plus_underdog_probes"
 msgstr "[9路] 劣勢演出の罠: 追加プローブ数"
 
+msgid "enigma9plus_min_own_hp"
+msgstr "[9路] 自然さの床（外す先の 9段 hp の下限）"
+
 msgid "ai:enigma13"
 msgstr "難解（13路）"
 
@@ -829,6 +835,9 @@ msgstr "[13路] 劣勢演出の罠: 応じられた場合の最大ビハイン�
 
 msgid "enigma13_underdog_probes"
 msgstr "[13路] 劣勢演出の罠: 追加プローブ数"
+
+msgid "enigma13_min_own_hp"
+msgstr "[13路] 自然さの床（外す先の 9段 hp の下限）"
 
 msgid "ai:enigma13plus"
 msgstr "難解＋（13路）"
@@ -908,6 +917,9 @@ msgstr "[13路] 劣勢演出の罠: 応じられた場合の最大ビハイン�
 msgid "enigma13plus_underdog_probes"
 msgstr "[13路] 劣勢演出の罠: 追加プローブ数"
 
+msgid "enigma13plus_min_own_hp"
+msgstr "[13路] 自然さの床（外す先の 9段 hp の下限）"
+
 msgid "ai:enigma19plus"
 msgstr "難解＋（19路）"
 
@@ -985,6 +997,9 @@ msgstr "[19路] 劣勢演出の罠: 応じられた場合の最大ビハイン�
 
 msgid "enigma19plus_underdog_probes"
 msgstr "[19路] 劣勢演出の罠: 追加プローブ数"
+
+msgid "enigma19plus_min_own_hp"
+msgstr "[19路] 自然さの床（外す先の 9段 hp の下限）"
 
 msgid "ai:mimic13"
 msgstr "擬態（13路）"
@@ -1117,6 +1132,9 @@ msgstr "[19路] 劣勢演出の罠: 応じられた場合の最大ビハイン�
 
 msgid "enigma19_underdog_probes"
 msgstr "[19路] 劣勢演出の罠: 追加プローブ数"
+
+msgid "enigma19_min_own_hp"
+msgstr "[19路] 自然さの床（外す先の 9段 hp の下限）"
 
 msgid "jigo9_phase1_start"
 msgstr "[9路] Phase1開始手数 (控えめに打ち始める)"
@@ -2476,6 +2494,11 @@ msgid "aiopt:enigma*_underdog_probes"
 msgstr ""
 "劣勢演出の罠: 追加で検証する手数\n"
 "罠を探すために追加で検証する手数。罠は事前に見分けられないので、発動回数はほぼこの値に比例します（13路・50 手までの実測で 6 手 0.7 回/局・12 手 1.4 回/局）。上げると発動が増えますが、窓の中のリードしている手番の着手が遅くなります（6 手で約 +1 秒/手番・手数にほぼ比例）。"
+
+msgid "aiopt:enigma*_min_own_hp"
+msgstr ""
+"自然さの床: 外す先に要る 9段の humanPolicy の下限\n"
+"OFF 以外にすると、最善手以外へ外す手に「9段がその手を打つ確率（humanPolicy）がこの値以上」を求めます。通常の外し・賭け罠・捨て身の罠・劣勢演出の罠のすべてに効き、最善手には掛かりません。難解さの尺度には「自分の手が意外なほど加点」する項があり、損失を割り引く勝勢の消費モードと重なると、9段がまず打たない手（0.1% 未満）へも数目払って外していました。この床でその外しを塞ぎます。判定は候補を検証した後なので、解析の条件は変わらず採用だけが狭まります（OFF＝従来と同一）。上げるほど外しが減って最善手が増え（一致率が上がる）、罠の大きさもやや減ります。19路の実戦 7 局の再集計では、1% で外しの手番の約 45%（218 中 98）が別の手になり（うち 40 は最善手）、差し替えた外し 6 手のうち 5 手が変わります。目安は 1%（0.5% では 0.5〜1% の手がまだ選ばれます。2% にすると、勝勢で損失の上限を大きくしている場合に高い外しがやや増えます）。"
 
 msgid "aiopt:enigma*_min_delta_e"
 msgstr ""
