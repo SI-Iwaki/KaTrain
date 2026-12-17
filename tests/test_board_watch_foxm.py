@@ -177,6 +177,24 @@ def test_reader_reads_board_and_own_color_on_either_path(monkeypatch, path, expe
 
 
 @pytest.mark.parametrize("path, expected", _CASES)
+def test_reader_reads_own_color_with_the_real_dispatch(monkeypatch, path, expected):
+    """黄盤検出・淡い黄の判定も本物のまま通す（どちらの経路に入るかは問わない＝検出の改良で変わってよい）"""
+    from katrain.core import tsumego_capture as tc
+
+    img = _open(path)
+    monkeypatch.setattr(
+        bw,
+        "_capture_api",
+        lambda: (lambda _t: (0, 0) + img.size, lambda _r: img, tc.detect_board, tc.detect_size_and_classify),
+    )
+    reader = bw.AppBoardReader("BlueStacks", [9, 13, 19])
+    assert _stones(reader.read()) == _STONES[path]
+    assert reader.profile_name() in ("wood", "fox")
+    assert reader.player_icon_colors() == expected
+    assert reader.near_player_color() == expected[0]
+
+
+@pytest.mark.parametrize("path, expected", _CASES)
 def test_real_screenshots_import_with_the_ai_to_move(monkeypatch, path, expected):
     """どちらの画面も自分（＝KaTrain の AI）の手番。人間側＝相手の色を渡しても直前手の印から AI の手番で取り込む"""
     reader = _reader_on(monkeypatch, _open(path), pale=False)
