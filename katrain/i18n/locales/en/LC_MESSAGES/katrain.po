@@ -1079,6 +1079,30 @@ msgstr "[9x9] Underdog trap: extra probes"
 msgid "enigma9plus_min_own_hp"
 msgstr "[9x9] Naturalness floor (min 9d policy of a deviation)"
 
+msgid "enigma9plus_near_margin"
+msgstr "[9x9+] Near-tie tolerance (net gap, 0 = off)"
+
+msgid "enigma9plus_close_cost_weight"
+msgstr "[9x9+] Close-game loss weight (1.0 = off)"
+
+msgid "enigma9plus_opening_natural_loss"
+msgstr "[9x9+] Natural move swap: opening (max loss, 0 = off)"
+
+msgid "enigma9plus_mid_natural_loss"
+msgstr "[9x9+] Natural move swap: middle game (max loss, 0 = off)"
+
+msgid "enigma9plus_yose_natural_loss"
+msgstr "[9x9+] Natural move swap: endgame (max loss, 0 = off)"
+
+msgid "enigma9plus_natural_min_hp"
+msgstr "[9x9+] Natural move swap: minimum 9d policy"
+
+msgid "enigma9plus_winning_natural_lead"
+msgstr "[9x9+] Winning swap: start lead (0 = off)"
+
+msgid "enigma9plus_winning_natural_loss"
+msgstr "[9x9+] Winning swap: max loss"
+
 msgid "ai:enigma13"
 msgstr "Enigma (13x13)"
 
@@ -1232,6 +1256,30 @@ msgstr "[13x13] Underdog trap: extra probes"
 msgid "enigma13plus_min_own_hp"
 msgstr "[13x13] Naturalness floor (min 9d policy of a deviation)"
 
+msgid "enigma13plus_near_margin"
+msgstr "[13x13+] Near-tie tolerance (net gap, 0 = off)"
+
+msgid "enigma13plus_close_cost_weight"
+msgstr "[13x13+] Close-game loss weight (1.0 = off)"
+
+msgid "enigma13plus_opening_natural_loss"
+msgstr "[13x13+] Natural move swap: opening (max loss, 0 = off)"
+
+msgid "enigma13plus_mid_natural_loss"
+msgstr "[13x13+] Natural move swap: middle game (max loss, 0 = off)"
+
+msgid "enigma13plus_yose_natural_loss"
+msgstr "[13x13+] Natural move swap: endgame (max loss, 0 = off)"
+
+msgid "enigma13plus_natural_min_hp"
+msgstr "[13x13+] Natural move swap: minimum 9d policy"
+
+msgid "enigma13plus_winning_natural_lead"
+msgstr "[13x13+] Winning swap: start lead (0 = off)"
+
+msgid "enigma13plus_winning_natural_loss"
+msgstr "[13x13+] Winning swap: max loss"
+
 msgid "ai:enigma19plus"
 msgstr "Enigma+ (19x19)"
 
@@ -1312,6 +1360,30 @@ msgstr "[19x19] Underdog trap: extra probes"
 
 msgid "enigma19plus_min_own_hp"
 msgstr "[19x19] Naturalness floor (min 9d policy of a deviation)"
+
+msgid "enigma19plus_near_margin"
+msgstr "[19x19+] Near-tie tolerance (net gap, 0 = off)"
+
+msgid "enigma19plus_close_cost_weight"
+msgstr "[19x19+] Close-game loss weight (1.0 = off)"
+
+msgid "enigma19plus_opening_natural_loss"
+msgstr "[19x19+] Natural move swap: opening (max loss, 0 = off)"
+
+msgid "enigma19plus_mid_natural_loss"
+msgstr "[19x19+] Natural move swap: middle game (max loss, 0 = off)"
+
+msgid "enigma19plus_yose_natural_loss"
+msgstr "[19x19+] Natural move swap: endgame (max loss, 0 = off)"
+
+msgid "enigma19plus_natural_min_hp"
+msgstr "[19x19+] Natural move swap: minimum 9d policy"
+
+msgid "enigma19plus_winning_natural_lead"
+msgstr "[19x19+] Winning swap: start lead (0 = off)"
+
+msgid "enigma19plus_winning_natural_loss"
+msgstr "[19x19+] Winning swap: max loss"
 
 msgid "ai:mimic13"
 msgstr "Mimic (13x13)"

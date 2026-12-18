@@ -2038,6 +2038,15 @@ ENIGMA9_HP_BOOK = 0.25             # これ以上の humanPolicy は「本に載
 # （vloss 0.04〜0.18）を残す境目
 ENIGMA9_MIN_DELTA_E = 0.2
 ENIGMA9_CHEAP_LOSS = 0.3
+# 難解＋の自然な手への差し替え（spec 2026-12-17-enigma-best-reduction-design.md §7）
+ENIGMA9_NATURAL_TRAP_E = 0.5       # 最善手の E がこれ未満なら「罠でない」＝自然な手へ替えても失う罠が無い（目）
+ENIGMA9_NATURAL_MIN_HP = 0.10      # 替える先に要る 9段 humanPolicy の下限の既定
+# 自然な手への差し替えの歯止め（序盤・中盤・ヨセ・勝勢に共通）: 最善手の 9段 humanPolicy がこれ以上＝9段がほぼ必ず打つ手（受けなど）の手番は替えない。
+# 13路の自己対局 48 局の発動 107 回のうち 27 回が、70% 以上の手を（1 回を除いて）20% 未満の手へ替える不自然な手抜きだった（spec §7）。
+# 勝勢の差し替えでも 60 場面中 6 で同じ形（例 86% → 12%）が出たので全部に掛ける（spec §8）
+ENIGMA9_NATURAL_FORCED_HP = 0.70
+ENIGMA9_WINNING_NATURAL_LOSS = 2.0  # 勝勢の差し替え（`winning_natural_lead`・既定 OFF）で許す損の既定（目・spec §8）
+ENIGMA9_NATURAL_OPENING_PROBES = 4 # 序盤で損を検証する候補数（humanPolicy の高い順・最善手を除く）
 # 難解＋の罠探索の拡張（spec 追記12-2・2026-09-02）: 子局面プローブの挑戦者を「安い順の7手」に加えて
 # 残りの admissible 候補から loss の範囲で等間隔にこの本数だけ足す。実測 13路7局: 候補が8手を超える
 # 118手番でプローブした挑戦者の最大 loss は cap の 0.38 倍（中央値）＝高い帯を見ていなかったが、
@@ -2743,6 +2752,71 @@ def enigma9_delta_e_filter(scored, best_gtp, min_delta_e, cheap_loss):
     return kept, dropped
 
 
+def enigma9_near_pick(scored, best_gtp, margin):
+    """点差の許容（難解＋ `near_margin`）: 最善手が net 競争に勝った手番で替える挑戦者を返す（無ければ None）。
+
+    挑戦者のうち (1) net >= 最善手の net − margin、(2) E >= 最善手の E（罠度が下がらない）、
+    (3) find_hp <= 最善手の find_hp（正しい受けが見つけやすくならない）をすべて満たす手の net 最大
+    （同点は損失の小さい手）。scored は ΔE 床を通った後のエントリ（最善手を含む）＝床で落ちた手は対象外。
+    margin <= 0（OFF）・最善手のエントリが無い・該当なしは None＝最善手のまま（ビット同一）。
+    根拠（実測 2026-12-17・13路9局/19路5局のログ）: 最善手を打った手番のうち、net の差 0.5 以内で
+    (2)(3) を満たす挑戦者が居たのは 1 局 1.3〜1.4 手番。最善手が勝つ主因は自手の珍しさ（hp の高い手ほど
+    加点 0）で、E と受けの見つけにくさでは負けていない手がある。境界は浮動小数の丸めを吸収して inclusive。
+    """
+    if margin is None or margin <= 0:
+        return None
+    best = next((c for c in scored if c["gtp"] == best_gtp), None)
+    if best is None:
+        return None
+    eps = 1e-9
+    ok = [
+        c for c in scored
+        if c["gtp"] != best_gtp
+        and c["net"] >= best["net"] - margin - eps
+        and c["e"] >= best["e"] - eps
+        and c["find"] <= best["find"] + eps
+    ]
+    if not ok:
+        return None
+    return max(ok, key=lambda c: (c["net"], -c["loss"]))
+
+
+def enigma9_natural_pick(scored, best_gtp, max_loss, min_hp, guard_trap=True, trap_e=ENIGMA9_NATURAL_TRAP_E):
+    """自然な手への差し替え（難解＋ `*_natural_loss`）: 最善手の代わりに打つ手を返す（無ければ None）。
+
+    資格は全部 AND: 検証済み損失 <= max_loss、own_hp >= min_hp（9段の humanPolicy）、guard_trap なら罠の質の条件
+    ＝「最善手が罠でない（E < trap_e）」か「E が最善手以上かつ find_hp が最善手以下」。
+    選ぶのは guard_trap なら E − max(0, 損失) の最大（同点は find_hp の低い手）、序盤（guard_trap=False・罠を狙わない帯）は
+    own_hp 最大（同点は損失の小さい手）。cap・勝率フロア・自然さの床は呼び出し側で通過済み。
+    scored は **ΔE 床を通す前**のエントリ（最善手を含む）を渡すこと: 安い自然な手の大半は床（損 0.3 目超・ΔE < 0.2）で
+    落ちるので、床の後から選ぶと在庫（13路の実戦 24 局で 1 局 1.8〜2.7 手番）がほぼ消える。
+    勝勢の差し替え（`_winning_natural`）は trap_e に math.inf を渡す＝最善手が罠でも替える（並べ方は E − 損 のまま）。
+    max_loss <= 0（OFF）・最善手のエントリ無し・該当なしは None。spec 2026-12-17-enigma-best-reduction-design.md §7。
+    """
+    if max_loss is None or max_loss <= 0:
+        return None
+    best = next((c for c in scored if c["gtp"] == best_gtp), None)
+    if best is None:
+        return None
+    eps = 1e-9
+    ok = [
+        c for c in scored
+        if c["gtp"] not in (best_gtp, "pass")
+        and c["loss"] <= max_loss + eps
+        and (c.get("own_hp") or 0.0) >= min_hp - eps
+        and (
+            not guard_trap
+            or best["e"] < trap_e
+            or (c["e"] >= best["e"] - eps and c["find"] <= best["find"] + eps)
+        )
+    ]
+    if not ok:
+        return None
+    if guard_trap:
+        return max(ok, key=lambda c: (c["e"] - max(0.0, c["loss"]), -c["find"]))
+    return max(ok, key=lambda c: (c["own_hp"], -c["loss"]))
+
+
 def enigma9_gamble_window(depth, until_move):
     """序盤の賭け罠（`<prefix>_gamble_until_move`）の窓の中か。0 以下で OFF。
 
@@ -3051,6 +3125,110 @@ class Enigma9Strategy(AIStrategy):
     def _ponder_wave2_targets(self, analysis, player):
         """先読み wave2 で温める子局面プローブの対象。基底は従来の visits 上位 8 手（pass 除く）。"""
         return enigma9_wave2_targets((analysis or {}).get("moveInfos") or [], player, ENIGMA9_SHORTLIST, 0, None)
+
+    def _net_price(self):
+        """ヨセ前の net の損失の重みの上限（min(cost_weight, これ)）。基底は 1.0＝従来どおり（ビット同一）。
+
+        難解＋（`EnigmaPlusMixin`）だけが設定 `close_cost_weight` で上書きする。
+        """
+        return 1.0
+
+    def _near_margin(self):
+        """最善手が net 競争に勝った手番で、受けが易しくならない手へ替える net の許容差。基底は 0＝OFF。
+
+        難解＋（`EnigmaPlusMixin`）だけが設定 `near_margin` で上書きする（`enigma9_near_pick`）。
+        """
+        return 0.0
+
+    def _natural_loss(self, phase):
+        """最善手を自然な手へ替えるときに許す損（目）。phase は opening / mid / yose。基底は 0＝OFF（ビット同一）。
+
+        難解＋（`EnigmaPlusMixin`）だけが設定 `<phase>_natural_loss` で上書きする（`enigma9_natural_pick`）。
+        """
+        return 0.0
+
+    def _natural_min_hp(self):
+        """自然な手への差し替えで、替える先に要る 9段 humanPolicy の下限。"""
+        return ENIGMA9_NATURAL_MIN_HP
+
+    def _winning_natural(self):
+        """勝勢の差し替え: (始めるリード, 許す損)（どちらも目）。基底は (0, 0)＝OFF（ビット同一）。
+
+        リードがこの値以上の手番だけ、最善手が罠でも自然な手へ替える（spec §8）。難解＋だけが設定で上書きする。
+        """
+        return 0.0, 0.0
+
+    def _opening_natural_move(self, move, player):
+        """序盤の 9段委譲が KataGo 最善手を選んだ手番で、ほぼ同じ価値の自然な手を返す（無ければ None＝委譲の手のまま）。
+
+        OFF・委譲の手が最善手でない・損の上限内に別の手が無い手番は追加クエリ 0 本。候補は通常解析の生の損で絞ってから
+        親局面の humanSL（8 visits）で humanPolicy が下限以上の上位だけに減らし、最善手と同じ深さの子局面解析で損を検証する
+        （生の損は浅い候補ほど楽観側に外れる）。罠を狙わない帯なので E は見ず、9段がいちばん打ちそうな手を選ぶ。
+        最善手が 9段のほぼ必ず打つ手（`ENIGMA9_NATURAL_FORCED_HP` 以上）なら替えない＝受けを省く手抜きを作らない。
+        """
+        limit = float(self._natural_loss("opening") or 0.0)
+        cands = self.cn.candidate_moves
+        if limit <= 0 or not cands or move.is_pass or cands[0]["move"] != move.gtp():
+            return None
+        best_gtp = cands[0]["move"]
+        min_wr = float(self._setting("min_winrate"))
+        min_hp = self._natural_min_hp()
+        candidates, _ = parity9_build_candidates(cands, player=player, min_visits=ENIGMA9_POOL_MIN_VISITS)
+        pool = enigma9_admissible(candidates, best_gtp, limit, min_wr)
+        if not pool:
+            self._log(f"Natural: none (opening, no other move within {limit:.2f} of {best_gtp})")
+            return None
+        stage_hp = self._run_query(
+            "Natural opening hp",
+            include_policy=True,
+            ownership=False,
+            visits=ENIGMA9_HP_CHILD_VISITS,
+            extra_settings={"humanSLProfile": ENIGMA9_HUMAN_PROFILE, "ignorePreRootHistory": False},
+        )
+        if not stage_hp or "humanPolicy" not in stage_hp:
+            self._log("Natural: none (opening, humanSL unavailable)")
+            return None
+        hp_of = enigma9_hp_lookup(stage_hp["humanPolicy"], self.game.board_size)
+        best_hp = hp_of(best_gtp)
+        if best_hp >= ENIGMA9_NATURAL_FORCED_HP:
+            self._log(f"Natural: none (opening, {best_gtp} is a near-forced 9d move, hp={best_hp:.0%})")
+            return None
+        natural = sorted(
+            [{**c, "own_hp": hp_of(c["gtp"])} for c in pool if hp_of(c["gtp"]) >= min_hp],
+            key=lambda c: (-c["own_hp"], c["loss"]),
+        )[:ENIGMA9_NATURAL_OPENING_PROBES]
+        if not natural:
+            self._log(f"Natural: none (opening, {len(pool)} within {limit:.2f} but all under hp {min_hp:.0%})")
+            return None
+        probes, _ = self._probe_children([best_gtp] + [c["gtp"] for c in natural], player)
+        best_lead, _ = enigma9_verified_metrics((probes.get(best_gtp) or {}).get("clean"), player)
+        if best_lead is None:
+            self._log("Natural: none (opening, best-move probe unavailable)")
+            return None
+        entries = [{"gtp": best_gtp, "loss": 0.0, "own_hp": best_hp}]
+        for c in natural:
+            lead_after, wr_after = enigma9_verified_metrics((probes.get(c["gtp"]) or {}).get("clean"), player)
+            if lead_after is None or (wr_after is not None and wr_after < min_wr):
+                continue
+            entries.append({**c, "raw_loss": c["loss"], "loss": best_lead - lead_after, "wr_after": wr_after})
+        pick = enigma9_natural_pick(entries, best_gtp, limit, min_hp, guard_trap=False)
+        if pick is None:
+            self._log(
+                f"Natural: none (opening, verified losses over {limit:.2f}: "
+                f"{[(c['gtp'], round(c['loss'], 2)) for c in entries[1:]]})"
+            )
+            return None
+        wr_txt = "n/a" if pick.get("wr_after") is None else f"{pick['wr_after']:.1%}"
+        self._log(
+            f"Natural: played {pick['gtp']} (opening, vloss={pick['loss']:.2f}, raw {pick['raw_loss']:.2f}, "
+            f"own_hp={pick['own_hp']:.3f} vs best {entries[0]['own_hp']:.3f}, wr={wr_txt}) instead of {best_gtp}"
+        )
+        self.ring_decision = {"kind": "natural", "phase": "opening", "trap": False}
+        return (
+            Move.from_gtp(pick["gtp"], player=player),
+            f"{self.LABEL}: natural opening move {pick['gtp']} (verified loss {pick['loss']:.2f}, "
+            f"9d policy {pick['own_hp']:.1%}) instead of {best_gtp}.",
+        )
 
     def _log(self, msg):
         self.game.katrain.log(f"[{type(self).__name__}] {msg}", OUTPUT_DEBUG)
@@ -3572,6 +3750,10 @@ class Enigma9Strategy(AIStrategy):
             self._log(f"Opening handoff: move={self.cn.depth} < thr={int(opening_moves)} -> HumanStyle rank_9d")
             delegate = HumanStyleStrategy(self.game, {"human_kyu_rank": -8, "modern_style": True})
             move, thoughts = delegate.generate_move()
+            # 難解＋の自然な手への差し替え（`opening_natural_loss`・既定 OFF）。委譲の手が最善手のときだけ
+            natural = self._opening_natural_move(move, player)
+            if natural is not None:
+                return natural
             return move, f"[{self.LABEL}→9d opening] {thoughts}"
 
         cands = self.cn.candidate_moves
@@ -3620,10 +3802,12 @@ class Enigma9Strategy(AIStrategy):
         # （`enigma9_yose_probe_skippable`）。省いた手番の cap は max_loss で従来と同値、
         # 接戦（余剰が薄く lead がそのまま予算になる帯）では従来どおり撃つ
         self.game.board_watch_probe_warm = False
+        yose_lead = None  # ヨセの手番のリード（勝勢の差し替え `_winning_natural` が見る。ヨセ前は lead_now）
         if in_yose or self.cn.depth >= endgame_move:
             fast_lead = self._fast_yose_lead(in_yose, sign)
             if enigma9_yose_probe_skippable(fast_lead, target, max_loss):
                 cap = max_loss
+                yose_lead = fast_lead
                 self._log(
                     f"Endgame budget: lead~{fast_lead:.2f} target={target:.1f} "
                     f"cap={cap:.2f} (watch: probe skipped)"
@@ -3660,6 +3844,7 @@ class Enigma9Strategy(AIStrategy):
                         self._log("Endgame: lead unavailable -> best move")
                         return self._best_move(f"{self.LABEL}: endgame, lead unavailable, playing best move.")
                     lead = root_lead * sign
+                    yose_lead = lead
                     budget = lead - target
                     cap = min(max_loss, budget)
                     self._log(
@@ -3710,6 +3895,19 @@ class Enigma9Strategy(AIStrategy):
                         f"{self.LABEL}: aim-jigo, holding at target (lead {lead_now:.2f} vs "
                         f"{target:.1f}), playing best move."
                     )
+
+        # ---- 接戦の損の重み（難解＋ `close_cost_weight`・既定 1.0＝OFF・ヨセ前のみ）----
+        # net の損失項の重みを min(cost_weight, price) に下げる＝損を軽く数えて、接戦でも罠に払いやすくする
+        # （spec 2026-12-17-enigma-best-reduction-design.md。13路の反実仮想 2026-11-16 で price 0.5 は接戦の
+        # 外し 3.0→4.7 回/局・相手の損 +2.0 目・自分の損 +3.1 目）。min なので勝勢の消費モードでも重みが price を
+        # 超える手番（リードが少しだけ多い帯）は下がる＝リードが増えると重みが上がる逆転を作らない。
+        # cost_weight 自体は賭け罠・捨て身の罠の窓の判定（接戦／消費モードの区別）に使うので変えない。
+        # ヨセは target を守る局面なので従来どおり。基底（難解）は price 1.0＝ビット同一
+        net_cost_weight = cost_weight
+        price = float(self._net_price())
+        if not in_yose and price < cost_weight:
+            net_cost_weight = price
+            self._log(f"Close price: cost_weight {cost_weight:.2f} -> {net_cost_weight:.2f}")
 
         # ---- 序盤の賭け罠（gamble）の窓（spec 2026-09-17-enigma-gamble-design.md）----
         # ヨセ前 × 消費モードでない（余剰リードが max_loss 以下＝互角〜小差）× 手数が窓の中。
@@ -3918,7 +4116,7 @@ class Enigma9Strategy(AIStrategy):
                 continue
             prox = enigma9_locality(Move.from_gtp(c["gtp"]).coords, anchors, loc_stddev)
             net = enigma9_net_score(
-                vloss, e_punish, findability, own_hp, w_own=w_own, cost_weight=cost_weight,
+                vloss, e_punish, findability, own_hp, w_own=w_own, cost_weight=net_cost_weight,
                 locality=prox,
             )
             entry = {**c, "loss": vloss, "raw_loss": c["loss"], "wr_after": wr_after,
@@ -4003,6 +4201,7 @@ class Enigma9Strategy(AIStrategy):
                 )
 
         best_e = next((c["e"] for c in scored if c["gtp"] == best_gtp), None)  # 輪の「罠」表示用（記録のみ）
+        all_scored = scored  # 自然な手への差し替えは ΔE 床を通す前のエントリから選ぶ（`enigma9_natural_pick`）
         scored, _dropped = self._filter_challengers(scored, best_gtp)
         chosen, band = enigma9_choose_local(scored, best_gtp, margin, loc_slack, loc_stddev)
         if band:
@@ -4012,6 +4211,83 @@ class Enigma9Strategy(AIStrategy):
                 + (f" (prox {chosen['prox']:.2f}, net {chosen['net']:.2f})" if chosen else "")
             )
         if chosen is None:
+            # ---- 点差の許容（難解＋ `near_margin`・既定 0＝OFF・ヨセ前のみ）----
+            # 最善手が net 競争に勝った手番でも、net の差が margin 以内で「罠度 E が最善手以上」かつ「正しい受けを
+            # 見つける確率 find_hp が最善手以下」の挑戦者（ΔE 床を通った手だけ）が居ればその手を打つ＝相手の受けを
+            # 易しくせずに最善手の手数を減らす（spec 2026-12-17-enigma-best-reduction-design.md）。損失の上限（cap）と
+            # 勝率フロアはスコアリングで通過済み。ヨセは target を守る局面なので従来どおり最善手
+            near_margin = 0.0 if in_yose else float(self._near_margin() or 0.0)
+            near = enigma9_near_pick(scored, best_gtp, near_margin)
+            if near is not None:
+                best_entry = next(c for c in scored if c["gtp"] == best_gtp)
+                wr_txt = "n/a" if near.get("wr_after") is None else f"{near['wr_after']:.1%}"
+                self._log(
+                    f"Near: played {near['gtp']} (net={near['net']:.2f} vs best {best_entry['net']:.2f}, "
+                    f"margin {near_margin:.2f}, E={near['e']:.2f} >= {best_entry['e']:.2f}, "
+                    f"find_hp={near['find']:.3f} <= {best_entry['find']:.3f}, vloss={near['loss']:.2f}, "
+                    f"wr={wr_txt}) instead of {best_gtp}"
+                )
+                self._start_ponder(near["gtp"], probes.get(near["gtp"]), player)
+                delta_e = near["e"] - best_entry["e"]
+                self.ring_decision = {"kind": "near", "delta_e": delta_e, "trap": delta_e >= TRAP_MIN_DELTA_E}
+                return (
+                    Move.from_gtp(near["gtp"], player=player),
+                    f"{self.LABEL}: near-tie deviation to {near['gtp']} (verified loss {near['loss']:.2f}, "
+                    f"expected punish {near['e']:.2f} >= best {best_entry['e']:.2f}, reply findability "
+                    f"{near['find']:.1%} <= best {best_entry['find']:.1%}, wr {wr_txt}) instead of {best_gtp}.",
+                )
+            # ---- 自然な手への差し替え（難解＋ `mid_natural_loss` / `yose_natural_loss`・既定 0＝OFF）----
+            # 最善手が罠でない（E が小さい）か、罠の質が落ちない相手がいる手番だけ、ほぼ損のない自然な手へ替える
+            # （spec 2026-12-17-enigma-best-reduction-design.md §7）。損の上限 cap（ヨセは目標差を守る予算）と勝率フロアは
+            # スコアリングで通過済み
+            phase = "yose" if in_yose else "mid"
+            natural_loss = float(self._natural_loss(phase) or 0.0)
+            trap_e = ENIGMA9_NATURAL_TRAP_E
+            # 勝勢の差し替え（難解＋ `winning_natural_lead`・既定 0＝OFF・spec §8）: リードが設定値以上なら、最善手が罠でも
+            # 損 winning_natural_loss 以内の自然な手へ替える（罠の条件を外すだけで、損の検証・cap・勝率フロア・選び方は同じ）
+            win_lead, win_loss = self._winning_natural()
+            lead_here = yose_lead if in_yose else lead_now
+            if win_lead > 0 and win_loss > 0 and lead_here is not None and lead_here >= win_lead:
+                natural_loss = max(natural_loss, win_loss)
+                trap_e = math.inf
+                phase += " winning"
+            if natural_loss > 0:
+                min_hp = self._natural_min_hp()
+                best_entry = next((c for c in all_scored if c["gtp"] == best_gtp), None)
+                # 歯止め: 最善手が 9段のほぼ必ず打つ手（受けなど）なら替えない（序盤の委譲と同じ基準）
+                forced = best_entry is not None and best_entry["own_hp"] >= ENIGMA9_NATURAL_FORCED_HP
+                pick = None if forced else enigma9_natural_pick(
+                    all_scored, best_gtp, natural_loss, min_hp, trap_e=trap_e
+                )
+                if pick is not None:
+                    wr_txt = "n/a" if pick.get("wr_after") is None else f"{pick['wr_after']:.1%}"
+                    self._log(
+                        f"Natural: played {pick['gtp']} ({phase}, vloss={pick['loss']:.2f}, "
+                        f"E={pick['e']:.2f} vs best {best_entry['e']:.2f}, find_hp={pick['find']:.3f} vs "
+                        f"{best_entry['find']:.3f}, own_hp={pick['own_hp']:.3f}, wr={wr_txt}) instead of {best_gtp}"
+                    )
+                    self._start_ponder(pick["gtp"], probes.get(pick["gtp"]), player)
+                    delta_e = pick["e"] - best_entry["e"]
+                    self.ring_decision = {
+                        "kind": "natural", "phase": phase, "delta_e": delta_e, "trap": delta_e >= TRAP_MIN_DELTA_E,
+                    }
+                    return (
+                        Move.from_gtp(pick["gtp"], player=player),
+                        f"{self.LABEL}: natural move {pick['gtp']} (verified loss {pick['loss']:.2f}, expected punish "
+                        f"{pick['e']:.2f} vs best {best_entry['e']:.2f}, 9d policy {pick['own_hp']:.1%}, wr {wr_txt}) "
+                        f"instead of {best_gtp}.",
+                    )
+                unprobed = [
+                    c["gtp"] for c in pool
+                    if c["gtp"] not in probes and c["loss"] <= natural_loss and own_hp_of(c["gtp"]) >= min_hp
+                ]
+                best_e_txt = "n/a" if best_entry is None else f"{best_entry['e']:.2f}"
+                if forced:
+                    self._log(
+                        f"Natural: none ({phase}, {best_gtp} is a near-forced 9d move, hp={best_entry['own_hp']:.0%})"
+                    )
+                else:
+                    self._log(f"Natural: none ({phase}, best E={best_e_txt}, unprobed={unprobed})")
             self._log("Best move wins the confusion race -> best move")
             self._start_ponder(best_gtp, probes.get(best_gtp), player)
             return self._best_move(
@@ -4107,14 +4383,32 @@ class EnigmaPlusMixin:
     平均/手 1.90 → 2.90（2 目以上の失着 28% → 56%）、払った vloss 平均/手 0.72 → 0.59（spec 追記12-3。
     局数が少なく相手も違うので方向の確認）。9路・19路は同じ機構を既定値そのままで展開（未校正）。
 
-    設定キーは接頭辞 `<KEY_PREFIX>_` で基底の10項目をそのまま引き継ぎ（既定値・GUI 候補値も同じ）、
-    `PLUS_DEFAULTS` の3項目を足す。`min_delta_e` 0 と `probe_extra` 0 で基底と同一挙動。
+    3. **接戦の損の重み** `_net_price`（spec 2026-12-17-enigma-best-reduction-design.md・既定 OFF）: ヨセ前の
+       net の損失項の重みを min(cost_weight, `close_cost_weight`) に下げる（ログ `Close price:`）。
+    4. **点差の許容** `_near_margin`（同 spec・既定 OFF）: 最善手が net 競争に勝った手番（ヨセ前）で、net の差が
+       `near_margin` 以内かつ E が最善手以上・find_hp が最善手以下の挑戦者へ替える（`enigma9_near_pick`・ログ `Near:`）。
+    5. **自然な手への差し替え** `_natural_loss`（同 spec §7・既定 OFF）: 最善手を打つ手番のうち失う罠が無い手番だけ、
+       損が設定値以内の自然な手（9段 humanPolicy が `natural_min_hp` 以上）へ替える。序盤の 9段委譲・中盤・ヨセで
+       別々の上限 `opening_natural_loss` / `mid_natural_loss` / `yose_natural_loss`（`enigma9_natural_pick`・ログ `Natural:`）。
+    6. **勝勢の差し替え** `_winning_natural`（同 spec §8・既定 OFF）: リードが `winning_natural_lead` 目以上の手番は 5 の
+       「失う罠が無い」条件を外し、最善手が罠でも損 `winning_natural_loss` 以内の自然な手へ替える（ログ `Natural: … (mid winning`）。
+
+    設定キーは接頭辞 `<KEY_PREFIX>_` で基底の項目をそのまま引き継ぎ（既定値・GUI 候補値も同じ）、
+    `PLUS_DEFAULTS` の11項目を足す。`min_delta_e` 0 と `probe_extra` 0（と 3〜6 の既定 OFF）で基底と同一挙動。
     """
 
     PLUS_DEFAULTS = {
         "min_delta_e": ENIGMA9_MIN_DELTA_E,   # 外しに要求する E の上積み（目）。0=OFF
         "cheap_loss": ENIGMA9_CHEAP_LOSS,     # この vloss 以下の外しは床を免除（目）
         "probe_extra": ENIGMA9_PROBE_EXTRA,   # 罠探索の拡張: 高い帯から等間隔に足すプローブ数。0=従来の8手
+        "near_margin": 0.0,          # 点差の許容（net の差・目相当）。0=OFF。spec 2026-12-17-enigma-best-reduction-design.md
+        "close_cost_weight": 1.0,    # 接戦の損の重み（net の損失項の重みの上限）。1.0=OFF。同 spec
+        "opening_natural_loss": 0.0,  # 自然な手への差し替え: 序盤の 9段委譲で許す損（目）。0=OFF。同 spec §7
+        "mid_natural_loss": 0.0,      # 同: 中盤（最善手が罠でない手番）で許す損（目）。0=OFF
+        "yose_natural_loss": 0.0,     # 同: ヨセで許す損（目）。0=OFF
+        "natural_min_hp": ENIGMA9_NATURAL_MIN_HP,  # 同: 替える先に要る 9段 humanPolicy の下限（勝勢の差し替えも共通）
+        "winning_natural_lead": 0.0,  # 勝勢の差し替え: このリード（目）以上なら最善手が罠でも替える。0=OFF。同 spec §8
+        "winning_natural_loss": ENIGMA9_WINNING_NATURAL_LOSS,  # 同: 許す損（目）
     }
 
     def _shortlist(self, pool):
@@ -4158,6 +4452,25 @@ class EnigmaPlusMixin:
                 f"DeltaE filter: {len(scored)} -> {len(kept)} candidates (floor {floor:.2f}, cheap {cheap:.2f})"
             )
         return kept, dropped
+
+    def _net_price(self):
+        """接戦の損の重み（spec 2026-12-17-enigma-best-reduction-design.md）。1.0 = OFF。"""
+        return float(self._setting("close_cost_weight"))
+
+    def _near_margin(self):
+        """点差の許容（spec 2026-12-17-enigma-best-reduction-design.md）。0 = OFF。"""
+        return float(self._setting("near_margin") or 0.0)
+
+    def _natural_loss(self, phase):
+        """自然な手への差し替えで許す損（同 spec §7）。phase は opening / mid / yose。0 = OFF。"""
+        return float(self._setting(f"{phase}_natural_loss") or 0.0)
+
+    def _natural_min_hp(self):
+        return float(self._setting("natural_min_hp") or 0.0)
+
+    def _winning_natural(self):
+        """勝勢の差し替え（同 spec §8）: (始めるリード, 許す損)。リード 0 = OFF。"""
+        return float(self._setting("winning_natural_lead") or 0.0), float(self._setting("winning_natural_loss") or 0.0)
 
 
 @register_strategy(AI_ENIGMA_9_PLUS)

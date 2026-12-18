@@ -278,7 +278,15 @@
             "enigma9plus_underdog_until_move": 0,
             "enigma9plus_underdog_deficit": 2.0,
             "enigma9plus_underdog_probes": 6,
-            "enigma9plus_min_own_hp": 0.0
+            "enigma9plus_min_own_hp": 0.0,
+            "enigma9plus_near_margin": 0.0,
+            "enigma9plus_close_cost_weight": 1.0,
+            "enigma9plus_opening_natural_loss": 0.0,
+            "enigma9plus_mid_natural_loss": 0.0,
+            "enigma9plus_yose_natural_loss": 0.0,
+            "enigma9plus_natural_min_hp": 0.1,
+            "enigma9plus_winning_natural_lead": 0.0,
+            "enigma9plus_winning_natural_loss": 2.0
         },
         "ai:enigma13": {
             "enigma13_max_loss": 1.5,
@@ -329,7 +337,15 @@
             "enigma13plus_underdog_until_move": 0,
             "enigma13plus_underdog_deficit": 2.0,
             "enigma13plus_underdog_probes": 6,
-            "enigma13plus_min_own_hp": 0.0
+            "enigma13plus_min_own_hp": 0.0,
+            "enigma13plus_near_margin": 0.0,
+            "enigma13plus_close_cost_weight": 1.0,
+            "enigma13plus_opening_natural_loss": 0.0,
+            "enigma13plus_mid_natural_loss": 0.0,
+            "enigma13plus_yose_natural_loss": 0.0,
+            "enigma13plus_natural_min_hp": 0.1,
+            "enigma13plus_winning_natural_lead": 0.0,
+            "enigma13plus_winning_natural_loss": 2.0
         },
         "ai:enigma19": {
             "enigma19_max_loss": 2.0,
@@ -380,7 +396,15 @@
             "enigma19plus_underdog_until_move": 0,
             "enigma19plus_underdog_deficit": 2.0,
             "enigma19plus_underdog_probes": 6,
-            "enigma19plus_min_own_hp": 0.0
+            "enigma19plus_min_own_hp": 0.0,
+            "enigma19plus_near_margin": 0.0,
+            "enigma19plus_close_cost_weight": 1.0,
+            "enigma19plus_opening_natural_loss": 0.0,
+            "enigma19plus_mid_natural_loss": 0.0,
+            "enigma19plus_yose_natural_loss": 0.0,
+            "enigma19plus_natural_min_hp": 0.1,
+            "enigma19plus_winning_natural_lead": 0.0,
+            "enigma19plus_winning_natural_loss": 2.0
         },
         "ai:mimic13": {
             "mimic13_max_loss": 2.0,

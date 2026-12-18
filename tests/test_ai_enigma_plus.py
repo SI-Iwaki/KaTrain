@@ -177,6 +177,14 @@ class TestRegistration:
             "min_delta_e": ENIGMA9_MIN_DELTA_E,
             "cheap_loss": ENIGMA9_CHEAP_LOSS,
             "probe_extra": ENIGMA9_PROBE_EXTRA,
+            "near_margin": 0.0,
+            "close_cost_weight": 1.0,
+            "opening_natural_loss": 0.0,
+            "mid_natural_loss": 0.0,
+            "yose_natural_loss": 0.0,
+            "natural_min_hp": 0.1,
+            "winning_natural_lead": 0.0,
+            "winning_natural_loss": 2.0,
         }
         assert (ENIGMA9_MIN_DELTA_E, ENIGMA9_CHEAP_LOSS, ENIGMA9_PROBE_EXTRA) == (0.2, 0.3, 4)
 

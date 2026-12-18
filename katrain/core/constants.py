@@ -230,6 +230,16 @@ _ENIGMA_UNDERDOG_DEFICIT = [1.0, 1.5, 2.0, 2.5, 3.0]
 _ENIGMA_UNDERDOG_PROBES = [4, 6, 8, 12]
 # 自然さの床（enigma*_min_own_hp・spec 2026-12-17-enigma-natural-floor-design.md）: 外す先に要る 9段 humanPolicy の下限
 _ENIGMA_MIN_OWN_HP = [(0.0, "OFF"), (0.002, "0.2%"), (0.005, "0.5%"), (0.01, "1%"), (0.02, "2%"), (0.05, "5%")]
+# 難解＋の点差の許容・接戦の損の重み（enigma*plus_near_margin / enigma*plus_close_cost_weight・
+# spec 2026-12-17-enigma-best-reduction-design.md）。どちらも左端が OFF＝従来と同一
+_ENIGMA_NEAR_MARGIN = [(0.0, "OFF"), (0.2, "0.2"), (0.3, "0.3"), (0.5, "0.5"), (1.0, "1.0")]
+_ENIGMA_CLOSE_COST_WEIGHT = [(1.0, "OFF"), (0.8, "0.8"), (0.7, "0.7"), (0.5, "0.5"), (0.3, "0.3")]
+# 難解＋の自然な手への差し替え（enigma*plus_{opening,mid,yose}_natural_loss・natural_min_hp・同 spec §7）。左端が OFF
+_ENIGMA_NATURAL_LOSS = [(0.0, "OFF"), (0.3, "0.3"), (0.5, "0.5"), (1.0, "1.0"), (1.5, "1.5")]
+_ENIGMA_NATURAL_MIN_HP = [(0.03, "3%"), (0.05, "5%"), (0.1, "10%"), (0.2, "20%")]
+# 難解＋の勝勢の差し替え（enigma*plus_winning_natural_lead / _loss・同 spec §8）: 始めるリード（左端が OFF）と許す損
+_ENIGMA_WINNING_LEAD = [(0.0, "OFF"), (5.0, "5"), (7.0, "7"), (10.0, "10"), (15.0, "15"), (20.0, "20")]
+_ENIGMA_WINNING_LOSS = [(0.5, "0.5"), (1.0, "1.0"), (1.5, "1.5"), (2.0, "2.0"), (3.0, "3.0")]
 
 # 韜晦（veil*_・spec 2026-09-23-veil-strategy-design.md）の候補値。支払い上限だけ盤サイズ別、他は3盤共通。
 # 目標一致率は 15〜50%（15% 未満へは払わない設計）。勝ちの安全条件（reserve・min_winrate）の既定は
@@ -462,6 +472,14 @@ AI_OPTION_VALUES = {
     "enigma9plus_underdog_deficit": _ENIGMA_UNDERDOG_DEFICIT,
     "enigma9plus_underdog_probes": _ENIGMA_UNDERDOG_PROBES,
     "enigma9plus_min_own_hp": _ENIGMA_MIN_OWN_HP,
+    "enigma9plus_near_margin": _ENIGMA_NEAR_MARGIN,
+    "enigma9plus_close_cost_weight": _ENIGMA_CLOSE_COST_WEIGHT,
+    "enigma9plus_opening_natural_loss": _ENIGMA_NATURAL_LOSS,
+    "enigma9plus_mid_natural_loss": _ENIGMA_NATURAL_LOSS,
+    "enigma9plus_yose_natural_loss": _ENIGMA_NATURAL_LOSS,
+    "enigma9plus_natural_min_hp": _ENIGMA_NATURAL_MIN_HP,
+    "enigma9plus_winning_natural_lead": _ENIGMA_WINNING_LEAD,
+    "enigma9plus_winning_natural_loss": _ENIGMA_WINNING_LOSS,
     # ===== Enigma13Strategy（13路専用・難解） =====
     # 9路の「2目以上の損失手は打たない」は挽回が難しい9路向けの締め方。13路は
     # 悪手フィルタの盤サイズ比（NORMAL 3.3→5.6 ≒ ×1.7）に合わせて天井 3.0 まで開ける
@@ -520,6 +538,14 @@ AI_OPTION_VALUES = {
     "enigma13plus_underdog_deficit": _ENIGMA_UNDERDOG_DEFICIT,
     "enigma13plus_underdog_probes": _ENIGMA_UNDERDOG_PROBES,
     "enigma13plus_min_own_hp": _ENIGMA_MIN_OWN_HP,
+    "enigma13plus_near_margin": _ENIGMA_NEAR_MARGIN,
+    "enigma13plus_close_cost_weight": _ENIGMA_CLOSE_COST_WEIGHT,
+    "enigma13plus_opening_natural_loss": _ENIGMA_NATURAL_LOSS,
+    "enigma13plus_mid_natural_loss": _ENIGMA_NATURAL_LOSS,
+    "enigma13plus_yose_natural_loss": _ENIGMA_NATURAL_LOSS,
+    "enigma13plus_natural_min_hp": _ENIGMA_NATURAL_MIN_HP,
+    "enigma13plus_winning_natural_lead": _ENIGMA_WINNING_LEAD,
+    "enigma13plus_winning_natural_loss": _ENIGMA_WINNING_LOSS,
     # ===== Enigma19Strategy（19路専用・難解） =====
     # 悪手フィルタは13路と同じ NORMAL=5.6 だが、19路は挽回機会が多いぶん天井 4.0 まで開ける
     # （5.6=悪手フィルタまでは開けない＝「難解だが悪手ではない」帯に留める）
@@ -572,6 +598,14 @@ AI_OPTION_VALUES = {
     "enigma19plus_underdog_deficit": _ENIGMA_UNDERDOG_DEFICIT,
     "enigma19plus_underdog_probes": _ENIGMA_UNDERDOG_PROBES,
     "enigma19plus_min_own_hp": _ENIGMA_MIN_OWN_HP,
+    "enigma19plus_near_margin": _ENIGMA_NEAR_MARGIN,
+    "enigma19plus_close_cost_weight": _ENIGMA_CLOSE_COST_WEIGHT,
+    "enigma19plus_opening_natural_loss": _ENIGMA_NATURAL_LOSS,
+    "enigma19plus_mid_natural_loss": _ENIGMA_NATURAL_LOSS,
+    "enigma19plus_yose_natural_loss": _ENIGMA_NATURAL_LOSS,
+    "enigma19plus_natural_min_hp": _ENIGMA_NATURAL_MIN_HP,
+    "enigma19plus_winning_natural_lead": _ENIGMA_WINNING_LEAD,
+    "enigma19plus_winning_natural_loss": _ENIGMA_WINNING_LOSS,
     # ===== Mimic13Strategy（13路専用・擬態）spec 2026-09-17-mimic13-strategy-design.md =====
     # 相手より低い一致率で勝つ。price = vloss − ΔE をリード連動の λ で買う
     "mimic13_max_loss": [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0],
@@ -809,6 +843,14 @@ AI_OPTION_ORDER = {
     "enigma9plus_underdog_deficit": 22,
     "enigma9plus_underdog_probes": 23,
     "enigma9plus_min_own_hp": 24,
+    "enigma9plus_near_margin": 25,
+    "enigma9plus_close_cost_weight": 26,
+    "enigma9plus_opening_natural_loss": 27,
+    "enigma9plus_mid_natural_loss": 28,
+    "enigma9plus_yose_natural_loss": 29,
+    "enigma9plus_natural_min_hp": 30,
+    "enigma9plus_winning_natural_lead": 31,
+    "enigma9plus_winning_natural_loss": 32,
     "enigma13_max_loss": 0,
     "enigma13_large_lead_max_loss": 1,
     "enigma13_min_winrate": 2,
@@ -856,6 +898,14 @@ AI_OPTION_ORDER = {
     "enigma13plus_underdog_deficit": 22,
     "enigma13plus_underdog_probes": 23,
     "enigma13plus_min_own_hp": 24,
+    "enigma13plus_near_margin": 25,
+    "enigma13plus_close_cost_weight": 26,
+    "enigma13plus_opening_natural_loss": 27,
+    "enigma13plus_mid_natural_loss": 28,
+    "enigma13plus_yose_natural_loss": 29,
+    "enigma13plus_natural_min_hp": 30,
+    "enigma13plus_winning_natural_lead": 31,
+    "enigma13plus_winning_natural_loss": 32,
     "enigma19_max_loss": 0,
     "enigma19_large_lead_max_loss": 1,
     "enigma19_min_winrate": 2,
@@ -903,6 +953,14 @@ AI_OPTION_ORDER = {
     "enigma19plus_underdog_deficit": 22,
     "enigma19plus_underdog_probes": 23,
     "enigma19plus_min_own_hp": 24,
+    "enigma19plus_near_margin": 25,
+    "enigma19plus_close_cost_weight": 26,
+    "enigma19plus_opening_natural_loss": 27,
+    "enigma19plus_mid_natural_loss": 28,
+    "enigma19plus_yose_natural_loss": 29,
+    "enigma19plus_natural_min_hp": 30,
+    "enigma19plus_winning_natural_lead": 31,
+    "enigma19plus_winning_natural_loss": 32,
     "mimic13_max_loss": 0,
     "mimic13_reserve": 1,
     "mimic13_spend_rate": 2,

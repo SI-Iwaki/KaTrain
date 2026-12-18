@@ -1,0 +1,4795 @@
+[
+ {
+  "arm": "A",
+  "seed": 1000,
+  "color": "B",
+  "depth": 55,
+  "lead": 13.2,
+  "natural": "G5",
+  "best": "L2",
+  "played": "L2",
+  "vloss": 0.12,
+  "e": 0.62,
+  "best_e": 2.76,
+  "find": 0.023,
+  "best_find": 0.003,
+  "run": "20261217_2201_bestred-13",
+  "dir": "experiments/selfplay/20261217_2201_bestred-13",
+  "yose": false,
+  "on_move": "G5",
+  "on_kind": "winning",
+  "best_turns": [
+   {
+    "move": "L12",
+    "trap": true,
+    "e": 1.52,
+    "find": 0.486,
+    "lead": 13.3783487
+   },
+   {
+    "move": "L9",
+    "trap": true,
+    "e": 2.48,
+    "find": 0.127,
+    "lead": 9.17865882
+   },
+   {
+    "move": "J11",
+    "trap": false,
+    "e": 1.89,
+    "find": 0.177,
+    "lead": 11.8607709
+   },
+   {
+    "move": "N5",
+    "trap": true,
+    "e": 2.2,
+    "find": 0.225,
+    "lead": 12.7301431
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "N3",
+    "trap": true,
+    "e": 2.11,
+    "find": 0.165,
+    "lead": 13.6550184
+   },
+   {
+    "move": "K12",
+    "trap": true,
+    "e": 2.13,
+    "find": 0.091,
+    "lead": 11.011321
+   },
+   {
+    "move": "L9",
+    "trap": true,
+    "e": 4.06,
+    "find": 0.264,
+    "lead": 9.46192364
+   },
+   {
+    "move": "D2",
+    "trap": false,
+    "e": 2.75,
+    "find": 0.034,
+    "lead": 7.87836727
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1001,
+  "color": "W",
+  "depth": 22,
+  "lead": 11.98,
+  "natural": "H3",
+  "best": "J3",
+  "played": "J3",
+  "vloss": 0.14,
+  "e": 0.36,
+  "best_e": 0.37,
+  "find": 0.099,
+  "best_find": 0.136,
+  "run": "20261217_2201_bestred-13",
+  "dir": "experiments/selfplay/20261217_2201_bestred-13",
+  "yose": false,
+  "on_move": "H3",
+  "on_kind": "winning",
+  "best_turns": [
+   {
+    "move": "B10",
+    "trap": true,
+    "e": 2.08,
+    "find": 0.262,
+    "lead": 10.7847842
+   },
+   {
+    "move": "G3",
+    "trap": true,
+    "e": 2.13,
+    "find": 0.118,
+    "lead": 9.8970892
+   },
+   {
+    "move": "G8",
+    "trap": false,
+    "e": 0.42,
+    "find": 0.211,
+    "lead": 8.35726627
+   },
+   {
+    "move": "H7",
+    "trap": true,
+    "e": 1.15,
+    "find": 0.028,
+    "lead": 8.17002136
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "B10",
+    "trap": true,
+    "e": 2.08,
+    "find": 0.314,
+    "lead": 10.1091844
+   },
+   {
+    "move": "D13",
+    "trap": true,
+    "e": 4.59,
+    "find": 0.132,
+    "lead": 9.41991332
+   },
+   {
+    "move": "F3",
+    "trap": false,
+    "e": 0.79,
+    "find": 0.166,
+    "lead": 6.31072427
+   },
+   {
+    "move": "E4",
+    "trap": false,
+    "e": 0.56,
+    "find": 0.231,
+    "lead": 5.79465546
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1001,
+  "color": "W",
+  "depth": 34,
+  "lead": 19.94,
+  "natural": "M6",
+  "best": "F3",
+  "played": "F3",
+  "vloss": 0.75,
+  "e": 0.59,
+  "best_e": 0.18,
+  "find": 0.188,
+  "best_find": 0.675,
+  "run": "20261217_2201_bestred-13",
+  "dir": "experiments/selfplay/20261217_2201_bestred-13",
+  "yose": false,
+  "on_move": "M6",
+  "on_kind": "winning",
+  "best_turns": [
+   {
+    "move": "E2",
+    "trap": true,
+    "e": 1.52,
+    "find": 0.459,
+    "lead": 20.0515707
+   },
+   {
+    "move": "F4",
+    "trap": false,
+    "e": 1.93,
+    "find": 0.685,
+    "lead": 18.3240322
+   },
+   {
+    "move": "G4",
+    "trap": true,
+    "e": 4.0,
+    "find": 0.446,
+    "lead": 18.1663879
+   },
+   {
+    "move": "H3",
+    "trap": false,
+    "e": 4.09,
+    "find": 0.243,
+    "lead": 17.5389133
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "J12",
+    "trap": false,
+    "e": 0.58,
+    "find": 0.138,
+    "lead": 19.6297265
+   },
+   {
+    "move": "K8",
+    "trap": true,
+    "e": 1.6,
+    "find": 0.108,
+    "lead": 19.6526903
+   },
+   {
+    "move": "L13",
+    "trap": true,
+    "e": 2.11,
+    "find": 0.146,
+    "lead": 20.5905474
+   },
+   {
+    "move": "M8",
+    "trap": true,
+    "e": 2.92,
+    "find": 0.231,
+    "lead": 11.8362859
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1001,
+  "color": "W",
+  "depth": 74,
+  "lead": 19.97,
+  "natural": "N1",
+  "best": "J1",
+  "played": "J1",
+  "vloss": -0.05,
+  "e": 0.42,
+  "best_e": 0.61,
+  "find": 0.539,
+  "best_find": 0.028,
+  "run": "20261217_2201_bestred-13",
+  "dir": "experiments/selfplay/20261217_2201_bestred-13",
+  "yose": false,
+  "on_move": "N1",
+  "on_kind": "winning",
+  "best_turns": [
+   {
+    "move": "G8",
+    "trap": true,
+    "e": 0.93,
+    "find": 0.009,
+    "lead": 19.9138455
+   },
+   {
+    "move": "E12",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 19.5717457
+   },
+   {
+    "move": "H9",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 19.6200912
+   },
+   {
+    "move": "N1",
+    "trap": false,
+    "e": 0.67,
+    "find": 0.443,
+    "lead": 19.6013066
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "H9",
+    "trap": false,
+    "e": 0.53,
+    "find": 0.029,
+    "lead": 19.8936822
+   },
+   {
+    "move": "G9",
+    "trap": true,
+    "e": 1.09,
+    "find": 0.0,
+    "lead": 20.0196605
+   },
+   {
+    "move": "F9",
+    "trap": false,
+    "e": 1.08,
+    "find": 0.079,
+    "lead": 19.0701238
+   },
+   {
+    "move": "J10",
+    "trap": false,
+    "e": 0.7,
+    "find": 0.391,
+    "lead": 18.9266824
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1003,
+  "color": "W",
+  "depth": 72,
+  "lead": 51.46,
+  "natural": "G7",
+  "best": "F6",
+  "played": "F6",
+  "vloss": 0.78,
+  "e": 1.37,
+  "best_e": 2.66,
+  "find": 0.007,
+  "best_find": 0.002,
+  "run": "20261217_2201_bestred-13",
+  "dir": "experiments/selfplay/20261217_2201_bestred-13",
+  "yose": false,
+  "on_move": "G7",
+  "on_kind": "winning",
+  "best_turns": [
+   {
+    "move": "F10",
+    "trap": true,
+    "e": 1.87,
+    "find": 0.064,
+    "lead": 51.9068621
+   },
+   {
+    "move": "E12",
+    "trap": true,
+    "e": 2.16,
+    "find": 0.009,
+    "lead": 50.3020752
+   },
+   {
+    "move": "J8",
+    "trap": false,
+    "e": 2.27,
+    "find": 0.251,
+    "lead": 49.306893
+   },
+   {
+    "move": "K2",
+    "trap": false,
+    "e": 0.65,
+    "find": 0.707,
+    "lead": 49.0461217
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "H8",
+    "trap": false,
+    "e": 6.27,
+    "find": 0.0,
+    "lead": 49.5645997
+   },
+   {
+    "move": "F10",
+    "trap": false,
+    "e": 0.56,
+    "find": 0.005,
+    "lead": 49.3503636
+   },
+   {
+    "move": "K2",
+    "trap": false,
+    "e": 4.43,
+    "find": 0.0,
+    "lead": 49.6415961
+   },
+   {
+    "move": "F9",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 52.9234244
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1005,
+  "color": "W",
+  "depth": 24,
+  "lead": 12.18,
+  "natural": "H12",
+  "best": "F4",
+  "played": "F4",
+  "vloss": -0.39,
+  "e": 1.74,
+  "best_e": 1.14,
+  "find": 0.078,
+  "best_find": 0.072,
+  "run": "20261217_2201_bestred-13",
+  "dir": "experiments/selfplay/20261217_2201_bestred-13",
+  "yose": false,
+  "on_move": "F4",
+  "on_kind": "best",
+  "best_turns": [
+   {
+    "move": "C3",
+    "trap": true,
+    "e": 2.4,
+    "find": 0.117,
+    "lead": 11.465199
+   },
+   {
+    "move": "G5",
+    "trap": true,
+    "e": 0.9,
+    "find": 0.327,
+    "lead": 9.40251976
+   },
+   {
+    "move": "F5",
+    "trap": false,
+    "e": 0.73,
+    "find": 0.857,
+    "lead": 8.36769701
+   },
+   {
+    "move": "E5",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 8.2453044
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "L10",
+    "trap": true,
+    "e": 1.72,
+    "find": 0.049,
+    "lead": 11.994592
+   },
+   {
+    "move": "G8",
+    "trap": true,
+    "e": 2.58,
+    "find": 0.333,
+    "lead": 9.81679904
+   },
+   {
+    "move": "L11",
+    "trap": false,
+    "e": 1.58,
+    "find": 0.173,
+    "lead": 2.98709492
+   },
+   {
+    "move": "J11",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 2.51196904
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1005,
+  "color": "W",
+  "depth": 68,
+  "lead": 26.03,
+  "natural": "A10",
+  "best": "C7",
+  "played": "C7",
+  "vloss": 0.64,
+  "e": 1.55,
+  "best_e": 2.39,
+  "find": 0.005,
+  "best_find": 0.02,
+  "run": "20261217_2201_bestred-13",
+  "dir": "experiments/selfplay/20261217_2201_bestred-13",
+  "yose": false,
+  "on_move": "A10",
+  "on_kind": "winning",
+  "best_turns": [
+   {
+    "move": "J10",
+    "trap": true,
+    "e": 5.71,
+    "find": 0.199,
+    "lead": 25.2952326
+   },
+   {
+    "move": "H10",
+    "trap": false,
+    "e": 2.0,
+    "find": 0.613,
+    "lead": 24.2234994
+   },
+   {
+    "move": "J8",
+    "trap": true,
+    "e": 2.47,
+    "find": 0.001,
+    "lead": 24.6003492
+   },
+   {
+    "move": "L6",
+    "trap": true,
+    "e": 1.47,
+    "find": 0.008,
+    "lead": 24.7545004
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "J10",
+    "trap": true,
+    "e": 3.81,
+    "find": 0.195,
+    "lead": 24.9708642
+   },
+   {
+    "move": "L10",
+    "trap": true,
+    "e": 3.84,
+    "find": 0.383,
+    "lead": 25.0137779
+   },
+   {
+    "move": "A12",
+    "trap": true,
+    "e": 1.98,
+    "find": 0.095,
+    "lead": 25.8858856
+   },
+   {
+    "move": "A2",
+    "trap": true,
+    "e": 2.47,
+    "find": 0.016,
+    "lead": 21.8206409
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1009,
+  "color": "W",
+  "depth": 60,
+  "lead": 12.6,
+  "natural": "H11",
+  "best": "F5",
+  "played": "F5",
+  "vloss": 1.68,
+  "e": 4.66,
+  "best_e": 6.05,
+  "find": 0.034,
+  "best_find": 0.055,
+  "run": "20261217_2201_bestred-13",
+  "dir": "experiments/selfplay/20261217_2201_bestred-13",
+  "yose": false,
+  "on_move": "F5",
+  "on_kind": "best",
+  "best_turns": [
+   {
+    "move": "M2",
+    "trap": false,
+    "e": 0.34,
+    "find": 0.83,
+    "lead": 11.6324245
+   },
+   {
+    "move": "M1",
+    "trap": true,
+    "e": 0.33,
+    "find": 0.718,
+    "lead": 11.6075145
+   },
+   {
+    "move": "J2",
+    "trap": true,
+    "e": 0.82,
+    "find": 0.13,
+    "lead": 10.4461669
+   },
+   {
+    "move": "H11",
+    "trap": true,
+    "e": 1.2,
+    "find": 0.05,
+    "lead": 9.32458442
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "M2",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 10.2248251
+   },
+   {
+    "move": "M1",
+    "trap": true,
+    "e": 0.52,
+    "find": 0.136,
+    "lead": 10.1769124
+   },
+   {
+    "move": "N3",
+    "trap": false,
+    "e": 0.46,
+    "find": 0.379,
+    "lead": 9.37306586
+   },
+   {
+    "move": "G12",
+    "trap": true,
+    "e": 0.7,
+    "find": 0.052,
+    "lead": 9.38961615
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1009,
+  "color": "W",
+  "depth": 100,
+  "lead": 31.53,
+  "natural": "J11",
+  "best": "L12",
+  "played": "L12",
+  "vloss": 1.59,
+  "e": 0.41,
+  "best_e": 0.9,
+  "find": 0.879,
+  "best_find": 0.035,
+  "run": "20261217_2201_bestred-13",
+  "dir": "experiments/selfplay/20261217_2201_bestred-13",
+  "yose": false,
+  "on_move": "M9",
+  "on_kind": "trap",
+  "best_turns": [
+   {
+    "move": "N7",
+    "trap": true,
+    "e": 7.26,
+    "find": 0.041,
+    "lead": 31.9370351
+   },
+   {
+    "move": "M11",
+    "trap": true,
+    "e": 2.42,
+    "find": 0.33,
+    "lead": 26.7472802
+   },
+   {
+    "move": "H8",
+    "trap": false,
+    "e": 1.43,
+    "find": 0.22,
+    "lead": 19.0898767
+   },
+   {
+    "move": "M10",
+    "trap": false,
+    "e": 3.41,
+    "find": 0.371,
+    "lead": 19.0694125
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "N7",
+    "trap": true,
+    "e": 5.74,
+    "find": 0.039,
+    "lead": 31.594749
+   },
+   {
+    "move": "H12",
+    "trap": true,
+    "e": 0.78,
+    "find": 0.028,
+    "lead": 26.1716444
+   },
+   {
+    "move": "N9",
+    "trap": false,
+    "e": 0.48,
+    "find": 0.883,
+    "lead": 25.9409638
+   },
+   {
+    "move": "K12",
+    "trap": true,
+    "e": 0.18,
+    "find": 0.59,
+    "lead": 25.9081828
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1011,
+  "color": "W",
+  "depth": 28,
+  "lead": 12.03,
+  "natural": "E5",
+  "best": "H8",
+  "played": "H8",
+  "vloss": 0.75,
+  "e": 2.83,
+  "best_e": 2.29,
+  "find": 0.187,
+  "best_find": 0.027,
+  "run": "20261217_2201_bestred-13",
+  "dir": "experiments/selfplay/20261217_2201_bestred-13",
+  "yose": false,
+  "on_move": "E5",
+  "on_kind": "trap",
+  "best_turns": [
+   {
+    "move": "E6",
+    "trap": false,
+    "e": 3.75,
+    "find": 0.063,
+    "lead": 12.189272
+   },
+   {
+    "move": "H10",
+    "trap": false,
+    "e": 3.76,
+    "find": 0.117,
+    "lead": 11.635727
+   },
+   {
+    "move": "K3",
+    "trap": true,
+    "e": 0.74,
+    "find": 0.018,
+    "lead": 12.340871
+   },
+   {
+    "move": "F6",
+    "trap": false,
+    "e": 0.61,
+    "find": 0.084,
+    "lead": 10.459504
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "H2",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 12.9865823
+   },
+   {
+    "move": "F6",
+    "trap": true,
+    "e": 3.67,
+    "find": 0.503,
+    "lead": 13.7127118
+   },
+   {
+    "move": "J3",
+    "trap": true,
+    "e": 2.46,
+    "find": 0.594,
+    "lead": 11.9557432
+   },
+   {
+    "move": "F8",
+    "trap": true,
+    "e": 2.63,
+    "find": 0.125,
+    "lead": 10.9324576
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1011,
+  "color": "W",
+  "depth": 70,
+  "lead": 41.03,
+  "natural": "B4",
+  "best": "C7",
+  "played": "C7",
+  "vloss": 1.22,
+  "e": 3.98,
+  "best_e": 5.91,
+  "find": 0.013,
+  "best_find": 0.002,
+  "run": "20261217_2201_bestred-13",
+  "dir": "experiments/selfplay/20261217_2201_bestred-13",
+  "yose": false,
+  "on_move": "B4",
+  "on_kind": "winning",
+  "best_turns": [
+   {
+    "move": "E12",
+    "trap": true,
+    "e": 3.19,
+    "find": 0.585,
+    "lead": 40.5949901
+   },
+   {
+    "move": "G12",
+    "trap": true,
+    "e": 1.93,
+    "find": 0.511,
+    "lead": 35.7087807
+   },
+   {
+    "move": "F12",
+    "trap": false,
+    "e": 1.02,
+    "find": 0.514,
+    "lead": 32.9016922
+   },
+   {
+    "move": "E5",
+    "trap": true,
+    "e": 5.84,
+    "find": 0.067,
+    "lead": 32.9732868
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "E12",
+    "trap": true,
+    "e": 5.48,
+    "find": 0.207,
+    "lead": 40.4527558
+   },
+   {
+    "move": "K3",
+    "trap": false,
+    "e": 0.43,
+    "find": 0.845,
+    "lead": 33.6081636
+   },
+   {
+    "move": "N6",
+    "trap": true,
+    "e": 0.84,
+    "find": 0.622,
+    "lead": 33.9289937
+   },
+   {
+    "move": "M5",
+    "trap": false,
+    "e": 1.82,
+    "find": 0.481,
+    "lead": 29.8715002
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1014,
+  "color": "B",
+  "depth": 29,
+  "lead": 11.25,
+  "natural": "E5",
+  "best": "F6",
+  "played": "F6",
+  "vloss": 0.22,
+  "e": 1.2,
+  "best_e": 1.57,
+  "find": 0.086,
+  "best_find": 0.144,
+  "run": "20261217_2201_bestred-13",
+  "dir": "experiments/selfplay/20261217_2201_bestred-13",
+  "yose": false,
+  "on_move": "F6",
+  "on_kind": "best",
+  "best_turns": [
+   {
+    "move": "C9",
+    "trap": false,
+    "e": 1.13,
+    "find": 0.159,
+    "lead": 11.1744402
+   },
+   {
+    "move": "B4",
+    "trap": true,
+    "e": 1.89,
+    "find": 0.111,
+    "lead": 11.3666808
+   },
+   {
+    "move": "C6",
+    "trap": false,
+    "e": 3.19,
+    "find": 0.1,
+    "lead": 9.25304115
+   },
+   {
+    "move": "C8",
+    "trap": true,
+    "e": 1.5,
+    "find": 0.375,
+    "lead": 9.25479937
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "C9",
+    "trap": false,
+    "e": 1.41,
+    "find": 0.154,
+    "lead": 10.5465263
+   },
+   {
+    "move": "D12",
+    "trap": true,
+    "e": 1.69,
+    "find": 0.184,
+    "lead": 10.9343109
+   },
+   {
+    "move": "F6",
+    "trap": true,
+    "e": 1.8,
+    "find": 0.064,
+    "lead": 6.96556317
+   },
+   {
+    "move": "J11",
+    "trap": false,
+    "e": 0.64,
+    "find": 0.037,
+    "lead": 5.81263099
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1015,
+  "color": "W",
+  "depth": 110,
+  "lead": 70.44,
+  "natural": "B12",
+  "best": "C12",
+  "played": "C12",
+  "vloss": 0.64,
+  "e": 0.08,
+  "best_e": 2.12,
+  "find": 0.864,
+  "best_find": 0.046,
+  "run": "20261217_2201_bestred-13",
+  "dir": "experiments/selfplay/20261217_2201_bestred-13",
+  "yose": true,
+  "on_move": "B12",
+  "on_kind": "winning",
+  "best_turns": [
+   {
+    "move": "B11",
+    "trap": false,
+    "e": 3.35,
+    "find": 0.0,
+    "lead": 68.1229076
+   },
+   {
+    "move": "D13",
+    "trap": true,
+    "e": 1.92,
+    "find": 0.42,
+    "lead": 69.8848335
+   },
+   {
+    "move": "J12",
+    "trap": false,
+    "e": 1.7,
+    "find": 0.183,
+    "lead": 69.8086923
+   },
+   {
+    "move": "C2",
+    "trap": true,
+    "e": 4.31,
+    "find": 0.009,
+    "lead": 69.568647
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "J12",
+    "trap": false,
+    "e": 2.0,
+    "find": 0.189,
+    "lead": 69.7872603
+   },
+   {
+    "move": "L13",
+    "trap": true,
+    "e": 2.93,
+    "find": 0.12,
+    "lead": 69.0848627
+   },
+   {
+    "move": "D1",
+    "trap": false,
+    "e": 1.42,
+    "find": 0.059,
+    "lead": 68.236689
+   },
+   {
+    "move": "N9",
+    "trap": true,
+    "e": 1.16,
+    "find": 0.03,
+    "lead": 67.8186918
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1016,
+  "color": "B",
+  "depth": 63,
+  "lead": 27.79,
+  "natural": "F7",
+  "best": "G12",
+  "played": "G12",
+  "vloss": -13.91,
+  "e": 7.09,
+  "best_e": 7.48,
+  "find": 0.009,
+  "best_find": 0.065,
+  "run": "20261217_2201_bestred-13",
+  "dir": "experiments/selfplay/20261217_2201_bestred-13",
+  "yose": false,
+  "on_move": "F7",
+  "on_kind": "best",
+  "best_turns": [
+   {
+    "move": "F13",
+    "trap": true,
+    "e": 0.74,
+    "find": 0.065,
+    "lead": 6.24801761
+   },
+   {
+    "move": "E2",
+    "trap": false,
+    "e": 0.16,
+    "find": 0.847,
+    "lead": 5.84881862
+   },
+   {
+    "move": "G5",
+    "trap": false,
+    "e": 0.68,
+    "find": 0.641,
+    "lead": 6.34270901
+   },
+   {
+    "move": "G3",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 6.53426949
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "G11",
+    "trap": true,
+    "e": 5.13,
+    "find": 0.286,
+    "lead": 20.3675261
+   },
+   {
+    "move": "F6",
+    "trap": false,
+    "e": 0.35,
+    "find": 0.945,
+    "lead": 12.2156217
+   },
+   {
+    "move": "H11",
+    "trap": false,
+    "e": 4.01,
+    "find": 0.171,
+    "lead": 12.2860294
+   },
+   {
+    "move": "G12",
+    "trap": false,
+    "e": 0.29,
+    "find": 0.948,
+    "lead": 11.8784644
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1018,
+  "color": "B",
+  "depth": 81,
+  "lead": 15.14,
+  "natural": "H7",
+  "best": "B9",
+  "played": "B9",
+  "vloss": 1.16,
+  "e": 1.03,
+  "best_e": 1.71,
+  "find": 0.076,
+  "best_find": 0.134,
+  "run": "20261217_2201_bestred-13",
+  "dir": "experiments/selfplay/20261217_2201_bestred-13",
+  "yose": false,
+  "on_move": "H7",
+  "on_kind": "winning",
+  "best_turns": [
+   {
+    "move": "G6",
+    "trap": true,
+    "e": 2.27,
+    "find": 0.055,
+    "lead": 15.5688507
+   },
+   {
+    "move": "H8",
+    "trap": true,
+    "e": 3.65,
+    "find": 0.033,
+    "lead": 14.9208097
+   },
+   {
+    "move": "L8",
+    "trap": false,
+    "e": 1.54,
+    "find": 0.089,
+    "lead": 6.46601054
+   },
+   {
+    "move": "M9",
+    "trap": false,
+    "e": 1.13,
+    "find": 0.196,
+    "lead": 6.00413533
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "J9",
+    "trap": true,
+    "e": 1.66,
+    "find": 0.069,
+    "lead": 14.1935121
+   },
+   {
+    "move": "D8",
+    "trap": true,
+    "e": 1.0,
+    "find": 0.087,
+    "lead": 12.5677739
+   },
+   {
+    "move": "B5",
+    "trap": true,
+    "e": 1.0,
+    "find": 0.157,
+    "lead": 8.74189606
+   },
+   {
+    "move": "A4",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 9.49268936
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1022,
+  "color": "B",
+  "depth": 97,
+  "lead": 36.47,
+  "natural": "E3",
+  "best": "A7",
+  "played": "A7",
+  "vloss": 1.4,
+  "e": 1.27,
+  "best_e": 1.45,
+  "find": 0.002,
+  "best_find": 0.002,
+  "run": "20261217_2201_bestred-13",
+  "dir": "experiments/selfplay/20261217_2201_bestred-13",
+  "yose": true,
+  "on_move": "C3",
+  "on_kind": "trap",
+  "best_turns": [
+   {
+    "move": "E3",
+    "trap": true,
+    "e": 3.45,
+    "find": 0.123,
+    "lead": 36.222177
+   },
+   {
+    "move": "E2",
+    "trap": true,
+    "e": 4.25,
+    "find": 0.0,
+    "lead": 32.0863024
+   },
+   {
+    "move": "N13",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 34.8980478
+   },
+   {
+    "move": "H6",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 34.8709249
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "J6",
+    "trap": true,
+    "e": 1.64,
+    "find": 0.001,
+    "lead": 35.9077714
+   },
+   {
+    "move": "A7",
+    "trap": true,
+    "e": 1.99,
+    "find": 0.001,
+    "lead": 31.2847546
+   },
+   {
+    "move": "A5",
+    "trap": true,
+    "e": 3.08,
+    "find": 0.001,
+    "lead": 31.796538
+   },
+   {
+    "move": "E4",
+    "trap": false,
+    "e": 3.34,
+    "find": 0.044,
+    "lead": 34.5125405
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1022,
+  "color": "B",
+  "depth": 119,
+  "lead": 54.56,
+  "natural": "E1",
+  "best": "G2",
+  "played": "G2",
+  "vloss": 0.14,
+  "e": 0.45,
+  "best_e": 1.48,
+  "find": 0.406,
+  "best_find": 0.385,
+  "run": "20261217_2201_bestred-13",
+  "dir": "experiments/selfplay/20261217_2201_bestred-13",
+  "yose": true,
+  "on_move": "E1",
+  "on_kind": "winning",
+  "best_turns": [
+   {
+    "move": "N13",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 54.7325194
+   },
+   {
+    "move": "E1",
+    "trap": true,
+    "e": 0.84,
+    "find": 0.057,
+    "lead": 54.4607319
+   },
+   {
+    "move": "N3",
+    "trap": true,
+    "e": 0.05,
+    "find": 0.963,
+    "lead": 54.7388751
+   },
+   {
+    "move": "H9",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 54.8639367
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "N13",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 54.5933414
+   },
+   {
+    "move": "H5",
+    "trap": true,
+    "e": 1.64,
+    "find": 0.0,
+    "lead": 54.5884502
+   },
+   {
+    "move": "A5",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 54.466475
+   },
+   {
+    "move": "A8",
+    "trap": true,
+    "e": 2.13,
+    "find": 0.001,
+    "lead": 54.46277
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1023,
+  "color": "W",
+  "depth": 58,
+  "lead": 30.28,
+  "natural": "M11",
+  "best": "K9",
+  "played": "K9",
+  "vloss": 0.91,
+  "e": 1.1,
+  "best_e": 0.97,
+  "find": 0.027,
+  "best_find": 0.465,
+  "run": "20261217_2201_bestred-13",
+  "dir": "experiments/selfplay/20261217_2201_bestred-13",
+  "yose": false,
+  "on_move": "K9",
+  "on_kind": "best",
+  "best_turns": [
+   {
+    "move": "F11",
+    "trap": true,
+    "e": 1.23,
+    "find": 0.191,
+    "lead": 30.2232782
+   },
+   {
+    "move": "J2",
+    "trap": true,
+    "e": 2.25,
+    "find": 0.039,
+    "lead": 29.4926075
+   },
+   {
+    "move": "G5",
+    "trap": true,
+    "e": 1.64,
+    "find": 0.005,
+    "lead": 28.1956411
+   },
+   {
+    "move": "H2",
+    "trap": true,
+    "e": 3.37,
+    "find": 0.516,
+    "lead": 26.9767257
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "M9",
+    "trap": true,
+    "e": 3.13,
+    "find": 0.185,
+    "lead": 28.2134314
+   },
+   {
+    "move": "G7",
+    "trap": true,
+    "e": 3.47,
+    "find": 0.087,
+    "lead": 22.5715801
+   },
+   {
+    "move": "N10",
+    "trap": false,
+    "e": 3.67,
+    "find": 0.165,
+    "lead": 17.6525939
+   },
+   {
+    "move": "C11",
+    "trap": true,
+    "e": 2.53,
+    "find": 0.225,
+    "lead": 17.5102598
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1023,
+  "color": "W",
+  "depth": 104,
+  "lead": 49.17,
+  "natural": "G13",
+  "best": "H10",
+  "played": "H10",
+  "vloss": 1.02,
+  "e": 0.68,
+  "best_e": 0.22,
+  "find": 0.279,
+  "best_find": 0.877,
+  "run": "20261217_2201_bestred-13",
+  "dir": "experiments/selfplay/20261217_2201_bestred-13",
+  "yose": true,
+  "on_move": "G13",
+  "on_kind": "winning",
+  "best_turns": [
+   {
+    "move": "N12",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 50.1500985
+   },
+   {
+    "move": "G13",
+    "trap": false,
+    "e": 0.63,
+    "find": 0.504,
+    "lead": 50.1036926
+   },
+   {
+    "move": "K3",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 50.2253302
+   },
+   {
+    "move": "K5",
+    "trap": false,
+    "e": 0.26,
+    "find": 0.544,
+    "lead": 49.9121734
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "G6",
+    "trap": true,
+    "e": 0.7,
+    "find": 0.059,
+    "lead": 48.377065
+   },
+   {
+    "move": "M3",
+    "trap": false,
+    "e": 2.23,
+    "find": 0.036,
+    "lead": 47.9604363
+   },
+   {
+    "move": "J5",
+    "trap": true,
+    "e": 1.71,
+    "find": 0.045,
+    "lead": 47.6324331
+   },
+   {
+    "move": "N12",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 48.5258195
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1023,
+  "color": "W",
+  "depth": 114,
+  "lead": 52.4,
+  "natural": "N4",
+  "best": "M13",
+  "played": "M13",
+  "vloss": 0.46,
+  "e": 0.65,
+  "best_e": 0.37,
+  "find": 0.001,
+  "best_find": 0.013,
+  "run": "20261217_2201_bestred-13",
+  "dir": "experiments/selfplay/20261217_2201_bestred-13",
+  "yose": true,
+  "on_move": "N4",
+  "on_kind": "winning",
+  "best_turns": [
+   {
+    "move": "A6",
+    "trap": false,
+    "e": 0.25,
+    "find": 0.332,
+    "lead": 52.3618684
+   },
+   {
+    "move": "F11",
+    "trap": true,
+    "e": 0.74,
+    "find": 0.05,
+    "lead": 52.2227558
+   },
+   {
+    "move": "A10",
+    "trap": true,
+    "e": 1.31,
+    "find": 0.304,
+    "lead": 52.2251674
+   },
+   {
+    "move": "D13",
+    "trap": true,
+    "e": 0.99,
+    "find": 0.003,
+    "lead": 51.7960342
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "J6",
+    "trap": true,
+    "e": 1.22,
+    "find": 0.003,
+    "lead": 51.9553006
+   },
+   {
+    "move": "F11",
+    "trap": true,
+    "e": 0.64,
+    "find": 0.049,
+    "lead": 51.6659173
+   },
+   {
+    "move": "G11",
+    "trap": false,
+    "e": 0.35,
+    "find": 0.038,
+    "lead": 51.5673099
+   },
+   {
+    "move": "H6",
+    "trap": true,
+    "e": 0.74,
+    "find": 0.0,
+    "lead": 51.7780634
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1003,
+  "color": "W",
+  "depth": 58,
+  "lead": 26.66,
+  "natural": "D9",
+  "best": "H10",
+  "played": "H10",
+  "vloss": 0.85,
+  "e": 5.08,
+  "best_e": 5.5,
+  "find": 0.001,
+  "best_find": 0.078,
+  "run": "20261217_2335_cap3-price-13",
+  "dir": "experiments/selfplay/20261217_2335_cap3-price-13",
+  "yose": false,
+  "on_move": "D8",
+  "on_kind": "trap",
+  "best_turns": [
+   {
+    "move": "D9",
+    "trap": false,
+    "e": 2.88,
+    "find": 0.135,
+    "lead": 29.3786023
+   },
+   {
+    "move": "C12",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 32.8108689
+   },
+   {
+    "move": "C5",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 33.9709019
+   },
+   {
+    "move": "B4",
+    "trap": false,
+    "e": 2.61,
+    "find": 0.012,
+    "lead": 34.8955288
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "H11",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 27.2021866
+   },
+   {
+    "move": "K10",
+    "trap": false,
+    "e": 5.85,
+    "find": 0.049,
+    "lead": 28.9782837
+   },
+   {
+    "move": "K12",
+    "trap": true,
+    "e": 5.87,
+    "find": 0.008,
+    "lead": 29.0266463
+   },
+   {
+    "move": "H5",
+    "trap": true,
+    "e": 4.82,
+    "find": 0.143,
+    "lead": 26.5612491
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1003,
+  "color": "W",
+  "depth": 112,
+  "lead": 66.62,
+  "natural": "J2",
+  "best": "L2",
+  "played": "L2",
+  "vloss": 0.78,
+  "e": 2.38,
+  "best_e": 2.06,
+  "find": 0.671,
+  "best_find": 0.681,
+  "run": "20261217_2335_cap3-price-13",
+  "dir": "experiments/selfplay/20261217_2335_cap3-price-13",
+  "yose": true,
+  "on_move": "J2",
+  "on_kind": "winning",
+  "best_turns": [
+   {
+    "move": "L8",
+    "trap": false,
+    "e": 2.27,
+    "find": 0.114,
+    "lead": 66.828135
+   },
+   {
+    "move": "N7",
+    "trap": false,
+    "e": 1.32,
+    "find": 0.004,
+    "lead": 65.7869622
+   },
+   {
+    "move": "G3",
+    "trap": true,
+    "e": 1.95,
+    "find": 0.074,
+    "lead": 66.5391471
+   },
+   {
+    "move": "L8",
+    "trap": false,
+    "e": 0.56,
+    "find": 0.535,
+    "lead": 65.960913
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "L8",
+    "trap": true,
+    "e": 2.82,
+    "find": 0.106,
+    "lead": 65.1119569
+   },
+   {
+    "move": "H5",
+    "trap": true,
+    "e": 0.39,
+    "find": 0.063,
+    "lead": 64.3530003
+   },
+   {
+    "move": "G3",
+    "trap": false,
+    "e": 0.17,
+    "find": 0.982,
+    "lead": 64.3033524
+   },
+   {
+    "move": "A6",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 64.2160775
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1005,
+  "color": "W",
+  "depth": 36,
+  "lead": 10.91,
+  "natural": "J2",
+  "best": "C8",
+  "played": "C8",
+  "vloss": 1.16,
+  "e": 0.33,
+  "best_e": 1.16,
+  "find": 0.221,
+  "best_find": 0.118,
+  "run": "20261217_2335_cap3-price-13",
+  "dir": "experiments/selfplay/20261217_2335_cap3-price-13",
+  "yose": false,
+  "on_move": "E2",
+  "on_kind": "trap",
+  "best_turns": [
+   {
+    "move": "B8",
+    "trap": true,
+    "e": 1.56,
+    "find": 0.044,
+    "lead": 10.4161607
+   },
+   {
+    "move": "J2",
+    "trap": true,
+    "e": 0.96,
+    "find": 0.078,
+    "lead": 9.75196066
+   },
+   {
+    "move": "D8",
+    "trap": true,
+    "e": 0.75,
+    "find": 0.479,
+    "lead": 9.57797453
+   },
+   {
+    "move": "D12",
+    "trap": true,
+    "e": 1.22,
+    "find": 0.046,
+    "lead": 8.70281156
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "B3",
+    "trap": true,
+    "e": 0.59,
+    "find": 0.244,
+    "lead": 9.79830342
+   },
+   {
+    "move": "D8",
+    "trap": true,
+    "e": 0.77,
+    "find": 0.047,
+    "lead": 9.69762896
+   },
+   {
+    "move": "C8",
+    "trap": false,
+    "e": 0.55,
+    "find": 0.22,
+    "lead": 8.43876854
+   },
+   {
+    "move": "B5",
+    "trap": true,
+    "e": 0.91,
+    "find": 0.149,
+    "lead": 8.36046612
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1006,
+  "color": "B",
+  "depth": 23,
+  "lead": 11.1,
+  "natural": "H4",
+  "best": "F9",
+  "played": "F9",
+  "vloss": 0.36,
+  "e": 0.44,
+  "best_e": 0.76,
+  "find": 0.659,
+  "best_find": 0.352,
+  "run": "20261217_2335_cap3-price-13",
+  "dir": "experiments/selfplay/20261217_2335_cap3-price-13",
+  "yose": false,
+  "on_move": "H4",
+  "on_kind": "winning",
+  "best_turns": [
+   {
+    "move": "H6",
+    "trap": true,
+    "e": 1.49,
+    "find": 0.174,
+    "lead": 10.81408
+   },
+   {
+    "move": "H9",
+    "trap": true,
+    "e": 2.3,
+    "find": 0.03,
+    "lead": 8.786882
+   },
+   {
+    "move": "G5",
+    "trap": false,
+    "e": 1.0,
+    "find": 0.153,
+    "lead": 7.29742427
+   },
+   {
+    "move": "K12",
+    "trap": true,
+    "e": 0.93,
+    "find": 0.049,
+    "lead": 6.92015156
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "J9",
+    "trap": true,
+    "e": 1.7,
+    "find": 0.011,
+    "lead": 10.4581082
+   },
+   {
+    "move": "D3",
+    "trap": false,
+    "e": 1.56,
+    "find": 0.034,
+    "lead": 9.8703356
+   },
+   {
+    "move": "J8",
+    "trap": false,
+    "e": 0.79,
+    "find": 0.154,
+    "lead": 9.28676173
+   },
+   {
+    "move": "G9",
+    "trap": false,
+    "e": 1.09,
+    "find": 0.173,
+    "lead": 9.60050033
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1006,
+  "color": "B",
+  "depth": 35,
+  "lead": 12.08,
+  "natural": "G8",
+  "best": "C3",
+  "played": "C3",
+  "vloss": 0.9,
+  "e": 0.02,
+  "best_e": 1.53,
+  "find": 0.99,
+  "best_find": 0.02,
+  "run": "20261217_2335_cap3-price-13",
+  "dir": "experiments/selfplay/20261217_2335_cap3-price-13",
+  "yose": false,
+  "on_move": "L9",
+  "on_kind": "trap",
+  "best_turns": [
+   {
+    "move": "K2",
+    "trap": false,
+    "e": 1.92,
+    "find": 0.371,
+    "lead": 11.9474166
+   },
+   {
+    "move": "L1",
+    "trap": false,
+    "e": 1.19,
+    "find": 0.014,
+    "lead": 13.964026
+   },
+   {
+    "move": "G5",
+    "trap": true,
+    "e": 4.59,
+    "find": 0.129,
+    "lead": 13.5593211
+   },
+   {
+    "move": "K6",
+    "trap": true,
+    "e": 5.87,
+    "find": 0.155,
+    "lead": 4.58495566
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "L9",
+    "trap": true,
+    "e": 3.7,
+    "find": 0.012,
+    "lead": 12.1925276
+   },
+   {
+    "move": "G5",
+    "trap": true,
+    "e": 1.65,
+    "find": 0.016,
+    "lead": 9.38135089
+   },
+   {
+    "move": "L6",
+    "trap": true,
+    "e": 2.38,
+    "find": 0.118,
+    "lead": 6.52673044
+   },
+   {
+    "move": "K7",
+    "trap": true,
+    "e": 2.79,
+    "find": 0.132,
+    "lead": 6.51454491
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1006,
+  "color": "B",
+  "depth": 91,
+  "lead": 75.44,
+  "natural": "A6",
+  "best": "A3",
+  "played": "A3",
+  "vloss": 0.14,
+  "e": 2.0,
+  "best_e": 2.9,
+  "find": 0.154,
+  "best_find": 0.08,
+  "run": "20261217_2335_cap3-price-13",
+  "dir": "experiments/selfplay/20261217_2335_cap3-price-13",
+  "yose": true,
+  "on_move": "A3",
+  "on_kind": "trap",
+  "best_turns": [
+   {
+    "move": "G11",
+    "trap": true,
+    "e": 3.19,
+    "find": 0.006,
+    "lead": 74.3597182
+   },
+   {
+    "move": "M5",
+    "trap": false,
+    "e": 2.22,
+    "find": 0.014,
+    "lead": 72.6733801
+   },
+   {
+    "move": "M2",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 71.8770116
+   },
+   {
+    "move": "N2",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 72.509705
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "M7",
+    "trap": true,
+    "e": 4.38,
+    "find": 0.073,
+    "lead": 74.987432
+   },
+   {
+    "move": "K12",
+    "trap": false,
+    "e": 2.76,
+    "find": 0.03,
+    "lead": 69.2792738
+   },
+   {
+    "move": "J13",
+    "trap": false,
+    "e": 6.27,
+    "find": 0.138,
+    "lead": 69.3813899
+   },
+   {
+    "move": "K11",
+    "trap": false,
+    "e": 3.4,
+    "find": 0.014,
+    "lead": 68.4750793
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1008,
+  "color": "B",
+  "depth": 55,
+  "lead": 56.63,
+  "natural": "K5",
+  "best": "K6",
+  "played": "K6",
+  "vloss": 1.83,
+  "e": 1.68,
+  "best_e": 3.32,
+  "find": 0.62,
+  "best_find": 0.211,
+  "run": "20261217_2335_cap3-price-13",
+  "dir": "experiments/selfplay/20261217_2335_cap3-price-13",
+  "yose": false,
+  "on_move": "K6",
+  "on_kind": "best",
+  "best_turns": [
+   {
+    "move": "L4",
+    "trap": true,
+    "e": 3.97,
+    "find": 0.091,
+    "lead": 56.0829304
+   },
+   {
+    "move": "M5",
+    "trap": true,
+    "e": 3.05,
+    "find": 0.005,
+    "lead": 52.8645169
+   },
+   {
+    "move": "L6",
+    "trap": false,
+    "e": 2.92,
+    "find": 0.104,
+    "lead": 51.3577174
+   },
+   {
+    "move": "H12",
+    "trap": false,
+    "e": 3.58,
+    "find": 0.092,
+    "lead": 51.8730872
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "G8",
+    "trap": false,
+    "e": 7.38,
+    "find": 0.001,
+    "lead": 55.2478036
+   },
+   {
+    "move": "L4",
+    "trap": true,
+    "e": 5.68,
+    "find": 0.243,
+    "lead": 54.3398187
+   },
+   {
+    "move": "F8",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 48.2891457
+   },
+   {
+    "move": "E7",
+    "trap": true,
+    "e": 7.0,
+    "find": 0.066,
+    "lead": 47.5042275
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1009,
+  "color": "W",
+  "depth": 54,
+  "lead": 24.27,
+  "natural": "M3",
+  "best": "L5",
+  "played": "L5",
+  "vloss": -0.2,
+  "e": 3.44,
+  "best_e": 5.21,
+  "find": 0.008,
+  "best_find": 0.004,
+  "run": "20261217_2335_cap3-price-13",
+  "dir": "experiments/selfplay/20261217_2335_cap3-price-13",
+  "yose": false,
+  "on_move": "N8",
+  "on_kind": "trap",
+  "best_turns": [
+   {
+    "move": "L3",
+    "trap": false,
+    "e": 4.99,
+    "find": 0.0,
+    "lead": 24.9602042
+   },
+   {
+    "move": "N8",
+    "trap": false,
+    "e": 2.03,
+    "find": 0.001,
+    "lead": 25.8266374
+   },
+   {
+    "move": "J7",
+    "trap": true,
+    "e": 4.31,
+    "find": 0.022,
+    "lead": 25.8707732
+   },
+   {
+    "move": "H10",
+    "trap": true,
+    "e": 6.76,
+    "find": 0.027,
+    "lead": 20.9375563
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "M5",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 25.2931264
+   },
+   {
+    "move": "N8",
+    "trap": true,
+    "e": 5.8,
+    "find": 0.033,
+    "lead": 27.0842192
+   },
+   {
+    "move": "N6",
+    "trap": true,
+    "e": 2.01,
+    "find": 0.12,
+    "lead": 20.2176359
+   },
+   {
+    "move": "F10",
+    "trap": true,
+    "e": 2.88,
+    "find": 0.101,
+    "lead": 17.9819816
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1009,
+  "color": "W",
+  "depth": 94,
+  "lead": 77.98,
+  "natural": "E4",
+  "best": "F3",
+  "played": "F3",
+  "vloss": -0.1,
+  "e": 1.57,
+  "best_e": 1.66,
+  "find": 0.134,
+  "best_find": 0.09,
+  "run": "20261217_2335_cap3-price-13",
+  "dir": "experiments/selfplay/20261217_2335_cap3-price-13",
+  "yose": true,
+  "on_move": "E4",
+  "on_kind": "winning",
+  "best_turns": [
+   {
+    "move": "B3",
+    "trap": true,
+    "e": 4.44,
+    "find": 0.007,
+    "lead": 77.9562053
+   },
+   {
+    "move": "E1",
+    "trap": true,
+    "e": 6.97,
+    "find": 0.129,
+    "lead": 73.7724198
+   },
+   {
+    "move": "E2",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 76.5993547
+   },
+   {
+    "move": "F10",
+    "trap": true,
+    "e": 6.3,
+    "find": 0.001,
+    "lead": 75.9447778
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "C3",
+    "trap": false,
+    "e": 3.33,
+    "find": 0.074,
+    "lead": 78.205364
+   },
+   {
+    "move": "G2",
+    "trap": false,
+    "e": 1.57,
+    "find": 0.177,
+    "lead": 77.792056
+   },
+   {
+    "move": "B3",
+    "trap": true,
+    "e": 5.89,
+    "find": 0.066,
+    "lead": 78.2893073
+   },
+   {
+    "move": "F3",
+    "trap": false,
+    "e": 3.25,
+    "find": 0.123,
+    "lead": 74.4399336
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1011,
+  "color": "W",
+  "depth": 56,
+  "lead": 12.78,
+  "natural": "J10",
+  "best": "M11",
+  "played": "M11",
+  "vloss": 0.72,
+  "e": 1.42,
+  "best_e": 1.04,
+  "find": 0.103,
+  "best_find": 0.019,
+  "run": "20261217_2335_cap3-price-13",
+  "dir": "experiments/selfplay/20261217_2335_cap3-price-13",
+  "yose": false,
+  "on_move": "M11",
+  "on_kind": "best",
+  "best_turns": [
+   {
+    "move": "J12",
+    "trap": true,
+    "e": 2.36,
+    "find": 0.076,
+    "lead": 13.6203863
+   },
+   {
+    "move": "H5",
+    "trap": true,
+    "e": 1.86,
+    "find": 0.524,
+    "lead": 11.7044953
+   },
+   {
+    "move": "J9",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 3.00602493
+   },
+   {
+    "move": "J10",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 2.92185401
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "K3",
+    "trap": true,
+    "e": 0.96,
+    "find": 0.384,
+    "lead": 12.1476952
+   },
+   {
+    "move": "H5",
+    "trap": false,
+    "e": 1.02,
+    "find": 0.043,
+    "lead": 11.0564588
+   },
+   {
+    "move": "G1",
+    "trap": false,
+    "e": 1.06,
+    "find": 0.204,
+    "lead": 11.9945075
+   },
+   {
+    "move": "F2",
+    "trap": false,
+    "e": 0.44,
+    "find": 0.853,
+    "lead": 12.1614073
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1012,
+  "color": "B",
+  "depth": 47,
+  "lead": 10.16,
+  "natural": "H13",
+  "best": "M12",
+  "played": "M12",
+  "vloss": 1.02,
+  "e": 1.79,
+  "best_e": 1.53,
+  "find": 0.314,
+  "best_find": 0.032,
+  "run": "20261217_2335_cap3-price-13",
+  "dir": "experiments/selfplay/20261217_2335_cap3-price-13",
+  "yose": false,
+  "on_move": "G13",
+  "on_kind": "trap",
+  "best_turns": [
+   {
+    "move": "J5",
+    "trap": true,
+    "e": 1.6,
+    "find": 0.07,
+    "lead": 9.93343133
+   },
+   {
+    "move": "N11",
+    "trap": false,
+    "e": 0.77,
+    "find": 0.046,
+    "lead": 9.05551815
+   },
+   {
+    "move": "E3",
+    "trap": true,
+    "e": 0.81,
+    "find": 0.264,
+    "lead": 8.70443838
+   },
+   {
+    "move": "F7",
+    "trap": false,
+    "e": 0.9,
+    "find": 0.18,
+    "lead": 7.80848951
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "C4",
+    "trap": true,
+    "e": 2.66,
+    "find": 0.108,
+    "lead": 8.55535569
+   },
+   {
+    "move": "J5",
+    "trap": true,
+    "e": 1.1,
+    "find": 0.03,
+    "lead": 8.39868262
+   },
+   {
+    "move": "E3",
+    "trap": false,
+    "e": 0.81,
+    "find": 0.245,
+    "lead": 7.33060032
+   },
+   {
+    "move": "K6",
+    "trap": false,
+    "e": 1.29,
+    "find": 0.059,
+    "lead": 7.70048599
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1014,
+  "color": "B",
+  "depth": 41,
+  "lead": 12.2,
+  "natural": "H12",
+  "best": "L11",
+  "played": "L11",
+  "vloss": 1.96,
+  "e": 0.77,
+  "best_e": 1.34,
+  "find": 0.286,
+  "best_find": 0.171,
+  "run": "20261217_2335_cap3-price-13",
+  "dir": "experiments/selfplay/20261217_2335_cap3-price-13",
+  "yose": false,
+  "on_move": "L4",
+  "on_kind": "trap",
+  "best_turns": [
+   {
+    "move": "K10",
+    "trap": true,
+    "e": 2.77,
+    "find": 0.456,
+    "lead": 11.2732891
+   },
+   {
+    "move": "G12",
+    "trap": true,
+    "e": 2.91,
+    "find": 0.282,
+    "lead": 8.41949952
+   },
+   {
+    "move": "G13",
+    "trap": true,
+    "e": 4.74,
+    "find": 0.159,
+    "lead": 10.3624167
+   },
+   {
+    "move": "E13",
+    "trap": false,
+    "e": 5.48,
+    "find": 0.267,
+    "lead": 3.59708045
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "L5",
+    "trap": false,
+    "e": 0.6,
+    "find": 0.128,
+    "lead": 10.7777684
+   },
+   {
+    "move": "D5",
+    "trap": false,
+    "e": 0.51,
+    "find": 0.171,
+    "lead": 11.2752233
+   },
+   {
+    "move": "K4",
+    "trap": false,
+    "e": 1.87,
+    "find": 0.002,
+    "lead": 11.0672803
+   },
+   {
+    "move": "F4",
+    "trap": true,
+    "e": 1.2,
+    "find": 0.127,
+    "lead": 10.8875494
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1015,
+  "color": "W",
+  "depth": 82,
+  "lead": 28.11,
+  "natural": "H6",
+  "best": "K8",
+  "played": "K8",
+  "vloss": 1.83,
+  "e": 3.2,
+  "best_e": 5.14,
+  "find": 0.412,
+  "best_find": 0.037,
+  "run": "20261217_2335_cap3-price-13",
+  "dir": "experiments/selfplay/20261217_2335_cap3-price-13",
+  "yose": false,
+  "on_move": "H6",
+  "on_kind": "winning",
+  "best_turns": [
+   {
+    "move": "J7",
+    "trap": false,
+    "e": 2.18,
+    "find": 0.335,
+    "lead": 28.2229563
+   },
+   {
+    "move": "E4",
+    "trap": false,
+    "e": 1.64,
+    "find": 0.35,
+    "lead": 28.1913298
+   },
+   {
+    "move": "L5",
+    "trap": true,
+    "e": 5.21,
+    "find": 0.155,
+    "lead": 28.1612209
+   },
+   {
+    "move": "K1",
+    "trap": false,
+    "e": 2.18,
+    "find": 0.135,
+    "lead": 27.7068401
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "K8",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 26.7788394
+   },
+   {
+    "move": "G13",
+    "trap": true,
+    "e": 2.33,
+    "find": 0.14,
+    "lead": 25.9972108
+   },
+   {
+    "move": "M6",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 25.1357302
+   },
+   {
+    "move": "K7",
+    "trap": false,
+    "e": 1.25,
+    "find": 0.012,
+    "lead": 25.2204537
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1015,
+  "color": "W",
+  "depth": 112,
+  "lead": 59.76,
+  "natural": "N12",
+  "best": "B5",
+  "played": "B5",
+  "vloss": 1.1,
+  "e": 0.85,
+  "best_e": 0.88,
+  "find": 0.006,
+  "best_find": 0.278,
+  "run": "20261217_2335_cap3-price-13",
+  "dir": "experiments/selfplay/20261217_2335_cap3-price-13",
+  "yose": true,
+  "on_move": "A5",
+  "on_kind": "trap",
+  "best_turns": [
+   {
+    "move": "D5",
+    "trap": true,
+    "e": 0.85,
+    "find": 0.001,
+    "lead": 59.6634006
+   },
+   {
+    "move": "D6",
+    "trap": true,
+    "e": 0.8,
+    "find": 0.006,
+    "lead": 60.0335656
+   },
+   {
+    "move": "F6",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 59.2155292
+   },
+   {
+    "move": "C6",
+    "trap": false,
+    "e": 0.06,
+    "find": 0.974,
+    "lead": 59.2222504
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "A4",
+    "trap": true,
+    "e": 0.52,
+    "find": 0.089,
+    "lead": 59.1180548
+   },
+   {
+    "move": "A6",
+    "trap": false,
+    "e": 0.41,
+    "find": 0.38,
+    "lead": 58.8571161
+   },
+   {
+    "move": "A5",
+    "trap": false,
+    "e": 0.67,
+    "find": 0.414,
+    "lead": 59.0241743
+   },
+   {
+    "move": "N5",
+    "trap": true,
+    "e": 1.91,
+    "find": 0.002,
+    "lead": 59.3806299
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1015,
+  "color": "W",
+  "depth": 116,
+  "lead": 62.29,
+  "natural": "E4",
+  "best": "B6",
+  "played": "B6",
+  "vloss": 0.67,
+  "e": 0.8,
+  "best_e": 0.73,
+  "find": 0.001,
+  "best_find": 0.058,
+  "run": "20261217_2335_cap3-price-13",
+  "dir": "experiments/selfplay/20261217_2335_cap3-price-13",
+  "yose": true,
+  "on_move": "E4",
+  "on_kind": "winning",
+  "best_turns": [
+   {
+    "move": "F6",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 62.2290597
+   },
+   {
+    "move": "A2",
+    "trap": true,
+    "e": 1.61,
+    "find": 0.002,
+    "lead": 62.0595224
+   },
+   {
+    "move": "E4",
+    "trap": true,
+    "e": 0.84,
+    "find": 0.116,
+    "lead": 61.7429368
+   },
+   {
+    "move": "D5",
+    "trap": false,
+    "e": 0.04,
+    "find": 0.949,
+    "lead": 60.9446983
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "A6",
+    "trap": false,
+    "e": 0.24,
+    "find": 0.332,
+    "lead": 61.8620521
+   },
+   {
+    "move": "A5",
+    "trap": true,
+    "e": 0.97,
+    "find": 0.012,
+    "lead": 62.0116781
+   },
+   {
+    "move": "F6",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 60.9918501
+   },
+   {
+    "move": "J2",
+    "trap": true,
+    "e": 0.69,
+    "find": 0.3,
+    "lead": 60.6089689
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1016,
+  "color": "B",
+  "depth": 83,
+  "lead": 19.68,
+  "natural": "A7",
+  "best": "E12",
+  "played": "E12",
+  "vloss": 0.49,
+  "e": 2.18,
+  "best_e": 2.62,
+  "find": 0.005,
+  "best_find": 0.051,
+  "run": "20261217_2335_cap3-price-13",
+  "dir": "experiments/selfplay/20261217_2335_cap3-price-13",
+  "yose": false,
+  "on_move": "E12",
+  "on_kind": "best",
+  "best_turns": [
+   {
+    "move": "E10",
+    "trap": false,
+    "e": 1.94,
+    "find": 0.698,
+    "lead": 19.4302905
+   },
+   {
+    "move": "E9",
+    "trap": true,
+    "e": 2.66,
+    "find": 0.392,
+    "lead": 19.6925385
+   },
+   {
+    "move": "G6",
+    "trap": true,
+    "e": 1.46,
+    "find": 0.128,
+    "lead": 18.6022304
+   },
+   {
+    "move": "D12",
+    "trap": true,
+    "e": 3.52,
+    "find": 0.255,
+    "lead": 17.9983602
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "M3",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 24.1384857
+   },
+   {
+    "move": "B12",
+    "trap": false,
+    "e": 3.94,
+    "find": 0.058,
+    "lead": 18.166326
+   },
+   {
+    "move": "F2",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 18.0353778
+   },
+   {
+    "move": "G1",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 17.8749788
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1018,
+  "color": "B",
+  "depth": 79,
+  "lead": 52.36,
+  "natural": "F6",
+  "best": "E6",
+  "played": "E6",
+  "vloss": 1.9,
+  "e": 4.03,
+  "best_e": 4.79,
+  "find": 0.031,
+  "best_find": 0.015,
+  "run": "20261217_2335_cap3-price-13",
+  "dir": "experiments/selfplay/20261217_2335_cap3-price-13",
+  "yose": false,
+  "on_move": "F6",
+  "on_kind": "trap",
+  "best_turns": [
+   {
+    "move": "D7",
+    "trap": true,
+    "e": 3.51,
+    "find": 0.108,
+    "lead": 51.3375577
+   },
+   {
+    "move": "A6",
+    "trap": true,
+    "e": 2.62,
+    "find": 0.002,
+    "lead": 47.5659342
+   },
+   {
+    "move": "D12",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 50.6283607
+   },
+   {
+    "move": "C9",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 52.811219
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "M10",
+    "trap": false,
+    "e": 1.84,
+    "find": 0.463,
+    "lead": 51.1522145
+   },
+   {
+    "move": "D12",
+    "trap": true,
+    "e": 4.95,
+    "find": 0.003,
+    "lead": 50.932364
+   },
+   {
+    "move": "C9",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 49.2379763
+   },
+   {
+    "move": "D6",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 49.2917619
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1020,
+  "color": "B",
+  "depth": 65,
+  "lead": 21.11,
+  "natural": "B7",
+  "best": "M4",
+  "played": "M4",
+  "vloss": 0.34,
+  "e": 1.33,
+  "best_e": 1.74,
+  "find": 0.002,
+  "best_find": 0.095,
+  "run": "20261217_2335_cap3-price-13",
+  "dir": "experiments/selfplay/20261217_2335_cap3-price-13",
+  "yose": false,
+  "on_move": "J2",
+  "on_kind": "trap",
+  "best_turns": [
+   {
+    "move": "M13",
+    "trap": true,
+    "e": 1.79,
+    "find": 0.011,
+    "lead": 23.1886433
+   },
+   {
+    "move": "M5",
+    "trap": false,
+    "e": 3.46,
+    "find": 0.052,
+    "lead": 22.6054831
+   },
+   {
+    "move": "J7",
+    "trap": false,
+    "e": 2.88,
+    "find": 0.017,
+    "lead": 22.5847082
+   },
+   {
+    "move": "F5",
+    "trap": true,
+    "e": 4.23,
+    "find": 0.017,
+    "lead": 22.6619323
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "F5",
+    "trap": true,
+    "e": 3.28,
+    "find": 0.168,
+    "lead": 21.1897876
+   },
+   {
+    "move": "F12",
+    "trap": false,
+    "e": 0.56,
+    "find": 0.152,
+    "lead": 15.6262629
+   },
+   {
+    "move": "M6",
+    "trap": true,
+    "e": 1.75,
+    "find": 0.385,
+    "lead": 15.5920462
+   },
+   {
+    "move": "C8",
+    "trap": true,
+    "e": 0.94,
+    "find": 0.054,
+    "lead": 13.1921113
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1022,
+  "color": "B",
+  "depth": 31,
+  "lead": 10.9,
+  "natural": "E10",
+  "best": "F4",
+  "played": "F4",
+  "vloss": 0.23,
+  "e": 0.31,
+  "best_e": 2.07,
+  "find": 0.591,
+  "best_find": 0.301,
+  "run": "20261217_2335_cap3-price-13",
+  "dir": "experiments/selfplay/20261217_2335_cap3-price-13",
+  "yose": false,
+  "on_move": "F4",
+  "on_kind": "best",
+  "best_turns": [
+   {
+    "move": "H4",
+    "trap": true,
+    "e": 0.94,
+    "find": 0.031,
+    "lead": 10.6198947
+   },
+   {
+    "move": "H9",
+    "trap": true,
+    "e": 1.78,
+    "find": 0.084,
+    "lead": 9.35365012
+   },
+   {
+    "move": "M6",
+    "trap": true,
+    "e": 1.56,
+    "find": 0.11,
+    "lead": 5.27290836
+   },
+   {
+    "move": "G4",
+    "trap": true,
+    "e": 0.58,
+    "find": 0.199,
+    "lead": 4.66049449
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "E3",
+    "trap": true,
+    "e": 3.59,
+    "find": 0.007,
+    "lead": 11.1171715
+   },
+   {
+    "move": "E4",
+    "trap": true,
+    "e": 0.76,
+    "find": 0.083,
+    "lead": 8.52941581
+   },
+   {
+    "move": "M5",
+    "trap": true,
+    "e": 1.19,
+    "find": 0.05,
+    "lead": 7.30659824
+   },
+   {
+    "move": "C7",
+    "trap": false,
+    "e": 0.94,
+    "find": 0.459,
+    "lead": 6.84303577
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1022,
+  "color": "B",
+  "depth": 53,
+  "lead": 50.64,
+  "natural": "C8",
+  "best": "C9",
+  "played": "C9",
+  "vloss": 1.97,
+  "e": 2.43,
+  "best_e": 3.85,
+  "find": 0.023,
+  "best_find": 0.053,
+  "run": "20261217_2335_cap3-price-13",
+  "dir": "experiments/selfplay/20261217_2335_cap3-price-13",
+  "yose": false,
+  "on_move": "C8",
+  "on_kind": "winning",
+  "best_turns": [
+   {
+    "move": "H6",
+    "trap": false,
+    "e": 3.94,
+    "find": 0.106,
+    "lead": 51.2371444
+   },
+   {
+    "move": "L8",
+    "trap": true,
+    "e": 1.97,
+    "find": 0.01,
+    "lead": 50.9881789
+   },
+   {
+    "move": "D2",
+    "trap": true,
+    "e": 2.83,
+    "find": 0.0,
+    "lead": 48.5301749
+   },
+   {
+    "move": "H4",
+    "trap": false,
+    "e": 1.21,
+    "find": 0.213,
+    "lead": 47.7239484
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "B10",
+    "trap": true,
+    "e": 2.98,
+    "find": 0.076,
+    "lead": 48.7450834
+   },
+   {
+    "move": "E5",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 44.6233523
+   },
+   {
+    "move": "F9",
+    "trap": true,
+    "e": 2.97,
+    "find": 0.002,
+    "lead": 45.320748
+   },
+   {
+    "move": "H6",
+    "trap": false,
+    "e": 1.97,
+    "find": 0.026,
+    "lead": 45.1463886
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1022,
+  "color": "B",
+  "depth": 85,
+  "lead": 70.6,
+  "natural": "C11",
+  "best": "D11",
+  "played": "D11",
+  "vloss": -0.3,
+  "e": 1.14,
+  "best_e": 1.12,
+  "find": 0.022,
+  "best_find": 0.007,
+  "run": "20261217_2335_cap3-price-13",
+  "dir": "experiments/selfplay/20261217_2335_cap3-price-13",
+  "yose": true,
+  "on_move": "C11",
+  "on_kind": "winning",
+  "best_turns": [
+   {
+    "move": "L4",
+    "trap": true,
+    "e": 1.16,
+    "find": 0.003,
+    "lead": 70.3482298
+   },
+   {
+    "move": "J3",
+    "trap": true,
+    "e": 1.22,
+    "find": 0.243,
+    "lead": 67.9865971
+   },
+   {
+    "move": "K3",
+    "trap": false,
+    "e": 3.12,
+    "find": 0.166,
+    "lead": 67.6127579
+   },
+   {
+    "move": "J2",
+    "trap": true,
+    "e": 2.88,
+    "find": 0.584,
+    "lead": 66.6648226
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "H3",
+    "trap": false,
+    "e": 2.43,
+    "find": 0.542,
+    "lead": 69.8609872
+   },
+   {
+    "move": "M4",
+    "trap": true,
+    "e": 0.42,
+    "find": 0.551,
+    "lead": 70.1033931
+   },
+   {
+    "move": "J5",
+    "trap": false,
+    "e": 0.46,
+    "find": 0.62,
+    "lead": 69.7463032
+   },
+   {
+    "move": "B5",
+    "trap": false,
+    "e": 0.76,
+    "find": 0.027,
+    "lead": 69.6262878
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1022,
+  "color": "B",
+  "depth": 119,
+  "lead": 94.84,
+  "natural": "J2",
+  "best": "J5",
+  "played": "J5",
+  "vloss": 0.89,
+  "e": 1.34,
+  "best_e": 1.15,
+  "find": 0.484,
+  "best_find": 0.666,
+  "run": "20261217_2335_cap3-price-13",
+  "dir": "experiments/selfplay/20261217_2335_cap3-price-13",
+  "yose": true,
+  "on_move": "J2",
+  "on_kind": "winning",
+  "best_turns": [
+   {
+    "move": "J2",
+    "trap": false,
+    "e": 0.49,
+    "find": 0.456,
+    "lead": 95.1260409
+   },
+   {
+    "move": "A5",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 94.8777542
+   },
+   {
+    "move": "H1",
+    "trap": false,
+    "e": 0.67,
+    "find": 0.462,
+    "lead": 94.9226722
+   },
+   {
+    "move": "L2",
+    "trap": true,
+    "e": 2.14,
+    "find": 0.218,
+    "lead": 95.3400854
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "K5",
+    "trap": true,
+    "e": 1.49,
+    "find": 0.002,
+    "lead": 94.0168173
+   },
+   {
+    "move": "M4",
+    "trap": false,
+    "e": 0.27,
+    "find": 0.21,
+    "lead": 93.8568041
+   },
+   {
+    "move": "A5",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 93.7466243
+   },
+   {
+    "move": "J5",
+    "trap": false,
+    "e": 0.59,
+    "find": 0.034,
+    "lead": 93.9281333
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1023,
+  "color": "W",
+  "depth": 92,
+  "lead": 12.12,
+  "natural": "H6",
+  "best": "E10",
+  "played": "E10",
+  "vloss": 0.15,
+  "e": 0.09,
+  "best_e": 0.01,
+  "find": 0.959,
+  "best_find": 0.995,
+  "run": "20261217_2335_cap3-price-13",
+  "dir": "experiments/selfplay/20261217_2335_cap3-price-13",
+  "yose": true,
+  "on_move": "E10",
+  "on_kind": "best",
+  "best_turns": [
+   {
+    "move": "F13",
+    "trap": true,
+    "e": 1.48,
+    "find": 0.019,
+    "lead": 11.9671582
+   },
+   {
+    "move": "A6",
+    "trap": true,
+    "e": 1.46,
+    "find": 0.481,
+    "lead": 11.2151907
+   },
+   {
+    "move": "A10",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 10.8782978
+   },
+   {
+    "move": "C9",
+    "trap": false,
+    "e": 0.23,
+    "find": 0.673,
+    "lead": 10.9836915
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "E10",
+    "trap": false,
+    "e": 0.02,
+    "find": 0.993,
+    "lead": 12.0394622
+   },
+   {
+    "move": "F13",
+    "trap": true,
+    "e": 1.75,
+    "find": 0.006,
+    "lead": 12.0092069
+   },
+   {
+    "move": "A6",
+    "trap": true,
+    "e": 1.68,
+    "find": 0.392,
+    "lead": 11.4478442
+   },
+   {
+    "move": "A10",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 11.2524551
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1023,
+  "color": "W",
+  "depth": 100,
+  "lead": 13.31,
+  "natural": "F8",
+  "best": "A4",
+  "played": "A4",
+  "vloss": -0.35,
+  "e": 0.17,
+  "best_e": 0.55,
+  "find": 0.992,
+  "best_find": 0.008,
+  "run": "20261217_2335_cap3-price-13",
+  "dir": "experiments/selfplay/20261217_2335_cap3-price-13",
+  "yose": true,
+  "on_move": "F8",
+  "on_kind": "winning",
+  "best_turns": [
+   {
+    "move": "E9",
+    "trap": false,
+    "e": 0.63,
+    "find": 0.0,
+    "lead": 13.0720653
+   },
+   {
+    "move": "C13",
+    "trap": false,
+    "e": 0.64,
+    "find": 0.0,
+    "lead": 13.4603727
+   },
+   {
+    "move": "A5",
+    "trap": false,
+    "e": 0.64,
+    "find": 0.0,
+    "lead": 13.5021759
+   },
+   {
+    "move": "N3",
+    "trap": true,
+    "e": 0.74,
+    "find": 0.0,
+    "lead": 13.506603
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "A4",
+    "trap": false,
+    "e": 0.53,
+    "find": 0.0,
+    "lead": 13.4823781
+   },
+   {
+    "move": "E9",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 13.3790791
+   },
+   {
+    "move": "E6",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 13.4359454
+   },
+   {
+    "move": "M4",
+    "trap": true,
+    "e": 0.77,
+    "find": 0.0,
+    "lead": 13.3849505
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1000,
+  "color": "B",
+  "depth": 55,
+  "lead": 29.32,
+  "natural": "F9",
+  "best": "J6",
+  "played": "J6",
+  "vloss": 0.61,
+  "e": 6.56,
+  "best_e": 7.35,
+  "find": 0.001,
+  "best_find": 0.019,
+  "run": "20261218_2148_natural-swap-13",
+  "dir": "experiments/selfplay/20261218_2148_natural-swap-13",
+  "yose": false,
+  "on_move": "F9",
+  "on_kind": "winning",
+  "best_turns": [
+   {
+    "move": "D11",
+    "trap": true,
+    "e": 2.03,
+    "find": 0.001,
+    "lead": 26.7823155
+   },
+   {
+    "move": "F9",
+    "trap": false,
+    "e": 3.45,
+    "find": 0.133,
+    "lead": 27.1033413
+   },
+   {
+    "move": "E5",
+    "trap": true,
+    "e": 3.8,
+    "find": 0.13,
+    "lead": 26.9066295
+   },
+   {
+    "move": "J12",
+    "trap": true,
+    "e": 1.65,
+    "find": 0.035,
+    "lead": 25.738792
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "M6",
+    "trap": false,
+    "e": 4.0,
+    "find": 0.089,
+    "lead": 26.260532
+   },
+   {
+    "move": "N2",
+    "trap": true,
+    "e": 3.34,
+    "find": 0.345,
+    "lead": 26.0781119
+   },
+   {
+    "move": "E12",
+    "trap": true,
+    "e": 5.67,
+    "find": 0.286,
+    "lead": 21.5518789
+   },
+   {
+    "move": "G2",
+    "trap": false,
+    "e": 3.07,
+    "find": 0.52,
+    "lead": 16.5257843
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1003,
+  "color": "W",
+  "depth": 34,
+  "lead": 12.97,
+  "natural": "J4",
+  "best": "G5",
+  "played": "G5",
+  "vloss": 1.25,
+  "e": 0.35,
+  "best_e": 2.9,
+  "find": 0.867,
+  "best_find": 0.256,
+  "run": "20261218_2148_natural-swap-13",
+  "dir": "experiments/selfplay/20261218_2148_natural-swap-13",
+  "yose": false,
+  "on_move": "G5",
+  "on_kind": "best",
+  "best_turns": [
+   {
+    "move": "E3",
+    "trap": true,
+    "e": 1.83,
+    "find": 0.298,
+    "lead": 12.9031517
+   },
+   {
+    "move": "K5",
+    "trap": false,
+    "e": 0.33,
+    "find": 0.918,
+    "lead": 10.0483989
+   },
+   {
+    "move": "J4",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 10.6099376
+   },
+   {
+    "move": "M4",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 10.3044947
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "K6",
+    "trap": true,
+    "e": 4.69,
+    "find": 0.053,
+    "lead": 12.0591433
+   },
+   {
+    "move": "G5",
+    "trap": true,
+    "e": 2.08,
+    "find": 0.533,
+    "lead": 11.2061894
+   },
+   {
+    "move": "E3",
+    "trap": false,
+    "e": 1.34,
+    "find": 0.509,
+    "lead": 11.3839155
+   },
+   {
+    "move": "M7",
+    "trap": true,
+    "e": 1.4,
+    "find": 0.123,
+    "lead": 10.8139752
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1003,
+  "color": "W",
+  "depth": 60,
+  "lead": 122.86,
+  "natural": "B3",
+  "best": "B2",
+  "played": "B2",
+  "vloss": 0.23,
+  "e": 4.52,
+  "best_e": 4.83,
+  "find": 0.004,
+  "best_find": 0.003,
+  "run": "20261218_2148_natural-swap-13",
+  "dir": "experiments/selfplay/20261218_2148_natural-swap-13",
+  "yose": false,
+  "on_move": "M7",
+  "on_kind": "trap",
+  "best_turns": [
+   {
+    "move": "M9",
+    "trap": true,
+    "e": 6.86,
+    "find": 0.014,
+    "lead": 125.947731
+   },
+   {
+    "move": "D11",
+    "trap": false,
+    "e": 3.51,
+    "find": 0.014,
+    "lead": 126.400063
+   },
+   {
+    "move": "E10",
+    "trap": false,
+    "e": 4.88,
+    "find": 0.006,
+    "lead": 126.568612
+   },
+   {
+    "move": "J12",
+    "trap": true,
+    "e": 5.69,
+    "find": 0.199,
+    "lead": 129.167725
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "F11",
+    "trap": true,
+    "e": 5.11,
+    "find": 0.013,
+    "lead": 124.851596
+   },
+   {
+    "move": "D11",
+    "trap": true,
+    "e": 3.79,
+    "find": 0.131,
+    "lead": 125.484943
+   },
+   {
+    "move": "E12",
+    "trap": true,
+    "e": 6.05,
+    "find": 0.008,
+    "lead": 123.270488
+   },
+   {
+    "move": "J12",
+    "trap": true,
+    "e": 4.64,
+    "find": 0.007,
+    "lead": 119.406254
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1003,
+  "color": "W",
+  "depth": 112,
+  "lead": 183.29,
+  "natural": "C9",
+  "best": "C10",
+  "played": "C10",
+  "vloss": 0.16,
+  "e": 7.39,
+  "best_e": 7.9,
+  "find": 0.005,
+  "best_find": 0.0,
+  "run": "20261218_2148_natural-swap-13",
+  "dir": "experiments/selfplay/20261218_2148_natural-swap-13",
+  "yose": true,
+  "on_move": "B9",
+  "on_kind": "winning",
+  "best_turns": [
+   {
+    "move": "J10",
+    "trap": true,
+    "e": 6.22,
+    "find": 0.009,
+    "lead": 183.531146
+   },
+   {
+    "move": "H2",
+    "trap": false,
+    "e": 4.76,
+    "find": 0.0,
+    "lead": 180.454954
+   },
+   {
+    "move": "K7",
+    "trap": false,
+    "e": 4.3,
+    "find": 0.003,
+    "lead": 181.236522
+   },
+   {
+    "move": "G13",
+    "trap": true,
+    "e": 5.9,
+    "find": 0.001,
+    "lead": 180.699203
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "H8",
+    "trap": false,
+    "e": 5.36,
+    "find": 0.003,
+    "lead": 184.337234
+   },
+   {
+    "move": "K7",
+    "trap": true,
+    "e": 4.42,
+    "find": 0.001,
+    "lead": 181.3343
+   },
+   {
+    "move": "H2",
+    "trap": false,
+    "e": 3.22,
+    "find": 0.289,
+    "lead": 181.367
+   },
+   {
+    "move": "N4",
+    "trap": false,
+    "e": 1.37,
+    "find": 0.003,
+    "lead": 182.110696
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1006,
+  "color": "B",
+  "depth": 63,
+  "lead": 21.07,
+  "natural": "K13",
+  "best": "K12",
+  "played": "K12",
+  "vloss": 1.62,
+  "e": 0.15,
+  "best_e": 0.49,
+  "find": 0.767,
+  "best_find": 0.059,
+  "run": "20261218_2148_natural-swap-13",
+  "dir": "experiments/selfplay/20261218_2148_natural-swap-13",
+  "yose": false,
+  "on_move": "K12",
+  "on_kind": "best",
+  "best_turns": [
+   {
+    "move": "A12",
+    "trap": false,
+    "e": 0.61,
+    "find": 0.047,
+    "lead": 21.3218902
+   },
+   {
+    "move": "E8",
+    "trap": true,
+    "e": 1.36,
+    "find": 0.043,
+    "lead": 21.3728485
+   },
+   {
+    "move": "J1",
+    "trap": true,
+    "e": 1.09,
+    "find": 0.012,
+    "lead": 19.4802994
+   },
+   {
+    "move": "N12",
+    "trap": true,
+    "e": 0.57,
+    "find": 0.001,
+    "lead": 17.8397841
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "A12",
+    "trap": false,
+    "e": 0.41,
+    "find": 0.34,
+    "lead": 19.4270926
+   },
+   {
+    "move": "L13",
+    "trap": true,
+    "e": 0.63,
+    "find": 0.516,
+    "lead": 19.3624127
+   },
+   {
+    "move": "B4",
+    "trap": true,
+    "e": 1.6,
+    "find": 0.001,
+    "lead": 19.6206881
+   },
+   {
+    "move": "E9",
+    "trap": false,
+    "e": 0.85,
+    "find": 0.357,
+    "lead": 19.745109
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1007,
+  "color": "W",
+  "depth": 62,
+  "lead": 14.13,
+  "natural": "L4",
+  "best": "K5",
+  "played": "K5",
+  "vloss": 0.57,
+  "e": 0.6,
+  "best_e": 0.58,
+  "find": 0.208,
+  "best_find": 0.173,
+  "run": "20261218_2148_natural-swap-13",
+  "dir": "experiments/selfplay/20261218_2148_natural-swap-13",
+  "yose": false,
+  "on_move": "K5",
+  "on_kind": "best",
+  "best_turns": [
+   {
+    "move": "C9",
+    "trap": true,
+    "e": 0.42,
+    "find": 0.646,
+    "lead": 14.1966687
+   },
+   {
+    "move": "D12",
+    "trap": false,
+    "e": 0.95,
+    "find": 0.104,
+    "lead": 11.8458137
+   },
+   {
+    "move": "A10",
+    "trap": true,
+    "e": 0.91,
+    "find": 0.426,
+    "lead": 11.8689694
+   },
+   {
+    "move": "G7",
+    "trap": true,
+    "e": 3.26,
+    "find": 0.216,
+    "lead": 11.5315022
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "C9",
+    "trap": true,
+    "e": 0.43,
+    "find": 0.683,
+    "lead": 13.4922058
+   },
+   {
+    "move": "A9",
+    "trap": true,
+    "e": 1.16,
+    "find": 0.028,
+    "lead": 11.2348202
+   },
+   {
+    "move": "G7",
+    "trap": true,
+    "e": 3.55,
+    "find": 0.302,
+    "lead": 8.7221642
+   },
+   {
+    "move": "F2",
+    "trap": false,
+    "e": 3.38,
+    "find": 0.152,
+    "lead": 2.5457656
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1008,
+  "color": "B",
+  "depth": 61,
+  "lead": 17.02,
+  "natural": "B3",
+  "best": "B2",
+  "played": "B2",
+  "vloss": 0.53,
+  "e": 1.29,
+  "best_e": 0.83,
+  "find": 0.111,
+  "best_find": 0.008,
+  "run": "20261218_2148_natural-swap-13",
+  "dir": "experiments/selfplay/20261218_2148_natural-swap-13",
+  "yose": false,
+  "on_move": "B3",
+  "on_kind": "winning",
+  "best_turns": [
+   {
+    "move": "B7",
+    "trap": false,
+    "e": 0.92,
+    "find": 0.089,
+    "lead": 16.7000684
+   },
+   {
+    "move": "J8",
+    "trap": true,
+    "e": 3.25,
+    "find": 0.09,
+    "lead": 16.1033647
+   },
+   {
+    "move": "F6",
+    "trap": true,
+    "e": 3.56,
+    "find": 0.001,
+    "lead": 14.5168468
+   },
+   {
+    "move": "F2",
+    "trap": true,
+    "e": 5.89,
+    "find": 0.121,
+    "lead": 15.6453809
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "F13",
+    "trap": true,
+    "e": 3.43,
+    "find": 0.014,
+    "lead": 16.2883454
+   },
+   {
+    "move": "D9",
+    "trap": true,
+    "e": 5.28,
+    "find": 0.014,
+    "lead": 12.7650139
+   },
+   {
+    "move": "F4",
+    "trap": true,
+    "e": 2.26,
+    "find": 0.009,
+    "lead": 6.98106149
+   },
+   {
+    "move": "A3",
+    "trap": true,
+    "e": 0.75,
+    "find": 0.031,
+    "lead": 6.23030058
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1011,
+  "color": "W",
+  "depth": 90,
+  "lead": 19.3,
+  "natural": "K1",
+  "best": "N4",
+  "played": "N4",
+  "vloss": 1.36,
+  "e": 1.78,
+  "best_e": 1.75,
+  "find": 0.117,
+  "best_find": 0.017,
+  "run": "20261218_2148_natural-swap-13",
+  "dir": "experiments/selfplay/20261218_2148_natural-swap-13",
+  "yose": true,
+  "on_move": "N4",
+  "on_kind": "best",
+  "best_turns": [
+   {
+    "move": "F7",
+    "trap": false,
+    "e": 1.54,
+    "find": 0.036,
+    "lead": 19.1108646
+   },
+   {
+    "move": "M1",
+    "trap": false,
+    "e": 0.9,
+    "find": 0.105,
+    "lead": 19.01679
+   },
+   {
+    "move": "J1",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 18.9034672
+   },
+   {
+    "move": "G2",
+    "trap": true,
+    "e": 0.97,
+    "find": 0.012,
+    "lead": 18.8052047
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "G2",
+    "trap": true,
+    "e": 4.86,
+    "find": 0.21,
+    "lead": 17.9008407
+   },
+   {
+    "move": "E2",
+    "trap": true,
+    "e": 2.36,
+    "find": 0.119,
+    "lead": 11.9911167
+   },
+   {
+    "move": "M12",
+    "trap": false,
+    "e": 1.08,
+    "find": 0.253,
+    "lead": 10.0212661
+   },
+   {
+    "move": "F2",
+    "trap": true,
+    "e": 2.43,
+    "find": 0.103,
+    "lead": 8.76961782
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1011,
+  "color": "W",
+  "depth": 122,
+  "lead": 54.88,
+  "natural": "B4",
+  "best": "B2",
+  "played": "B2",
+  "vloss": 0.88,
+  "e": 0.03,
+  "best_e": 3.4,
+  "find": 0.993,
+  "best_find": 0.001,
+  "run": "20261218_2148_natural-swap-13",
+  "dir": "experiments/selfplay/20261218_2148_natural-swap-13",
+  "yose": true,
+  "on_move": "B2",
+  "on_kind": "best",
+  "best_turns": [
+   {
+    "move": "A2",
+    "trap": false,
+    "e": 0.95,
+    "find": 0.016,
+    "lead": 54.7130312
+   },
+   {
+    "move": "A5",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 56.8532688
+   },
+   {
+    "move": "L1",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 55.4561584
+   },
+   {
+    "move": "J5",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 55.100379
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "B2",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 54.6814398
+   },
+   {
+    "move": "A2",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 54.533363
+   },
+   {
+    "move": "C1",
+    "trap": true,
+    "e": 1.1,
+    "find": 0.002,
+    "lead": 54.6549161
+   },
+   {
+    "move": "J5",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 54.2800032
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1015,
+  "color": "W",
+  "depth": 106,
+  "lead": 10.88,
+  "natural": "F1",
+  "best": "H4",
+  "played": "H4",
+  "vloss": 0.0,
+  "e": 0.13,
+  "best_e": 0.36,
+  "find": 0.835,
+  "best_find": 0.141,
+  "run": "20261218_2148_natural-swap-13",
+  "dir": "experiments/selfplay/20261218_2148_natural-swap-13",
+  "yose": true,
+  "on_move": "D6",
+  "on_kind": "trap",
+  "best_turns": [
+   {
+    "move": "D6",
+    "trap": true,
+    "e": 0.45,
+    "find": 0.001,
+    "lead": 10.7560598
+   },
+   {
+    "move": "H9",
+    "trap": false,
+    "e": 0.28,
+    "find": 0.388,
+    "lead": 10.6508251
+   },
+   {
+    "move": "N6",
+    "trap": true,
+    "e": 0.28,
+    "find": 0.995,
+    "lead": 10.4798695
+   },
+   {
+    "move": "F6",
+    "trap": true,
+    "e": 0.22,
+    "find": 0.686,
+    "lead": 10.4758639
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "H4",
+    "trap": false,
+    "e": 0.17,
+    "find": 0.592,
+    "lead": 10.6765722
+   },
+   {
+    "move": "E1",
+    "trap": true,
+    "e": 0.5,
+    "find": 0.002,
+    "lead": 10.6214097
+   },
+   {
+    "move": "N8",
+    "trap": true,
+    "e": 0.42,
+    "find": 0.001,
+    "lead": 10.3981745
+   },
+   {
+    "move": "J8",
+    "trap": false,
+    "e": 0.33,
+    "find": 0.943,
+    "lead": 10.6767536
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1018,
+  "color": "B",
+  "depth": 39,
+  "lead": 10.39,
+  "natural": "J3",
+  "best": "H5",
+  "played": "H5",
+  "vloss": 1.89,
+  "e": 0.93,
+  "best_e": 2.25,
+  "find": 0.091,
+  "best_find": 0.003,
+  "run": "20261218_2148_natural-swap-13",
+  "dir": "experiments/selfplay/20261218_2148_natural-swap-13",
+  "yose": false,
+  "on_move": "H5",
+  "on_kind": "best",
+  "best_turns": [
+   {
+    "move": "C4",
+    "trap": false,
+    "e": 0.18,
+    "find": 0.739,
+    "lead": 10.0794774
+   },
+   {
+    "move": "B2",
+    "trap": true,
+    "e": 2.21,
+    "find": 0.299,
+    "lead": 10.5717088
+   },
+   {
+    "move": "C2",
+    "trap": false,
+    "e": 0.55,
+    "find": 0.588,
+    "lead": 7.46198921
+   },
+   {
+    "move": "M3",
+    "trap": true,
+    "e": 2.59,
+    "find": 0.065,
+    "lead": 7.37479732
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "K2",
+    "trap": true,
+    "e": 2.78,
+    "find": 0.147,
+    "lead": 8.55710628
+   },
+   {
+    "move": "B5",
+    "trap": false,
+    "e": 2.96,
+    "find": 0.136,
+    "lead": 8.28849245
+   },
+   {
+    "move": "E6",
+    "trap": true,
+    "e": 4.13,
+    "find": 0.094,
+    "lead": 8.08028133
+   },
+   {
+    "move": "M11",
+    "trap": true,
+    "e": 1.06,
+    "find": 0.261,
+    "lead": 2.23737609
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1019,
+  "color": "W",
+  "depth": 34,
+  "lead": 23.09,
+  "natural": "N9",
+  "best": "G8",
+  "played": "G8",
+  "vloss": 0.45,
+  "e": 0.0,
+  "best_e": 1.29,
+  "find": 0.999,
+  "best_find": 0.335,
+  "run": "20261218_2148_natural-swap-13",
+  "dir": "experiments/selfplay/20261218_2148_natural-swap-13",
+  "yose": false,
+  "on_move": "N9",
+  "on_kind": "winning",
+  "best_turns": [
+   {
+    "move": "K6",
+    "trap": true,
+    "e": 0.23,
+    "find": 0.966,
+    "lead": 23.2787976
+   },
+   {
+    "move": "C11",
+    "trap": false,
+    "e": 0.03,
+    "find": 0.899,
+    "lead": 19.9762956
+   },
+   {
+    "move": "K7",
+    "trap": true,
+    "e": 2.83,
+    "find": 0.275,
+    "lead": 19.9507776
+   },
+   {
+    "move": "G3",
+    "trap": true,
+    "e": 2.21,
+    "find": 0.513,
+    "lead": 14.2061808
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "K4",
+    "trap": true,
+    "e": 1.8,
+    "find": 0.387,
+    "lead": 23.267597
+   },
+   {
+    "move": "G8",
+    "trap": true,
+    "e": 7.08,
+    "find": 0.085,
+    "lead": 20.2327206
+   },
+   {
+    "move": "L6",
+    "trap": true,
+    "e": 3.53,
+    "find": 0.422,
+    "lead": 14.9740119
+   },
+   {
+    "move": "K6",
+    "trap": true,
+    "e": 1.8,
+    "find": 0.774,
+    "lead": 12.0717972
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1022,
+  "color": "B",
+  "depth": 35,
+  "lead": 11.16,
+  "natural": "K9",
+  "best": "K7",
+  "played": "K7",
+  "vloss": 0.91,
+  "e": 1.36,
+  "best_e": 2.12,
+  "find": 0.013,
+  "best_find": 0.011,
+  "run": "20261218_2148_natural-swap-13",
+  "dir": "experiments/selfplay/20261218_2148_natural-swap-13",
+  "yose": false,
+  "on_move": "K9",
+  "on_kind": "best",
+  "best_turns": [
+   {
+    "move": "L7",
+    "trap": false,
+    "e": 3.16,
+    "find": 0.422,
+    "lead": 12.2758334
+   },
+   {
+    "move": "J6",
+    "trap": false,
+    "e": 1.08,
+    "find": 0.216,
+    "lead": 12.322752
+   },
+   {
+    "move": "K5",
+    "trap": true,
+    "e": 3.14,
+    "find": 0.142,
+    "lead": 12.1751166
+   },
+   {
+    "move": "G6",
+    "trap": true,
+    "e": 2.67,
+    "find": 0.21,
+    "lead": 10.2434857
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "L5",
+    "trap": true,
+    "e": 2.25,
+    "find": 0.011,
+    "lead": 10.8567218
+   },
+   {
+    "move": "K7",
+    "trap": true,
+    "e": 1.59,
+    "find": 0.014,
+    "lead": 11.2355374
+   },
+   {
+    "move": "M9",
+    "trap": true,
+    "e": 3.47,
+    "find": 0.073,
+    "lead": 10.07864
+   },
+   {
+    "move": "K5",
+    "trap": true,
+    "e": 2.4,
+    "find": 0.161,
+    "lead": 6.8113135
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1022,
+  "color": "B",
+  "depth": 69,
+  "lead": 42.91,
+  "natural": "H9",
+  "best": "H7",
+  "played": "H7",
+  "vloss": 1.82,
+  "e": 2.19,
+  "best_e": 3.43,
+  "find": 0.021,
+  "best_find": 0.08,
+  "run": "20261218_2148_natural-swap-13",
+  "dir": "experiments/selfplay/20261218_2148_natural-swap-13",
+  "yose": false,
+  "on_move": "H9",
+  "on_kind": "winning",
+  "best_turns": [
+   {
+    "move": "C8",
+    "trap": true,
+    "e": 4.06,
+    "find": 0.001,
+    "lead": 43.3537489
+   },
+   {
+    "move": "B5",
+    "trap": true,
+    "e": 4.16,
+    "find": 0.001,
+    "lead": 34.9447487
+   },
+   {
+    "move": "H2",
+    "trap": true,
+    "e": 4.82,
+    "find": 0.006,
+    "lead": 30.2167413
+   },
+   {
+    "move": "F2",
+    "trap": true,
+    "e": 7.93,
+    "find": 0.009,
+    "lead": 32.6197892
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "M2",
+    "trap": false,
+    "e": 3.33,
+    "find": 0.048,
+    "lead": 41.0044701
+   },
+   {
+    "move": "G2",
+    "trap": true,
+    "e": 5.25,
+    "find": 0.188,
+    "lead": 41.5421551
+   },
+   {
+    "move": "M1",
+    "trap": false,
+    "e": 3.61,
+    "find": 0.027,
+    "lead": 32.8706379
+   },
+   {
+    "move": "J6",
+    "trap": true,
+    "e": 3.77,
+    "find": 0.294,
+    "lead": 34.2997262
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1022,
+  "color": "B",
+  "depth": 121,
+  "lead": 130.84,
+  "natural": "J1",
+  "best": "E6",
+  "played": "E6",
+  "vloss": -0.25,
+  "e": 1.57,
+  "best_e": 1.84,
+  "find": 0.004,
+  "best_find": 0.017,
+  "run": "20261218_2148_natural-swap-13",
+  "dir": "experiments/selfplay/20261218_2148_natural-swap-13",
+  "yose": true,
+  "on_move": "J1",
+  "on_kind": "winning",
+  "best_turns": [
+   {
+    "move": "F1",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 130.527403
+   },
+   {
+    "move": "G1",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 130.904178
+   },
+   {
+    "move": "N6",
+    "trap": false,
+    "e": 6.39,
+    "find": 0.03,
+    "lead": 130.303817
+   },
+   {
+    "move": "N10",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 130.512919
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "B2",
+    "trap": true,
+    "e": 3.82,
+    "find": 0.002,
+    "lead": 130.201828
+   },
+   {
+    "move": "E6",
+    "trap": true,
+    "e": 3.89,
+    "find": 0.049,
+    "lead": 129.145214
+   },
+   {
+    "move": "pass",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 128.75859
+   }
+  ]
+ },
+ {
+  "arm": "A",
+  "seed": 1023,
+  "color": "W",
+  "depth": 104,
+  "lead": 112.56,
+  "natural": "F13",
+  "best": "F9",
+  "played": "F9",
+  "vloss": 0.83,
+  "e": 1.6,
+  "best_e": 1.04,
+  "find": 0.03,
+  "best_find": 0.043,
+  "run": "20261218_2148_natural-swap-13",
+  "dir": "experiments/selfplay/20261218_2148_natural-swap-13",
+  "yose": true,
+  "on_move": "F9",
+  "on_kind": "best",
+  "best_turns": [
+   {
+    "move": "D13",
+    "trap": false,
+    "e": 2.25,
+    "find": 0.009,
+    "lead": 111.689402
+   },
+   {
+    "move": "E1",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 111.325314
+   },
+   {
+    "move": "B1",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 111.619767
+   },
+   {
+    "move": "H1",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 111.199297
+   }
+  ],
+  "natural_turns": [
+   {
+    "move": "D13",
+    "trap": false,
+    "e": 0.86,
+    "find": 0.002,
+    "lead": 111.184974
+   },
+   {
+    "move": "H8",
+    "trap": true,
+    "e": 3.31,
+    "find": 0.018,
+    "lead": 110.837646
+   },
+   {
+    "move": "H1",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 109.616283
+   },
+   {
+    "move": "pass",
+    "trap": false,
+    "e": null,
+    "find": null,
+    "lead": 109.322096
+   }
+  ]
+ }
+]

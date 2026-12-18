@@ -1,0 +1,113 @@
+positions: 52
+[1/52] S10 1000 d27 H3->G9 | best: b b T0.8 T1.4 | natural: b T0.1 b b
+[2/52] S10 1003 d24 L3->K9 | best: b b b b | natural: b b b T0.5
+[3/52] S10 1003 d70 N7->N6 | best: T5.6 b b T6.2 | natural: T4.8 T7.6 T4.2 T4.0
+[4/52] S10 1005 d24 H8->K9 | best: b b b b | natural: b b T1.5 b
+[5/52] S10 1005 d26 M11->K12 | best: b b b T2.2 | natural: b b b T3.9
+[6/52] S10 1005 d28 M11->L9 | best: b b b b | natural: b T1.4 b b
+[7/52] S10 1006 d21 F12->M12 | best: T0.9 b b T0.7 | natural: b T0.3 b b
+[8/52] S10 1006 d23 D3->C10 | best: T0.2 T0.5 T0.5 b | natural: T0.3 b b b
+[9/52] S10 1006 d25 D11->D3 | best: b T0.9 T0.5 b | natural: b b T0.5 b
+[10/52] S10 1006 d51 M10->H8 | best: T0.8 T1.2 b T2.4 | natural: b b b b
+[11/52] S10 1006 d73 H2->J2 | best: T1.4 b b T5.8 | natural: T2.0 T2.7 T6.7 b
+[12/52] S10 1007 d22 E3->C10 | best: T0.2 b T0.6 b | natural: b b b T0.5
+[13/52] S10 1007 d24 E3->C7 | best: b b T0.5 b | natural: b b b b
+[14/52] S10 1007 d36 B5->M5 | best: b b b T0.6 | natural: b b T1.3 T1.9
+[15/52] S10 1007 d54 C12->H2 | best: T2.0 T1.4 T3.2 b | natural: b T2.3 T1.1 b
+[16/52] S10 1007 d56 C12->F5 | best: T2.4 T1.1 b b | natural: T1.0 b T1.5 b
+[17/52] S10 1008 d41 G1->G11 | best: b b b b | natural: b b b T1.2
+[18/52] S10 1010 d23 J3->K3 | best: b b T0.1 b | natural: b b b T0.2
+[19/52] S10 1010 d27 J3->K5 | best: T0.7 b b T0.7 | natural: b b T0.7 b
+[20/52] S10 1011 d22 L8->C5 | best: T0.3 b b b | natural: T0.3 b T0.4 b
+[21/52] S10 1011 d24 B8->B11 | best: b b b T0.6 | natural: b T0.7 T0.2 b
+[22/52] S10 1011 d60 N9->N7 | best: T2.7 T6.3 b b | natural: b b b b
+[23/52] S10 1015 d26 D9->D10 | best: T2.5 b b T1.3 | natural: T4.7 b T2.2 b
+[24/52] S10 1015 d28 D9->L6 | best: T3.2 b b b | natural: b T1.5 b T2.8
+[25/52] S10 1015 d44 J7->E6 | best: T2.2 T1.7 T1.7 T2.5 | natural: T2.4 b b T1.0
+[26/52] S10 1021 d24 G3->J3 | best: T0.6 b b b | natural: T0.6 T0.6 b b
+[27/52] S10 1021 d28 K2->G3 | best: b T0.9 b b | natural: b b b T0.8
+[28/52] S10 1022 d45 D9->C9 | best: T1.0 T1.1 T1.3 T1.5 | natural: b T1.0 T1.8 T1.4
+[29/52] S10 1023 d28 M7->K8 | best: T0.5 b b b | natural: b T0.6 b b
+[30/52] S10 1023 d30 M7->H3 | best: T0.6 b b T3.8 | natural: T1.1 b b b
+[31/52] S5 1000 d37 C12->D12 | best: T1.7 b b b | natural: T0.9 b T1.7 b
+[32/52] S5 1002 d53 A8->B8 | best: b b b T2.8 | natural: b b T0.4 b
+[33/52] S5 1003 d26 E12->D12 | best: T1.8 b b T3.1 | natural: T0.7 T3.6 b b
+[34/52] S5 1003 d30 H3->C8 | best: T2.3 b T1.0 T1.4 | natural: T2.7 b T1.2 T1.0
+[35/52] S5 1005 d32 J3->H3 | best: b T1.2 b b | natural: b b T1.7 b
+[36/52] S5 1006 d23 D3->M9 | best: b T1.3 T1.2 T0.7 | natural: b T0.7 T0.8 b
+[37/52] S5 1007 d30 G12->J5 | best: T1.4 b T2.2 T1.0 | natural: b b b T3.2
+[38/52] S5 1009 d32 B7->B11 | best: b b T0.6 b | natural: b b T1.7 T1.3
+[39/52] S5 1014 d21 K7->L8 | best: b b T1.3 b | natural: b b b T1.2
+[40/52] S5 1015 d32 H12->J2 | best: b b T0.5 T1.1 | natural: b T0.3 b b
+[41/52] S5 1015 d34 H12->H11 | best: T1.7 T1.4 T0.2 T2.1 | natural: b T0.5 T0.7 T1.4
+[42/52] S5 1015 d56 J7->E1 | best: T1.0 T1.3 b T1.8 | natural: T0.6 b b b
+[43/52] S5 1015 d58 J7->B2 | best: b b T0.8 b | natural: b T0.7 T1.9 b
+[44/52] S5 1017 d26 G3->J6 | best: T0.5 b T0.5 T0.5 | natural: b b b T0.5
+[45/52] S5 1017 d30 H7->G3 | best: T0.9 b b b | natural: T0.8 b T0.6 b
+[46/52] S5 1018 d25 J11->C3 | best: T0.8 b b b | natural: b b b T1.1
+[47/52] S5 1018 d27 J11->D4 | best: b b T1.4 T1.0 | natural: T2.6 T0.7 T1.8 T0.9
+[48/52] S5 1020 d23 L4->J4 | best: b b T2.1 T1.7 | natural: T1.0 b b b
+[49/52] S5 1022 d29 L5->E5 | best: b T1.9 b b | natural: b b T2.5 b
+[50/52] S5 1022 d51 G7->F1 | best: b T0.3 T0.3 T2.2 | natural: b T0.2 T3.0 b
+[51/52] S5 1023 d24 J7->C6 | best: b b b b | natural: b b T0.1 T0.6
+[52/52] S5 1023 d58 D12->L9 | best: b T6.6 T8.0 b | natural: b b b T5.9
+
+all: 52 positions / 26 games (natural - best)
+  first 1 turns traps                  best  0.52 natural  0.31 diff -0.21 [-0.35,-0.08] (n=52)
+  first 1 turns traps E>=1             best  0.29 natural  0.15 diff -0.13 [-0.27,-0.00] (n=52)
+  first 1 turns sum E of traps         best  0.77 natural  0.51 diff -0.26 [-0.51,-0.01] (n=52)
+  first 1 turns sum E of played moves  best  1.26 natural  0.98 diff -0.28 [-0.59,+0.03] (n=52)
+  first 2 turns traps                  best  0.83 natural  0.65 diff -0.17 [-0.41,+0.06] (n=52)
+  first 2 turns traps E>=1             best  0.52 natural  0.27 diff -0.25 [-0.46,-0.04] (n=52)
+  first 2 turns sum E of traps         best  1.33 natural  1.00 diff -0.33 [-0.92,+0.26] (n=52)
+  first 2 turns sum E of played moves  best  2.37 natural  2.14 diff -0.23 [-0.68,+0.22] (n=52)
+  first 3 turns traps                  best  1.25 natural  1.13 diff -0.12 [-0.43,+0.20] (n=52)
+  first 3 turns traps E>=1             best  0.69 natural  0.58 diff -0.12 [-0.39,+0.16] (n=52)
+  first 3 turns sum E of traps         best  1.89 natural  1.77 diff -0.12 [-1.07,+0.84] (n=52)
+  first 3 turns sum E of played moves  best  3.37 natural  3.21 diff -0.16 [-0.80,+0.48] (n=52)
+  first 4 turns traps                  best  1.73 natural  1.54 diff -0.19 [-0.52,+0.13] (n=52)
+  first 4 turns traps E>=1             best  1.06 natural  0.85 diff -0.21 [-0.51,+0.09] (n=52)
+  first 4 turns sum E of traps         best  2.83 natural  2.45 diff -0.38 [-1.15,+0.39] (n=52)
+  first 4 turns sum E of played moves  best  4.63 natural  4.39 diff -0.25 [-0.94,+0.45] (n=52)
+  traps after best     n= 90 E median 1.26 find_hp median 0.127
+  traps after natural  n= 80 E median 1.10 find_hp median 0.111
+
+S10: 30 positions / 12 games (natural - best)
+  first 1 turns traps                  best  0.60 natural  0.30 diff -0.30 [-0.47,-0.13] (n=30)
+  first 1 turns traps E>=1             best  0.30 natural  0.17 diff -0.13 [-0.29,+0.02] (n=30)
+  first 1 turns sum E of traps         best  0.93 natural  0.57 diff -0.36 [-0.71,-0.00] (n=30)
+  first 1 turns sum E of played moves  best  1.14 natural  0.81 diff -0.33 [-0.65,-0.01] (n=30)
+  first 2 turns traps                  best  0.90 natural  0.67 diff -0.23 [-0.54,+0.07] (n=30)
+  first 2 turns traps E>=1             best  0.50 natural  0.33 diff -0.17 [-0.45,+0.12] (n=30)
+  first 2 turns sum E of traps         best  1.43 natural  1.20 diff -0.23 [-1.08,+0.62] (n=30)
+  first 2 turns sum E of played moves  best  2.28 natural  1.96 diff -0.32 [-0.79,+0.15] (n=30)
+  first 3 turns traps                  best  1.20 natural  1.07 diff -0.13 [-0.57,+0.30] (n=30)
+  first 3 turns traps E>=1             best  0.60 natural  0.60 diff +0.00 [-0.35,+0.35] (n=30)
+  first 3 turns sum E of traps         best  1.74 natural  1.93 diff +0.20 [-1.06,+1.45] (n=30)
+  first 3 turns sum E of played moves  best  3.06 natural  2.97 diff -0.09 [-0.80,+0.62] (n=30)
+  first 4 turns traps                  best  1.63 natural  1.43 diff -0.20 [-0.63,+0.23] (n=30)
+  first 4 turns traps E>=1             best  0.90 natural  0.83 diff -0.07 [-0.44,+0.31] (n=30)
+  first 4 turns sum E of traps         best  2.72 natural  2.54 diff -0.18 [-1.28,+0.91] (n=30)
+  first 4 turns sum E of played moves  best  4.23 natural  3.99 diff -0.24 [-0.91,+0.43] (n=30)
+  traps after best     n= 49 E median 1.11 find_hp median 0.113
+  traps after natural  n= 43 E median 1.19 find_hp median 0.139
+
+S5: 22 positions / 14 games (natural - best)
+  first 1 turns traps                  best  0.41 natural  0.32 diff -0.09 [-0.31,+0.13] (n=22)
+  first 1 turns traps E>=1             best  0.27 natural  0.14 diff -0.14 [-0.37,+0.10] (n=22)
+  first 1 turns sum E of traps         best  0.55 natural  0.42 diff -0.13 [-0.48,+0.23] (n=22)
+  first 1 turns sum E of played moves  best  1.42 natural  1.21 diff -0.21 [-0.81,+0.38] (n=22)
+  first 2 turns traps                  best  0.73 natural  0.64 diff -0.09 [-0.45,+0.27] (n=22)
+  first 2 turns traps E>=1             best  0.55 natural  0.18 diff -0.36 [-0.69,-0.03] (n=22)
+  first 2 turns sum E of traps         best  1.19 natural  0.73 diff -0.46 [-1.26,+0.34] (n=22)
+  first 2 turns sum E of played moves  best  2.48 natural  2.38 diff -0.11 [-0.97,+0.76] (n=22)
+  first 3 turns traps                  best  1.32 natural  1.23 diff -0.09 [-0.55,+0.37] (n=22)
+  first 3 turns traps E>=1             best  0.82 natural  0.55 diff -0.27 [-0.72,+0.18] (n=22)
+  first 3 turns sum E of traps         best  2.10 natural  1.55 diff -0.55 [-2.03,+0.94] (n=22)
+  first 3 turns sum E of played moves  best  3.78 natural  3.52 diff -0.26 [-1.45,+0.94] (n=22)
+  first 4 turns traps                  best  1.86 natural  1.68 diff -0.18 [-0.68,+0.31] (n=22)
+  first 4 turns traps E>=1             best  1.27 natural  0.86 diff -0.41 [-0.90,+0.08] (n=22)
+  first 4 turns sum E of traps         best  2.98 natural  2.33 diff -0.65 [-1.70,+0.40] (n=22)
+  first 4 turns sum E of played moves  best  5.18 natural  4.93 diff -0.26 [-1.65,+1.14] (n=22)
+  traps after best     n= 41 E median 1.31 find_hp median 0.131
+  traps after natural  n= 37 E median 1.00 find_hp median 0.087

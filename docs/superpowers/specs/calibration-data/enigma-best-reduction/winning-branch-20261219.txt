@@ -1,0 +1,102 @@
+positions: 164
+evenly thinned to 60
+[1/60] A 1000 d55 L2->G5 | best: T1.5 T2.5 b T2.2 | natural: T2.1 T2.1 T4.1 b
+[2/60] A 1001 d22 J3->H3 | best: T2.1 T2.1 b T1.1 | natural: T2.1 T4.6 b b
+[3/60] A 1001 d34 F3->M6 | best: T1.5 b T4.0 b | natural: b T1.6 T2.1 T2.9
+[4/60] A 1001 d74 J1->N1 | best: T0.9 b b b | natural: b T1.1 b b
+[5/60] A 1003 d72 F6->G7 | best: T1.9 T2.2 b b | natural: b b b b
+[6/60] A 1005 d24 F4->H12 | best: T2.4 T0.9 b b | natural: T1.7 T2.6 b b
+[7/60] A 1005 d68 C7->A10 | best: T5.7 b T2.5 T1.5 | natural: T3.8 T3.8 T2.0 T2.5
+[8/60] A 1009 d60 F5->H11 | best: b T0.3 T0.8 T1.2 | natural: b T0.5 b T0.7
+[9/60] A 1009 d100 L12->J11 | best: T7.3 T2.4 b b | natural: T5.7 T0.8 b T0.2
+[10/60] A 1011 d28 H8->E5 | best: b b T0.7 b | natural: b T3.7 T2.5 T2.6
+[11/60] A 1011 d70 C7->B4 | best: T3.2 T1.9 b T5.8 | natural: T5.5 b T0.8 b
+[12/60] A 1014 d29 F6->E5 | best: b T1.9 b T1.5 | natural: b T1.7 T1.8 b
+[13/60] A 1015 d110 C12->B12 | best: b T1.9 b T4.3 | natural: b T2.9 b T1.2
+[14/60] A 1016 d63 G12->F7 | best: T0.7 b b b | natural: T5.1 b b b
+[15/60] A 1018 d81 B9->H7 | best: T2.3 T3.6 b b | natural: T1.7 T1.0 T1.0 b
+[16/60] A 1022 d97 A7->E3 | best: T3.5 T4.2 b b | natural: T1.6 T2.0 T3.1 b
+[17/60] A 1022 d119 G2->E1 | best: b T0.8 T0.1 b | natural: b T1.6 b T2.1
+[18/60] A 1023 d58 K9->M11 | best: T1.2 T2.2 T1.6 T3.4 | natural: T3.1 T3.5 b T2.5
+[19/60] A 1023 d104 H10->G13 | best: b b b b | natural: T0.7 b T1.7 b
+[20/60] A 1023 d114 M13->N4 | best: b T0.7 T1.3 T1.0 | natural: T1.2 T0.6 b T0.7
+[21/60] A 1003 d58 H10->D9 | best: b b b b | natural: b b T5.9 T4.8
+[22/60] A 1003 d112 L2->J2 | best: b b T1.9 b | natural: T2.8 T0.4 b b
+[23/60] A 1005 d36 C8->J2 | best: T1.6 T1.0 T0.8 T1.2 | natural: T0.6 T0.8 b T0.9
+[24/60] A 1006 d23 F9->H4 | best: T1.5 T2.3 b T0.9 | natural: T1.7 b b b
+[25/60] A 1006 d35 C3->G8 | best: b b T4.6 T5.9 | natural: T3.7 T1.6 T2.4 T2.8
+[26/60] A 1006 d91 A3->A6 | best: T3.2 b b b | natural: T4.4 b b b
+[27/60] A 1008 d55 K6->K5 | best: T4.0 T3.0 b b | natural: b T5.7 b T7.0
+[28/60] A 1009 d54 L5->M3 | best: b b T4.3 T6.8 | natural: b T5.8 T2.0 T2.9
+[29/60] A 1009 d94 F3->E4 | best: T4.4 T7.0 b T6.3 | natural: b b T5.9 b
+[30/60] A 1011 d56 M11->J10 | best: T2.4 T1.9 b b | natural: T1.0 b b b
+[31/60] A 1012 d47 M12->H13 | best: T1.6 b T0.8 b | natural: T2.7 T1.1 b b
+[32/60] A 1014 d41 L11->H12 | best: T2.8 T2.9 T4.7 b | natural: b b b T1.2
+[33/60] A 1015 d82 K8->H6 | best: b b T5.2 b | natural: b T2.3 b b
+[34/60] A 1015 d112 B5->N12 | best: T0.8 T0.8 b b | natural: T0.5 b b T1.9
+[35/60] A 1015 d116 B6->E4 | best: b T1.6 T0.8 b | natural: b T1.0 b T0.7
+[36/60] A 1016 d83 E12->A7 | best: b T2.7 T1.5 T3.5 | natural: b b b b
+[37/60] A 1018 d79 E6->F6 | best: T3.5 T2.6 b b | natural: b T5.0 b b
+[38/60] A 1020 d65 M4->B7 | best: T1.8 b b T4.2 | natural: T3.3 b T1.8 T0.9
+[39/60] A 1022 d31 F4->E10 | best: T0.9 T1.8 T1.6 T0.6 | natural: T3.6 T0.8 T1.2 b
+[40/60] A 1022 d53 C9->C8 | best: b T2.0 T2.8 b | natural: T3.0 b T3.0 b
+[41/60] A 1022 d85 D11->C11 | best: T1.2 T1.2 b T2.9 | natural: b T0.4 b b
+[42/60] A 1022 d119 J5->J2 | best: b b b T2.1 | natural: T1.5 b b b
+[43/60] A 1023 d92 E10->H6 | best: T1.5 T1.5 b b | natural: b T1.8 T1.7 b
+[44/60] A 1023 d100 A4->F8 | best: b b b T0.7 | natural: b b b T0.8
+[45/60] A 1000 d55 J6->F9 | best: T2.0 b T3.8 T1.6 | natural: b T3.3 T5.7 b
+[46/60] A 1003 d34 G5->J4 | best: T1.8 b b b | natural: T4.7 T2.1 b T1.4
+[47/60] A 1003 d60 B2->B3 | best: T6.9 b b T5.7 | natural: T5.1 T3.8 T6.0 T4.6
+[48/60] A 1003 d112 C10->C9 | best: T6.2 b b T5.9 | natural: b T4.4 b b
+[49/60] A 1006 d63 K12->K13 | best: b T1.4 T1.1 T0.6 | natural: b T0.6 T1.6 b
+[50/60] A 1007 d62 K5->L4 | best: T0.4 b T0.9 T3.3 | natural: T0.4 T1.2 T3.5 b
+[51/60] A 1008 d61 B2->B3 | best: b T3.2 T3.6 T5.9 | natural: T3.4 T5.3 T2.3 T0.8
+[52/60] A 1011 d90 N4->K1 | best: b b b T1.0 | natural: T4.9 T2.4 b T2.4
+[53/60] A 1011 d122 B2->B4 | best: b b b b | natural: b b T1.1 b
+[54/60] A 1015 d106 H4->F1 | best: T0.5 b T0.3 T0.2 | natural: b T0.5 T0.4 b
+[55/60] A 1018 d39 H5->J3 | best: b T2.2 b T2.6 | natural: T2.8 b T4.1 T1.1
+[56/60] A 1019 d34 G8->N9 | best: T0.2 b T2.8 T2.2 | natural: T1.8 T7.1 T3.5 T1.8
+[57/60] A 1022 d35 K7->K9 | best: b b T3.1 T2.7 | natural: T2.2 T1.6 T3.5 T2.4
+[58/60] A 1022 d69 H7->H9 | best: T4.1 T4.2 T4.8 T7.9 | natural: b T5.2 b T3.8
+[59/60] A 1022 d121 E6->J1 | best: b b b b | natural: T3.8 T3.9 b
+[60/60] A 1023 d104 F9->F13 | best: b b b b | natural: b T3.3 b b
+
+all: 60 positions / 18 games (natural - best)
+  first 1 turns traps                  best  0.58 natural  0.55 diff -0.03 [-0.19,+0.13] (n=60)
+  first 1 turns traps E>=1             best  0.47 natural  0.47 diff +0.00 [-0.17,+0.17] (n=60)
+  first 1 turns sum E of traps         best  1.46 natural  1.54 diff +0.08 [-0.48,+0.64] (n=60)
+  first 1 turns sum E of played moves  best  2.12 natural  2.23 diff +0.11 [-0.38,+0.60] (n=60)
+  first 2 turns traps                  best  1.12 natural  1.25 diff +0.13 [-0.11,+0.38] (n=60)
+  first 2 turns traps E>=1             best  0.90 natural  1.00 diff +0.10 [-0.17,+0.37] (n=60)
+  first 2 turns sum E of traps         best  2.64 natural  3.29 diff +0.65 [-0.19,+1.50] (n=60)
+  first 2 turns sum E of played moves  best  3.92 natural  4.40 diff +0.48 [-0.23,+1.19] (n=60)
+  first 3 turns traps                  best  1.55 natural  1.70 diff +0.15 [-0.13,+0.43] (n=60)
+  first 3 turns traps E>=1             best  1.20 natural  1.42 diff +0.22 [-0.09,+0.53] (n=60)
+  first 3 turns sum E of traps         best  3.65 natural  4.54 diff +0.89 [-0.04,+1.82] (n=60)
+  first 3 turns sum E of played moves  best  5.63 natural  6.31 diff +0.68 [-0.21,+1.57] (n=60)
+  first 4 turns traps                  best  2.12 natural  2.15 diff +0.03 [-0.28,+0.35] (n=59)
+  first 4 turns traps E>=1             best  1.64 natural  1.73 diff +0.08 [-0.28,+0.45] (n=59)
+  first 4 turns sum E of traps         best  5.35 natural  5.46 diff +0.11 [-1.03,+1.25] (n=59)
+  first 4 turns sum E of played moves  best  7.73 natural  7.84 diff +0.11 [-1.09,+1.32] (n=59)
+  traps after best     n=125 E median 2.08 find_hp median 0.084
+  traps after natural  n=129 E median 2.13 find_hp median 0.087
+
+A: 60 positions / 18 games (natural - best)
+  first 1 turns traps                  best  0.58 natural  0.55 diff -0.03 [-0.19,+0.13] (n=60)
+  first 1 turns traps E>=1             best  0.47 natural  0.47 diff +0.00 [-0.17,+0.17] (n=60)
+  first 1 turns sum E of traps         best  1.46 natural  1.54 diff +0.08 [-0.48,+0.64] (n=60)
+  first 1 turns sum E of played moves  best  2.12 natural  2.23 diff +0.11 [-0.38,+0.60] (n=60)
+  first 2 turns traps                  best  1.12 natural  1.25 diff +0.13 [-0.11,+0.38] (n=60)
+  first 2 turns traps E>=1             best  0.90 natural  1.00 diff +0.10 [-0.17,+0.37] (n=60)
+  first 2 turns sum E of traps         best  2.64 natural  3.29 diff +0.65 [-0.19,+1.50] (n=60)
+  first 2 turns sum E of played moves  best  3.92 natural  4.40 diff +0.48 [-0.23,+1.19] (n=60)
+  first 3 turns traps                  best  1.55 natural  1.70 diff +0.15 [-0.13,+0.43] (n=60)
+  first 3 turns traps E>=1             best  1.20 natural  1.42 diff +0.22 [-0.09,+0.53] (n=60)
+  first 3 turns sum E of traps         best  3.65 natural  4.54 diff +0.89 [-0.04,+1.82] (n=60)
+  first 3 turns sum E of played moves  best  5.63 natural  6.31 diff +0.68 [-0.21,+1.57] (n=60)
+  first 4 turns traps                  best  2.12 natural  2.15 diff +0.03 [-0.28,+0.35] (n=59)
+  first 4 turns traps E>=1             best  1.64 natural  1.73 diff +0.08 [-0.28,+0.45] (n=59)
+  first 4 turns sum E of traps         best  5.35 natural  5.46 diff +0.11 [-1.03,+1.25] (n=59)
+  first 4 turns sum E of played moves  best  7.73 natural  7.84 diff +0.11 [-1.09,+1.32] (n=59)
+  traps after best     n=125 E median 2.08 find_hp median 0.084
+  traps after natural  n=129 E median 2.13 find_hp median 0.087
