@@ -1,0 +1,138 @@
+$ python deficit_report.py experiments/selfplay/20261219_1345_opening-deficit --until 50 --base A
+
+== A: 24 games
+  all      min lead mean -0.4 | behind: <=-1 3/24 <=-2 2/24 <=-3 0/24 <=-5 0/24 | turns<=-1 3% | last lead +8.8 | worst -2.5
+  rank_1d  min lead mean -0.2 | behind: <=-1 0/8 <=-2 0/8 <=-3 0/8 <=-5 0/8 | turns<=-1 0% | last lead +13.8 | worst -0.4
+  rank_5d  min lead mean -0.2 | behind: <=-1 0/8 <=-2 0/8 <=-3 0/8 <=-5 0/8 | turns<=-1 0% | last lead +9.8 | worst -0.7
+  rank_9d  min lead mean -1.0 | behind: <=-1 3/8 <=-2 2/8 <=-3 0/8 <=-5 0/8 | turns<=-1 8% | last lead +2.7 | worst -2.5
+    3000 rank_1d  B +0 +0 +0 +0 +0 +0 +2 +2 +1 +1 +1 +1 +2 +4 +4 +9 +9 +10 +10 +11 +12
+    3001 rank_1d  W +0 +0 -0 +1 +1 +1 +0 +0 +2 +1 +2 +2 +2 +2 +6 +6 +5 +6 +6 +6 +6
+    3002 rank_5d  B -0 +0 +0 +0 +1 +3 +3 +3 +2 +2 +2 +3 +3 +4 +5 +6 +8 +10 +8 +9 +12
+    3003 rank_5d  W +0 +0 +0 +0 +0 +0 +2 +0 -0 +2 +2 +3 -0 +2 +10 +17 +17 +19 +18 +19 +19
+    3004 rank_9d  B -0 -0 -0 -0 -0 -0 -0 -0 -0 +0 -0 -1 -1 -1 -0 -0 -0 +1 -1 -1 -1
+    3005 rank_9d  W +0 +0 +0 +0 +0 +0 -0 -1 -1 -1 -1 -1 -1 -2 +3 +2 +2 +3 +3 +2 +6
+    3006 rank_1d  B +0 +1 +1 +1 +1 +1 +3 +3 +3 +7 +7 +12 +14 +14 +15 +14 +14 +16 +16 +16 +16
+    3007 rank_1d  W +2 +1 +2 +1 +2 +3 +4 +5 +4 +4 +9 +12 +10 +9 +9 +9 +10 +10 +20 +23 +23
+    3008 rank_5d  B -0 -0 +0 +0 +1 +1 +1 +1 +1 -1 -1 +1 +2 +9 +13 +13 +13 +15 +15 +15 +16
+    3009 rank_5d  W +0 -0 +0 +0 +0 +0 +0 +0 +1 +1 +0 +1 +1 +1 +8 +7 +7 +8 +7 +5 +5
+    3010 rank_9d  B -0 -0 -0 -0 -0 -0 -0 -0 -1 -0 -0 +0 -0 +2 +2 +2 +4 +4 +4 +4 +4
+    3011 rank_9d  W +0 +0 +0 +0 +0 +0 +0 +0 -0 +0 +0 +0 +1 +1 +1 +1 +1 +1 +2 +2 +2
+    3012 rank_1d  B -0 -0 -0 -0 -0 +0 +1 +1 +1 +1 +1 +2 +2 +4 +5 +7 +9 +9 +9 +9 +10
+    3013 rank_1d  W +0 +0 -0 -0 +0 +0 +1 +1 +12 +12 +13 +13 +10 +10 +11 +12 +16 +17 +16 +19 +23
+    3014 rank_5d  B -0 +0 +0 +0 +0 +0 +1 +1 +1 +2 +1 +1 +1 +1 +2 +3 +3 +3 +6 +6 +5
+    3015 rank_5d  W +0 +0 +1 +1 +1 +1 +1 +1 +1 +1 +1 +0 +0 +0 +1 +1 +3 +3 +14 +6 +14
+    3016 rank_9d  B -0 -0 -0 -0 +0 +0 +0 -0 +0 +0 +1 +1 +1 +1 +2 +2 +2 +3 +4 +3 +5
+    3017 rank_9d  W +0 +0 +0 +0 +0 +0 +0 -0 -1 -2 -2 -1 -2 -2 -2 -2 -2 -1 -1 -2 -2
+    3018 rank_1d  B -0 -0 -0 -0 +0 +0 +0 +0 +10 +8 +8 +9 +10 +11 +10 +12 +12 +12 +11 +13 +15
+    3019 rank_1d  W +0 +0 +0 +0 +0 +0 +0 +0 +1 +1 +1 +1 +1 +1 +1 +1 +3 +9 +9 +9 +6
+    3020 rank_5d  B -0 -0 -0 +0 +1 +1 +1 +1 +1 +2 +2 +2 +2 +7 +7 +7 +7 +5 +6 +5 +6
+    3021 rank_5d  W +0 +1 +1 +1 +1 +3 +5 +6 +6 +6 +6 +2 +1 +1 +1 +1 +2 +2 +2 +2 +3
+    3022 rank_9d  B -0 -0 -0 -0 -0 -0 -0 -0 -1 -0 +0 +0 +1 +1 +1 +1 +1 +2 +0 +0 +0
+    3023 rank_9d  W +0 +0 +1 +1 +0 +0 +0 +0 +2 +1 +1 +3 +3 +4 +4 +6 +6 +7 +7 +9 +7
+
+== D: 24 games
+  all      min lead mean -1.6 | behind: <=-1 14/24 <=-2 10/24 <=-3 4/24 <=-5 0/24 | turns<=-1 12% | last lead +3.6 | worst -4.9 | paid 7.6/game loss 1.36 E 0.78 find 0.38 hp med 0.18 {'natural': 154, 'hard': 29}
+  rank_1d  min lead mean -1.0 | behind: <=-1 3/8 <=-2 2/8 <=-3 1/8 <=-5 0/8 | turns<=-1 8% | last lead +9.2 | worst -3.7 | paid 8.0/game loss 1.56 E 1.08 find 0.28 hp med 0.22 {'natural': 55, 'hard': 9}
+  rank_5d  min lead mean -1.5 | behind: <=-1 6/8 <=-2 3/8 <=-3 0/8 <=-5 0/8 | turns<=-1 8% | last lead +2.2 | worst -2.7 | paid 8.6/game loss 1.24 E 0.57 find 0.39 hp med 0.18 {'natural': 59, 'hard': 10}
+  rank_9d  min lead mean -2.3 | behind: <=-1 5/8 <=-2 5/8 <=-3 3/8 <=-5 0/8 | turns<=-1 20% | last lead -0.6 | worst -4.9 | paid 6.2/game loss 1.26 E 0.69 find 0.45 hp med 0.17 {'natural': 40, 'hard': 10}
+    3000 rank_1d  B -0 +0 -0 -0 -0 -1 -1 +0 -0 -2 -1 -1 -1 +3 +3 +6 +8 +11 +7 +7 +7
+    3001 rank_1d  W +0 +0 +1 +1 +1 +1 +1 +3 +3 +3 +3 +7 +8 +8 +8 +7 +7 +9 +9 +8 +7
+    3002 rank_5d  B -0 -0 -0 -1 -0 -0 -1 -1 -1 -0 -1 -1 -1 -1 -1 -1 -1 -1 -1 +2 +2
+    3003 rank_5d  W -0 -0 -0 -3 -3 +0 +0 +1 +1 +2 +1 +1 +1 +1 +2 +1 +2 +2 +3 +2 +3
+    3004 rank_9d  B -0 -0 -0 -0 -1 -1 -0 -0 -1 -0 -0 +0 -0 -0 -0 +1 +1 +1 +1 +1 +1
+    3005 rank_9d  W +0 +0 -0 -0 -1 -3 -3 -3 -3 -3 -4 -4 -3 -2 -2 -4 -4 -4 -2 -2 -5
+    3006 rank_1d  B +0 +0 +0 +0 +0 +1 +0 +1 +2 +2 +6 +1 +6 +9 +12 +10 +10 +10 +12 +12 +9
+    3007 rank_1d  W +2 +1 +1 +1 +1 +2 +2 +3 +4 +5 +5 +8 +7 +7 +6 +9 +8 +9 +9 +9 +10
+    3008 rank_5d  B -1 -1 -1 -0 -0 +1 +2 -1 -0 +0 +1 +2 +4 +0 +1 -0 -0 -0 -1 -1 -1
+    3009 rank_5d  W +0 +0 -0 +0 +0 +0 +0 +0 +0 +0 -0 +1 +1 +2 +4 +3 +1 +1 -0 +1 -1
+    3010 rank_9d  B -0 -0 -0 -0 -0 -0 -0 -0 -0 -0 -0 -0 +1 +1 +2 +2 +3 +1 +1 +1 +1
+    3011 rank_9d  W +0 +0 +0 +0 -0 -0 -1 -0 -1 -1 -1 +1 -1 -1 -3 -0 -2 -1 +1 +1 +1
+    3012 rank_1d  B -0 -0 +0 -0 -0 -1 -1 -1 -4 -1 -1 -0 +2 +3 +7 +6 +8 +9 +4 +8 +6
+    3013 rank_1d  W +0 +0 +0 +1 +1 +1 +1 +1 +0 -0 -1 -1 -2 -2 -2 -2 -2 -2 -2 -2 -2
+    3014 rank_5d  B -1 -1 +0 +1 +0 +1 +1 +0 +0 +0 +0 +1 +1 +1 +2 +0 +1 +9 +9 +13 +13
+    3015 rank_5d  W +0 +0 +0 +0 +1 +1 +1 +1 +1 +0 -0 +1 +1 +0 +0 +0 -0 +1 +1 +1 +3
+    3016 rank_9d  B -0 -0 -0 -0 -0 -0 +0 +0 -1 -1 -0 -1 +0 +0 -0 -2 -1 -3 -2 -2 -2
+    3017 rank_9d  W +0 +0 +0 +0 +0 +0 +0 +1 +1 +1 +1 +1 +0 +1 +5 -3 -3 -3 +0 +0 -0
+    3018 rank_1d  B -0 -0 -1 -0 -0 +0 +3 -1 +1 +1 +0 +0 +2 +5 +5 +4 +7 +11 +6 +13 +17
+    3019 rank_1d  W +0 +0 +0 +0 +1 +1 +4 +4 +4 +6 +8 +8 +8 +9 +10 +10 +11 +13 +18 +20 +20
+    3020 rank_5d  B -0 -0 +0 +0 +0 +0 +1 +1 +0 -0 -0 -0 -2 -2 +0 -1 -1 -2 -1 -2 +0
+    3021 rank_5d  W +1 +1 +1 +1 +1 +1 +0 -0 +0 +0 -1 +0 +1 +1 +1 -1 +0 -2 -3 -2 -1
+    3022 rank_9d  B -0 -0 -0 -0 -0 -0 -0 -0 +0 -0 -0 -0 -1 +0 +0 +0 +0 -0 -0 -0 +0
+    3023 rank_9d  W +0 +0 +0 +0 +0 +0 -0 -0 -1 -1 -1 -1 -1 -2 -3 -2 -2 -1 -3 -3 -1
+
+D - A (paired, n=24): min lead -1.15 [-1.71,-0.59] | last lead -5.17 [-8.47,-1.86]
+
+$ python deficit_outcome.py experiments/selfplay/20261219_1345_opening-deficit
+
+== A
+  3000 rank_1d B win  n=172 min wr   47% @  3 | lead@75 +31.8 @100 +39.9 final +134.5 | min after 50 +11.3 | last <+3 @ 33 | top1 44/43/43
+  3001 rank_1d W win  n=153 min wr   48% @ 14 | lead@75 +20.1 @100 +22.3 final  +59.8 | min after 50  +9.2 | last <+3 @ 36 | top1 48/29/36
+  3002 rank_5d B win  n=266 min wr   45% @  3 | lead@75 +16.5 @100 +60.3 final +261.8 | min after 50  +9.8 | last <+3 @ 33 | top1 48/44/45
+  3003 rank_5d W win  n= 99 min wr   47% @ 34 | lead@75 +25.2 @100 +61.5 final  +60.6 | min after 50 +20.1 | last <+3 @ 36 | top1 60/58/59
+  3004 rank_9d B win  n=138 min wr   38% @ 53 | lead@75  +9.9 @100 +16.1 final  +30.0 | min after 50  -1.7 | last <+3 @ 63 | top1 40/43/42
+  3005 rank_9d W win  n=115 min wr   26% @ 36 | lead@75 +18.3 @100 +34.2 final  +35.3 | min after 50  +8.3 | last <+3 @ 48 | top1 48/22/33
+  3006 rank_1d B win  n=146 min wr   46% @  7 | lead@75 +28.1 @100 +34.3 final +132.1 | min after 50 +17.3 | last <+3 @ 21 | top1 40/42/41
+  3007 rank_1d W win  n=145 min wr   52% @  6 | lead@75 +37.6 @100 +52.7 final  +86.6 | min after 50 +21.0 | last <+3 @ 18 | top1 40/55/50
+  3008 rank_5d B win  n=266 min wr   43% @ 27 | lead@75 +16.1 @100 +23.3 final +169.7 | min after 50 +15.8 | last <+3 @ 33 | top1 40/49/47
+  3009 rank_5d W win  n=171 min wr   49% @ 12 | lead@75 +19.3 @100 +22.5 final  +96.4 | min after 50  +5.2 | last <+3 @ 36 | top1 44/45/45
+  3010 rank_9d B win  n=146 min wr   41% @ 25 | lead@75  +7.5 @100 +11.6 final  +19.2 | min after 50  +4.4 | last <+3 @ 39 | top1 60/54/56
+  3011 rank_9d W win  n=153 min wr   48% @ 26 | lead@75  +6.5 @100 +14.1 final  +23.4 | min after 50  +1.9 | last <+3 @ 52 | top1 52/61/58
+  3012 rank_1d B win  n=250 min wr   47% @  5 | lead@75 +47.8 @100 +57.1 final +168.8 | min after 50  +9.7 | last <+3 @ 33 | top1 40/36/37
+  3013 rank_1d W win  n=129 min wr   48% @ 14 | lead@75 +25.6 @100 +57.3 final  +79.0 | min after 50 +21.2 | last <+3 @ 24 | top1 32/54/45
+  3014 rank_5d B win  n=172 min wr   46% @  7 | lead@75 +51.6 @100 +67.3 final +113.3 | min after 50  +4.3 | last <+3 @ 37 | top1 56/34/41
+  3015 rank_5d W win  n=129 min wr   49% @ 10 | lead@75 +36.6 @100 +40.5 final  +62.3 | min after 50 +16.8 | last <+3 @ 40 | top1 52/44/47
+  3016 rank_9d B win  n=188 min wr   46% @ 11 | lead@75 +19.9 @100 +32.7 final +130.4 | min after 50  +7.2 | last <+3 @ 47 | top1 36/55/50
+  3017 rank_9d W win  n=145 min wr   25% @ 28 | lead@75 +23.6 @100 +20.5 final  +66.5 | min after 50  -1.8 | last <+3 @ 72 | top1 36/53/47
+  3018 rank_1d B win  n= 98 min wr   45% @ 13 | lead@75 +15.6 @100 +28.3 final  +29.5 | min after 50 +15.0 | last <+3 @ 23 | top1 48/12/31
+  3019 rank_1d W win  n=153 min wr   49% @ 14 | lead@75 +15.4 @100 +36.5 final +105.4 | min after 50  +6.1 | last <+3 @ 40 | top1 64/53/57
+  3020 rank_5d B win  n= 98 min wr   46% @ 13 | lead@75 +56.7 @100 +63.1 final  +67.5 | min after 50  +9.6 | last <+3 @ 33 | top1 36/54/45
+  3021 rank_5d W win  n=265 min wr   53% @  2 | lead@75 +11.0 @100 +13.3 final +126.8 | min after 50  +3.8 | last <+3 @ 50 | top1 40/39/39
+  3022 rank_9d B win  n=152 min wr   43% @ 25 | lead@75  +4.3 @100 +11.2 final  +93.2 | min after 50  +0.2 | last <+3 @ 57 | top1 48/51/50
+  3023 rank_9d W win  n=129 min wr   52% @ 18 | lead@75 +11.3 @100 +26.3 final  +34.9 | min after 50  +4.3 | last <+3 @ 30 | top1 40/26/31
+  all      n=24 min wr mean 45% worst 25% <40% 3 <30% 2 <20% 0 | lead@75 +23.2 @100 +35.3 final min +19.2 | after: <=-2 0 worst -1.8 | last<+3 median 36.0 max 72 | top1 open/late/all 45.5/44.1/44.8
+  rank_1d  n=8 min wr mean 48% worst 45% <40% 0 <30% 0 <20% 0 | lead@75 +27.7 @100 +41.1 final min +29.5 | after: <=-2 0 worst +6.1 | last<+3 median 28.5 max 40 | top1 open/late/all 44.5/40.5/42.4
+  rank_5d  n=8 min wr mean 47% worst 43% <40% 0 <30% 0 <20% 0 | lead@75 +29.1 @100 +44.0 final min +60.6 | after: <=-2 0 worst +3.8 | last<+3 median 36.0 max 50 | top1 open/late/all 47.0/46.0/46.0
+  rank_9d  n=8 min wr mean 40% worst 25% <40% 3 <30% 2 <20% 0 | lead@75 +12.7 @100 +20.8 final min +19.2 | after: <=-2 0 worst -1.8 | last<+3 median 50.0 max 72 | top1 open/late/all 45.0/45.6/46.0
+
+== D
+  3000 rank_1d B win  n=172 min wr   36% @ 27 | lead@75 +33.7 @100 +41.2 final  +82.9 | min after 50  +9.6 | last <+3 @ 37 | top1 20/25/23
+  3001 rank_1d W win  n=153 min wr   52% @  8 | lead@75 +17.0 @100 +28.7 final  +85.6 | min after 50  +9.6 | last <+3 @ 30 | top1 36/37/37
+  3002 rank_5d B win  n=266 min wr   34% @ 37 | lead@75  +3.7 @100 +29.9 final +182.5 | min after 50  +0.1 | last <+3 @ 73 | top1 32/53/49
+  3003 rank_5d W win  n= 99 min wr   29% @ 16 | lead@75 +20.1 @100 +29.3 final  +29.3 | min after 50  +6.2 | last <+3 @ 50 | top1 48/62/55
+  3004 rank_9d B win  n=138 min wr   43% @ 25 | lead@75  +3.1 @100 +31.3 final  +34.1 | min after 50  +0.5 | last <+3 @ 77 | top1 36/61/52
+  3005 rank_9d W win  n=115 min wr   12% @ 40 | lead@75  +3.6 @100  +9.3 final  +13.9 | min after 50  -3.1 | last <+3 @ 72 | top1 56/78/68
+  3006 rank_1d B win  n=146 min wr   46% @  7 | lead@75 +35.9 @100 +49.9 final  +84.9 | min after 50 +12.4 | last <+3 @ 31 | top1 28/31/30
+  3007 rank_1d W win  n=145 min wr   52% @  6 | lead@75 +26.8 @100 +38.4 final  +97.1 | min after 50 +10.7 | last <+3 @ 24 | top1 20/43/35
+  3008 rank_5d B win  n=266 min wr   39% @ 11 | lead@75  +4.2 @100 +19.8 final +174.9 | min after 50  -0.8 | last <+3 @ 73 | top1 24/55/49
+  3009 rank_5d W win  n=171 min wr   34% @ 54 | lead@75  +6.2 @100 +16.6 final  +84.0 | min after 50  -1.6 | last <+3 @ 72 | top1 44/50/48
+  3010 rank_9d B win  n=146 min wr   40% @ 53 | lead@75 +13.3 @100 +47.4 final  +77.1 | min after 50  -1.0 | last <+3 @ 65 | top1 44/62/56
+  3011 rank_9d W win  n=153 min wr   23% @ 38 | lead@75  +0.1 @100  +3.2 final  +42.7 | min after 50  -2.0 | last <+3 @108 | top1 28/53/45
+  3012 rank_1d B win  n=250 min wr   21% @ 25 | lead@75 +16.6 @100 +33.0 final +234.3 | min after 50  -0.4 | last <+3 @ 51 | top1 24/48/43
+  3013 rank_1d W win  n=129 min wr   24% @ 40 | lead@75 +17.3 @100 +28.6 final  +51.3 | min after 50  -0.6 | last <+3 @ 58 | top1 48/38/42
+  3014 rank_5d B win  n=172 min wr   44% @ 11 | lead@75 +31.1 @100 +59.4 final  +94.2 | min after 50 +12.9 | last <+3 @ 41 | top1 44/41/42
+  3015 rank_5d W win  n=129 min wr   49% @ 42 | lead@75 +14.7 @100 +28.6 final  +41.6 | min after 50  +3.1 | last <+3 @ 48 | top1 44/56/52
+  3016 rank_9d B win  n=188 min wr   27% @ 51 | lead@75  +0.5 @100 +14.2 final  +93.5 | min after 50  -2.2 | last <+3 @ 83 | top1 36/49/46
+  3017 rank_9d W win  n=145 min wr   27% @ 42 | lead@75  +3.9 @100 +10.6 final  +30.6 | min after 50  -0.3 | last <+3 @ 86 | top1 52/49/50
+  3018 rank_1d B win  n= 98 min wr   43% @ 13 | lead@75 +43.7 @100 +47.5 final  +47.1 | min after 50 +14.9 | last <+3 @ 33 | top1 36/46/41
+  3019 rank_1d W win  n=153 min wr   53% @  2 | lead@75 +68.5 @100 +87.5 final +152.3 | min after 50 +23.1 | last <+3 @ 20 | top1 36/45/42
+  3020 rank_5d B win  n= 98 min wr   33% @ 47 | lead@75  +9.4 @100 +30.7 final  +36.2 | min after 50  +0.2 | last <+3 @ 65 | top1 32/50/41
+  3021 rank_5d W win  n=265 min wr   26% @ 48 | lead@75  +6.9 @100 +13.0 final  +50.4 | min after 50  -1.9 | last <+3 @ 70 | top1 36/43/42
+  3022 rank_9d B win  n=152 min wr   34% @ 55 | lead@75 +13.0 @100 +33.6 final  +70.3 | min after 50  -1.5 | last <+3 @ 63 | top1 48/47/47
+  3023 rank_9d W win  n=129 min wr   20% @ 38 | lead@75  +9.8 @100 +44.4 final  +62.2 | min after 50  -0.1 | last <+3 @ 64 | top1 36/56/48
+  all      n=24 min wr mean 35% worst 12% <40% 15 <30% 9 <20% 2 | lead@75 +16.8 @100 +32.3 final min +13.9 | after: <=-2 3 worst -3.1 | last<+3 median 63.5 max 108 | top1 open/late/all 37.0/49.2/45.1
+  rank_1d  n=8 min wr mean 41% worst 21% <40% 3 <30% 2 <20% 0 | lead@75 +32.4 @100 +44.3 final min +47.1 | after: <=-2 0 worst -0.6 | last<+3 median 32.0 max 58 | top1 open/late/all 31.0/39.1/36.7
+  rank_5d  n=8 min wr mean 36% worst 26% <40% 6 <30% 2 <20% 0 | lead@75 +12.0 @100 +28.4 final min +29.3 | after: <=-2 0 worst -1.9 | last<+3 median 67.5 max 73 | top1 open/late/all 38.0/51.3/47.1
+  rank_9d  n=8 min wr mean 28% worst 12% <40% 6 <30% 5 <20% 2 | lead@75 +5.9 @100 +24.3 final min +13.9 | after: <=-2 3 worst -3.1 | last<+3 median 74.5 max 108 | top1 open/late/all 42.0/57.1/51.6
+D-A minwr: -0.099 [-0.147,-0.051] n=24
+D-A l75: -6.377 [-14.596,+1.842] n=24
+D-A l100: -2.953 [-12.378,+6.471] n=24
+D-A top_open: -0.085 [-0.134,-0.036] n=24
+D-A top_late: +0.051 [-0.021,+0.123] n=24
+D-A top: +0.003 [-0.045,+0.052] n=24
+
+fires 183 (7.6/game) loss mean 1.36 max 5.78 >=3 15 >=4 8 | own_hp median 0.184 min 0.051 <10% 29 | lead>=6 21 | guard 14 hold 12 none 357 (forced 176)
+guard violated: []
+lowest hp: [(3009, 'Deficit: played G3 (hard, lead 0.26 -> -0.58, vloss=0.88, E=0.75, find_hp=0.051, own_hp=0.051) instead of G15 (hp 0.002', 'G3', 0.26, -0.58, 0.88, 0.75, 0.051, 0.051, 'G15', 0.002), (3015, 'Deficit: played J12 (hard, lead 1.20 -> 0.52, vloss=0.75, E=0.72, find_hp=0.070, own_hp=0.052) instead of N18 (hp 0.244', 'J12', 1.2, 0.52, 0.75, 0.72, 0.07, 0.052, 'N18', 0.244), (3007, 'Deficit: played J15 (hard, lead 7.56 -> 6.26, vloss=1.44, E=1.06, find_hp=0.060, own_hp=0.053) instead of D18 (hp 0.294', 'J15', 7.56, 6.26, 1.44, 1.06, 0.06, 0.053, 'D18', 0.294), (3014, 'Deficit: played R16 (hard, lead 2.35 -> -0.48, vloss=3.03, E=0.99, find_hp=0.175, own_hp=0.053) instead of M16 (hp 0.315', 'R16', 2.35, -0.48, 3.03, 0.99, 0.175, 0.053, 'M16', 0.315), (3014, 'Deficit: played J15 (hard, lead 0.54 -> -1.18, vloss=1.70, E=1.38, find_hp=0.174, own_hp=0.054) instead of G15 (hp 0.047', 'J15', 0.54, -1.18, 1.7, 1.38, 0.174, 0.054, 'G15', 0.047), (3011, 'Deficit: played O5 (hard, lead 0.84 -> -1.30, vloss=2.21, E=1.50, find_hp=0.287, own_hp=0.055) instead of L9 (hp 0.368', 'O5', 0.84, -1.3, 2.21, 1.5, 0.287, 0.055, 'L9', 0.368)]
+biggest loss: [(3006, 'Deficit: played R17 (hard, lead 12.16 -> 6.87, vloss=5.78, E=4.19, find_hp=0.010, own_hp=0.072) instead of B14 (hp 0.261', 'R17', 12.16, 6.87, 5.78, 4.19, 0.01, 0.072, 'B14', 0.261), (3006, 'Deficit: played P15 (natural, lead 11.54 -> 6.44, vloss=5.41, E=5.09, find_hp=0.004, own_hp=0.122) instead of B14 (hp 0.184', 'P15', 11.54, 6.44, 5.41, 5.09, 0.004, 0.122, 'B14', 0.184), (3014, 'Deficit: played L14 (natural, lead 0.74 -> -4.44, vloss=5.28, E=0.33, find_hp=0.928, own_hp=0.105) instead of K15 (hp 0.374', 'L14', 0.74, -4.44, 5.28, 0.33, 0.928, 0.105, 'K15', 0.374), (3008, 'Deficit: played D7 (natural, lead 1.56 -> -3.54, vloss=5.03, E=2.37, find_hp=0.076, own_hp=0.145) instead of E5 (hp 0.479', 'D7', 1.56, -3.54, 5.03, 2.37, 0.076, 0.145, 'E5', 0.479), (3006, 'Deficit: played J15 (natural, lead 6.13 -> 1.49, vloss=4.90, E=0.00, find_hp=0.977, own_hp=0.125) instead of E13 (hp 0.485', 'J15', 6.13, 1.49, 4.9, 0.0, 0.977, 0.125, 'E13', 0.485), (3006, 'Deficit: played S13 (natural, lead 11.60 -> 7.09, vloss=4.81, E=4.87, find_hp=0.006, own_hp=0.261) instead of B14 (hp 0.098', 'S13', 11.6, 7.09, 4.81, 4.87, 0.006, 0.261, 'B14', 0.098)]
+A strategy_s until 50: mean 1.97 p95 3.79 max 4.81 n=600
+D strategy_s until 50: mean 1.17 p95 3.76 max 5.44 n=600

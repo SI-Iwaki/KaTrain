@@ -240,6 +240,10 @@ _ENIGMA_NATURAL_MIN_HP = [(0.03, "3%"), (0.05, "5%"), (0.1, "10%"), (0.2, "20%")
 # 難解＋の勝勢の差し替え（enigma*plus_winning_natural_lead / _loss・同 spec §8）: 始めるリード（左端が OFF）と許す損
 _ENIGMA_WINNING_LEAD = [(0.0, "OFF"), (5.0, "5"), (7.0, "7"), (10.0, "10"), (15.0, "15"), (20.0, "20")]
 _ENIGMA_WINNING_LOSS = [(0.5, "0.5"), (1.0, "1.0"), (1.5, "1.5"), (2.0, "2.0"), (3.0, "3.0")]
+# 難解＋19路の序盤の劣勢（enigma19plus_opening_deficit_*・spec 2026-12-19-enigma-opening-deficit-design.md）: 窓（左端が OFF）・止める劣勢・許す最大の劣勢
+_ENIGMA_DEFICIT_UNTIL_MOVE = [(0, "OFF"), (30, "30"), (40, "40"), (50, "50"), (60, "60"), (80, "80"), (110, "110")]
+_ENIGMA_DEFICIT_STOP = [1.0, 2.0, 3.0, 4.0, 5.0, 8.0, 10.0, 15.0, 20.0, 25.0]
+_ENIGMA_DEFICIT_LIMIT = [2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 15.0, 20.0, 25.0]
 
 # 韜晦（veil*_・spec 2026-09-23-veil-strategy-design.md）の候補値。支払い上限だけ盤サイズ別、他は3盤共通。
 # 目標一致率は 15〜50%（15% 未満へは払わない設計）。勝ちの安全条件（reserve・min_winrate）の既定は
@@ -606,6 +610,9 @@ AI_OPTION_VALUES = {
     "enigma19plus_natural_min_hp": _ENIGMA_NATURAL_MIN_HP,
     "enigma19plus_winning_natural_lead": _ENIGMA_WINNING_LEAD,
     "enigma19plus_winning_natural_loss": _ENIGMA_WINNING_LOSS,
+    "enigma19plus_opening_deficit_until_move": _ENIGMA_DEFICIT_UNTIL_MOVE,
+    "enigma19plus_opening_deficit_stop": _ENIGMA_DEFICIT_STOP,
+    "enigma19plus_opening_deficit_limit": _ENIGMA_DEFICIT_LIMIT,
     # ===== Mimic13Strategy（13路専用・擬態）spec 2026-09-17-mimic13-strategy-design.md =====
     # 相手より低い一致率で勝つ。price = vloss − ΔE をリード連動の λ で買う
     "mimic13_max_loss": [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0],
@@ -961,6 +968,9 @@ AI_OPTION_ORDER = {
     "enigma19plus_natural_min_hp": 30,
     "enigma19plus_winning_natural_lead": 31,
     "enigma19plus_winning_natural_loss": 32,
+    "enigma19plus_opening_deficit_until_move": 33,
+    "enigma19plus_opening_deficit_stop": 34,
+    "enigma19plus_opening_deficit_limit": 35,
     "mimic13_max_loss": 0,
     "mimic13_reserve": 1,
     "mimic13_spend_rate": 2,

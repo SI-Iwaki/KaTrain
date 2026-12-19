@@ -2107,6 +2107,23 @@ ENIGMA9_UNDERDOG_MIN_FOOLED_LEAD = 1.0     # 引っかかった場合に残る�
 ENIGMA9_UNDERDOG_MIN_DELTA_E = 0.5         # 罠とみなす E の上積み（目）。最善手のほうが大きい罠の手番では打たない
 ENIGMA9_UNDERDOG_CEILING_FACTOR = 1.0      # 1 手の損失の天井 = これ × large_lead_max_loss
 
+# 序盤の劣勢（難解＋19路 `opening_deficit_until_move`・既定 OFF。spec 2026-12-19-enigma-opening-deficit-design.md）: 窓の中で 9段も打つ
+# 「少し損な手」をわざと選び、序盤に 2〜5 目の劣勢を作る。罠だけだと相手が間違えてリードが戻り劣勢にならない（19路 9 局中 1 局）
+ENIGMA_DEFICIT_START = 4           # 窓の始まり（手数）。布石の最初の隅は損な自然な手が無い
+ENIGMA_DEFICIT_PROBES = 10         # 子局面で検証する候補数（9段 humanPolicy の高い順・最善手を除く）
+ENIGMA_DEFICIT_MIN_LOSS = 0.3      # 打つ手の損の下限と上限（検証済み・目）
+ENIGMA_DEFICIT_MAX_LOSS = 6.0
+ENIGMA_DEFICIT_E_WEIGHT = 0.5      # 順位 = 損 + これ × E（相手の期待損失）。損を優先し、同じくらいなら受けにくい手
+ENIGMA_DEFICIT_BEST_TRAP_E = 1.0   # 最善手の E がこれ以上＝最善手が大きい罠の手番は見送る
+ENIGMA_DEFICIT_MIN_HP = 0.10       # 打つ手に要る 9段 humanPolicy
+ENIGMA_DEFICIT_HARD_MIN_HP = 0.05  # 損に見合う難しい手（下の 2 条件）ならここまで許す
+ENIGMA_DEFICIT_HARD_MAX_FIND = 0.5 # 難しい手: 正しい受けの 9段 humanPolicy の最大値がこれ以下
+ENIGMA_DEFICIT_HARD_E_RATIO = 0.3  # 難しい手: E が max(0.5 目, 損 × これ, 最善手の E) 以上
+# 歯止め: 最善手の 9段 humanPolicy が前者以上の手番では、後者未満の手を候補から外す（9段の多くが同じ手を打つ場面で
+# 珍しい手を打つと不自然に見える）。前者が ENIGMA9_NATURAL_FORCED_HP 以上なら手番ごと見送る
+ENIGMA_DEFICIT_CLEAR_HP = 0.50
+ENIGMA_DEFICIT_CLEAR_MIN_HP = 0.15
+
 # 「二段の漏斗」: 9路の通常解析（1000visits・wRN=0.04）は visits を1〜3手に集中させる
 # ため、visits >= 10 の候補だけでは外し候補が 0〜1 手しか残らない（実測 2026-08-10・
 # 校正局 move 8: moveInfos 74手のうち visits>=10 は 2手・visits>=2 でも 3手）。そこで
@@ -2817,6 +2834,42 @@ def enigma9_natural_pick(scored, best_gtp, max_loss, min_hp, guard_trap=True, tr
     return max(ok, key=lambda c: (c["own_hp"], -c["loss"]))
 
 
+def enigma_deficit_pick(entries, best_gtp, limit):
+    """序盤の劣勢（難解＋19路 `opening_deficit_*`）で打つ手を選ぶ純関数。返り値 (pick | None, guarded)。
+
+    entries は子局面で検証済みの {"gtp", "loss", "lead"（正しく応じられた後のリード）, "own_hp", "e", "find"}（最善手を含む）。
+    資格は全部 AND: 損が [ENIGMA_DEFICIT_MIN_LOSS, ENIGMA_DEFICIT_MAX_LOSS]、lead >= −limit、9段 humanPolicy が
+    ENIGMA_DEFICIT_MIN_HP 以上（損に見合う難しい手なら ENIGMA_DEFICIT_HARD_MIN_HP 以上）。最善手が 9段の本命
+    （ENIGMA_DEFICIT_CLEAR_HP 以上）の手番では、ENIGMA_DEFICIT_CLEAR_MIN_HP 未満の手を外す（guarded に返す＝ログ用）。
+    順位は 損 + ENIGMA_DEFICIT_E_WEIGHT × E の最大。最善手が大きい罠（E >= ENIGMA_DEFICIT_BEST_TRAP_E）なら (None, [])。
+    リードの多さでは止めない（大きいリードが縮むのも狙い＝ユーザーの決定 2026-12-19）。境界は inclusive。spec 2026-12-19-enigma-opening-deficit-design.md。
+    """
+    best = next((c for c in entries if c["gtp"] == best_gtp), None)
+    if best is None or best["e"] >= ENIGMA_DEFICIT_BEST_TRAP_E:
+        return None, []
+    eps = 1e-9
+
+    def hard(c):
+        return (
+            c["own_hp"] >= ENIGMA_DEFICIT_HARD_MIN_HP - eps
+            and c["find"] <= ENIGMA_DEFICIT_HARD_MAX_FIND + eps
+            and c["e"] >= max(0.5, ENIGMA_DEFICIT_HARD_E_RATIO * c["loss"], best["e"]) - eps
+        )
+
+    ok = [
+        c for c in entries
+        if c["gtp"] not in (best_gtp, "pass")
+        and ENIGMA_DEFICIT_MIN_LOSS - eps <= c["loss"] <= ENIGMA_DEFICIT_MAX_LOSS + eps
+        and c["lead"] >= -limit - eps
+        and (c["own_hp"] >= ENIGMA_DEFICIT_MIN_HP - eps or hard(c))
+    ]
+    guarded = []
+    if best["own_hp"] >= ENIGMA_DEFICIT_CLEAR_HP - eps:
+        guarded = [c for c in ok if c["own_hp"] < ENIGMA_DEFICIT_CLEAR_MIN_HP - eps]
+        ok = [c for c in ok if c["own_hp"] >= ENIGMA_DEFICIT_CLEAR_MIN_HP - eps]
+    return max(ok, key=lambda c: c["loss"] + ENIGMA_DEFICIT_E_WEIGHT * c["e"], default=None), guarded
+
+
 def enigma9_gamble_window(depth, until_move):
     """序盤の賭け罠（`<prefix>_gamble_until_move`）の窓の中か。0 以下で OFF。
 
@@ -3111,6 +3164,23 @@ class Enigma9Strategy(AIStrategy):
     def _setting(self, suffix):
         return self.settings.get(f"{self.KEY_PREFIX}_{suffix}", self.SETTING_DEFAULTS[suffix])
 
+    # True なら、劣勢でも罠と外しを続ける（下の `_winrate_floor` とヨセの予算）。基底は False＝従来どおり最善手で粘る
+    TRAPS_WHEN_BEHIND = False
+
+    def _winrate_floor(self, player):
+        """外す手に要る着手後勝率の下限（`min_winrate`）。`TRAPS_WHEN_BEHIND` の戦略は、負けている手番（root 勝率 50% 未満）で 0。
+
+        下限のままだと、勝率が下限を割った劣勢（19路の序盤で約 3 目）で外し候補が全部落ちて最善手だけになり、
+        一致率が急に上がって不自然（ユーザーの決定 2026-12-19）。払いすぎは net 比較（E − 損）と `max_loss` が止める。
+        """
+        floor = float(self._setting("min_winrate"))
+        if not self.TRAPS_WHEN_BEHIND:
+            return floor
+        wr = ((self.cn.analysis or {}).get("root") or {}).get("winrate")
+        if wr is None or (wr if player == "B" else 1 - wr) >= 0.5:
+            return floor
+        return 0.0
+
     def _filter_challengers(self, scored, best_gtp):
         """選択関数に渡す前の挑戦者フィルタ（返り値 (kept, dropped)）。基底は no-op＝ビット同一。
 
@@ -3157,6 +3227,10 @@ class Enigma9Strategy(AIStrategy):
         リードがこの値以上の手番だけ、最善手が罠でも自然な手へ替える（spec §8）。難解＋だけが設定で上書きする。
         """
         return 0.0, 0.0
+
+    def _opening_deficit_move(self, player):
+        """序盤の劣勢（spec 2026-12-19-enigma-opening-deficit-design.md）で打つ手。基底は None＝OFF（ビット同一）。難解＋19路だけが上書きする。"""
+        return None
 
     def _opening_natural_move(self, move, player):
         """序盤の 9段委譲が KataGo 最善手を選んだ手番で、ほぼ同じ価値の自然な手を返す（無ければ None＝委譲の手のまま）。
@@ -3737,6 +3811,12 @@ class Enigma9Strategy(AIStrategy):
             )
             return self._best_move(f"{self.LABEL}: not a {side}x{side} board, playing best move.")
 
+        # ---- ゲート1の次: 序盤の劣勢（難解＋19路 `opening_deficit_until_move`・既定 0=OFF・spec 2026-12-19-enigma-opening-deficit-design.md）----
+        # 9段委譲より前＝委譲の窓の中でも 4 手目から働く。打つ手が無ければ従来の流れ（委譲・罠・net 比較）へ落ちる
+        deficit = self._opening_deficit_move(player)
+        if deficit is not None:
+            return deficit
+
         # ---- ゲート1a: 序盤の HumanStyle 9段委譲（`<prefix>_opening_humanstyle_moves`・0=OFF） ----
         # 対局の手数がスライダー値未満の手番は難解さの選択に入らず、素の 9 段（rank_9d・
         # modern_style）として打つ＝jigo のヨセ委譲 `jigo_endgame_humanstyle` の鏡像。序盤は
@@ -3771,7 +3851,7 @@ class Enigma9Strategy(AIStrategy):
 
         max_loss = float(self._setting("max_loss"))
         large_cap = float(self._setting("large_lead_max_loss"))
-        min_wr = float(self._setting("min_winrate"))
+        min_wr = self._winrate_floor(player)
         margin = float(self._setting("net_margin"))
         endgame_move = int(self._setting("endgame_move"))
         unsettled_max = int(self._setting("unsettled_max"))
@@ -3847,6 +3927,9 @@ class Enigma9Strategy(AIStrategy):
                     yose_lead = lead
                     budget = lead - target
                     cap = min(max_loss, budget)
+                    if self.TRAPS_WHEN_BEHIND and lead < 0 and not aim_jigo:
+                        # 負けているヨセは守る目差が無い＝最善手だけにせず、net で見合う罠を探し続ける
+                        cap = max_loss
                     self._log(
                         f"Endgame budget: lead={lead:.2f} target={target:.1f} cap={cap:.2f}"
                     )
@@ -4549,7 +4632,97 @@ class Enigma19PlusStrategy(EnigmaPlusMixin, Enigma19Strategy):
 
     KEY_PREFIX = "enigma19plus"
     LABEL = "Enigma19Plus"
-    SETTING_DEFAULTS = {**Enigma19Strategy.SETTING_DEFAULTS, **EnigmaPlusMixin.PLUS_DEFAULTS}
+    TRAPS_WHEN_BEHIND = True
+    # 19路だけのオプション: 序盤の劣勢（spec 2026-12-19-enigma-opening-deficit-design.md）
+    DEFICIT_DEFAULTS = {
+        "opening_deficit_until_move": 0,  # 窓（手数未満で発動・0=OFF）
+        "opening_deficit_stop": 3.0,      # ここまで負けたら、わざと損をするのをやめる（目）
+        "opening_deficit_limit": 5.0,     # 1 手打った後に許す最大の劣勢（正しく応じられた場合・目）
+    }
+    SETTING_DEFAULTS = {**Enigma19Strategy.SETTING_DEFAULTS, **EnigmaPlusMixin.PLUS_DEFAULTS, **DEFICIT_DEFAULTS}
+
+    def _opening_deficit_move(self, player):
+        """序盤の劣勢: 窓の中で、9段も打つ少し損な手を返す（無ければ None＝従来の選択のまま）。spec 2026-12-19-enigma-opening-deficit-design.md。
+
+        9段 humanPolicy の高い順に ENIGMA_DEFICIT_PROBES 手を最善手と同じ深さの子局面で検証し、`enigma_deficit_pick` で選ぶ。
+        勝率の下限（min_winrate）は見ない＝深さは `opening_deficit_stop` / `_limit` だけで決まる。最善手が 9段のほぼ必ず
+        打つ手（`ENIGMA9_NATURAL_FORCED_HP` 以上）の手番は見送る。窓の外・OFF・リードが stop まで沈んだ手番は追加クエリ 0 本。
+        """
+        depth = self.cn.depth
+        if not ENIGMA_DEFICIT_START <= depth < int(self._setting("opening_deficit_until_move") or 0):
+            return None
+        root_lead = (self.cn.analysis.get("root") or {}).get("scoreLead")
+        cands = self.cn.candidate_moves
+        if root_lead is None or not cands or cands[0]["move"] == "pass":
+            return None
+        lead = root_lead * (1 if player == "B" else -1)
+        if lead <= -float(self._setting("opening_deficit_stop")):
+            self._log(f"Deficit: hold (lead {lead:.2f})")
+            return None
+        best_gtp = cands[0]["move"]
+        stage_hp = self._run_query(
+            "Deficit hp",
+            include_policy=True,
+            ownership=False,
+            visits=ENIGMA9_HP_CHILD_VISITS,
+            extra_settings={"humanSLProfile": ENIGMA9_HUMAN_PROFILE, "ignorePreRootHistory": False},
+        )
+        if not stage_hp or "humanPolicy" not in stage_hp:
+            self._log("Deficit: none (humanSL unavailable)")
+            return None
+        size = self.game.board_size
+        hp_of = enigma9_hp_lookup(stage_hp["humanPolicy"], size)
+        if hp_of(best_gtp) >= ENIGMA9_NATURAL_FORCED_HP:
+            self._log(f"Deficit: none ({best_gtp} is a near-forced 9d move, hp={hp_of(best_gtp):.0%})")
+            return None
+        points = (Move((x, y), player=player).gtp() for x in range(size[0]) for y in range(size[1]))
+        natural = [g for g in points if g != best_gtp and hp_of(g) >= ENIGMA_DEFICIT_HARD_MIN_HP]
+        natural = sorted(natural, key=lambda g: -hp_of(g))[:ENIGMA_DEFICIT_PROBES]
+        if not natural:
+            self._log(f"Deficit: none (no other 9d move, {best_gtp} hp={hp_of(best_gtp):.0%})")
+            return None
+        probes, _ = self._probe_children([best_gtp] + natural, player)
+        opponent = "W" if player == "B" else "B"
+        entries, best_lead = [], None
+        for gtp in [best_gtp] + natural:
+            probe = probes.get(gtp) or {}
+            lead_after, _wr = enigma9_verified_metrics(probe.get("clean"), player)
+            human = (probe.get("hp") or {}).get("humanPolicy")
+            if lead_after is None or not human:
+                if gtp == best_gtp:
+                    self._log("Deficit: none (best-move probe unavailable)")
+                    return None
+                continue
+            if gtp == best_gtp:
+                best_lead = lead_after
+            replies, _b = enigma9_reply_table(probe["clean"]["moveInfos"], opponent)
+            reply_hp = enigma9_hp_lookup(human, size)
+            e, _cov = enigma9_expected_punish(replies, reply_hp)
+            entries.append({
+                "gtp": gtp, "loss": best_lead - lead_after, "lead": lead_after, "own_hp": hp_of(gtp),
+                "e": e, "find": enigma9_reply_findability(replies, reply_hp),
+            })
+        pick, guarded = enigma_deficit_pick(entries, best_gtp, float(self._setting("opening_deficit_limit")))
+        if guarded:
+            self._log(
+                f"Deficit: guard dropped {[(c['gtp'], round(c['own_hp'], 3)) for c in guarded]} "
+                f"({best_gtp} hp={entries[0]['own_hp']:.0%})"
+            )
+        if pick is None:
+            self._log(f"Deficit: none (lead {lead:.2f}, natural {len(entries) - 1})")
+            return None
+        kind = "natural" if pick["own_hp"] >= ENIGMA_DEFICIT_MIN_HP else "hard"
+        self._log(
+            f"Deficit: played {pick['gtp']} ({kind}, lead {lead:.2f} -> {pick['lead']:.2f}, vloss={pick['loss']:.2f}, "
+            f"E={pick['e']:.2f}, find_hp={pick['find']:.3f}, own_hp={pick['own_hp']:.3f}) instead of {best_gtp} "
+            f"(hp {entries[0]['own_hp']:.3f}, E={entries[0]['e']:.2f})"
+        )
+        self.ring_decision = {"kind": "deficit", "trap": False}
+        return (
+            Move.from_gtp(pick["gtp"], player=player),
+            f"{self.LABEL}: opening deficit move {pick['gtp']} (verified loss {pick['loss']:.2f}, lead "
+            f"{lead:.2f} -> {pick['lead']:.2f} if answered correctly, 9d policy {pick['own_hp']:.1%}) instead of {best_gtp}.",
+        )
 
 
 # ===== 「擬態」戦略 ai:mimic13（13路）の純関数群 =====

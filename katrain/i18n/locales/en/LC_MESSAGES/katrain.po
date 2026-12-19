@@ -1385,6 +1385,15 @@ msgstr "[19x19+] Winning swap: start lead (0 = off)"
 msgid "enigma19plus_winning_natural_loss"
 msgstr "[19x19+] Winning swap: max loss"
 
+msgid "enigma19plus_opening_deficit_until_move"
+msgstr "[19x19+] Opening deficit: until move (0 = off)"
+
+msgid "enigma19plus_opening_deficit_stop"
+msgstr "[19x19+] Opening deficit: stop when behind by"
+
+msgid "enigma19plus_opening_deficit_limit"
+msgstr "[19x19+] Opening deficit: max deficit after the move"
+
 msgid "ai:mimic13"
 msgstr "Mimic (13x13)"
 
