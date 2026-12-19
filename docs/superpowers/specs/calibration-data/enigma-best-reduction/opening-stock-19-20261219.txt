@@ -1,0 +1,18 @@
+game_20261217_011552 m9 S17: none (opening, S17 is a near-forced 9d move, hp=100%)
+game_20261217_011552 m11 Q10: played S16 (opening, vloss=0.03, raw 0.03, own_hp=0.444 vs best 0.231, wr=53.4%) instead of Q10
+game_20261217_122129 m6 P4: none (opening, P4 is a near-forced 9d move, hp=99%)
+game_20261217_122129 m10 C15: none (opening, C15 is a near-forced 9d move, hp=91%)
+game_20261217_184359 m5 C15: played O16 (opening, vloss=0.10, raw 0.09, own_hp=0.237 vs best 0.338, wr=46.2%) instead of C15
+game_20261217_184359 m7 C5: played O17 (opening, vloss=0.05, raw 0.06, own_hp=0.147 vs best 0.450, wr=47.3%) instead of C5
+game_20261217_184359 m9 D5: none (opening, D5 is a near-forced 9d move, hp=97%)
+game_20261217_190431 m9 P17: none (opening, P17 is a near-forced 9d move, hp=74%)
+game_20261217_190431 m11 Q15: none (opening, Q15 is a near-forced 9d move, hp=73%)
+game_20261217_204619 m1 R3: played H17 (opening, vloss=0.06, raw 0.04, own_hp=0.216 vs best 0.461, wr=59.0%) instead of R3
+game_20261217_204619 m3 R4: none (opening, no other move within 1.00 of R4)
+game_20261217_204619 m5 S5: none (opening, S5 is a near-forced 9d move, hp=100%)
+game_20261217_204619 m7 S6: none (opening, S6 is a near-forced 9d move, hp=100%)
+game_20261217_204619 m11 F3: played P5 (opening, vloss=0.48, raw 0.32, own_hp=0.267 vs best 0.513, wr=61.2%) instead of F3
+game_20261218_013514 m6 P17: none (opening, P17 is a near-forced 9d move, hp=82%)
+game_20261218_013514 m8 Q17: none (opening, Q17 is a near-forced 9d move, hp=100%)
+games 6 | turns 34 (5.67/game) | best played 16 (2.67/game) | forced 10 (1.67/game) | swapped 5 (0.83/game) | no natural move 1 (0.17/game)
+extra time mean 0.13 max 0.47 s
