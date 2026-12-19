@@ -1,6 +1,6 @@
 """難解＋19路の「序盤の劣勢」（spec 2026-12-19-enigma-opening-deficit-design.md・KataGo/Kivy 不要）。
 
-窓の中で 9段も打つ少し損な手をわざと選ぶ。既定 OFF（追加クエリ 0 本）・19路だけ・歯止め＝最善手が 9段の本命
+窓の中で 9段も打つ損な手をわざと選ぶ。既定 OFF（追加クエリ 0 本）・19路だけ・歯止め＝最善手が 9段の本命
 （50% 以上）の手番では 15% 未満の手へ替えない。リードの多さでは止めない。
 """
 
@@ -49,8 +49,8 @@ class TestPick:
     def test_loss_band_is_inclusive(self):
         assert self.pick(entry("C3", 0.29, 0.2))[0] is None
         assert self.pick(entry("C3", 0.3, 0.2))[0] == "C3"
-        assert self.pick(entry("C3", 6.0, 0.2), limit=9.0)[0] == "C3"
-        assert self.pick(entry("C3", 6.1, 0.2), limit=9.0)[0] is None
+        assert self.pick(entry("C3", 15.0, 0.2), limit=25.0)[0] == "C3"
+        assert self.pick(entry("C3", 15.1, 0.2), limit=25.0)[0] is None
 
     def test_limit_is_the_lead_after_the_move(self):
         assert self.pick(entry("C3", 5.1, 0.2))[0] is None
@@ -66,8 +66,15 @@ class TestPick:
         assert self.pick(entry("C3", 3.0, 0.09, e=0.6, find=0.4))[0] is None  # 損に見合わない
         assert self.pick(entry("C3", 1.0, 0.04, e=0.9, find=0.1))[0] is None  # 9段がまず打たない
 
+    def test_losses_over_six_points_need_a_natural_move(self):
+        assert self.pick(entry("C3", 6.0, 0.09, e=3.0, find=0.1), limit=25.0)[0] == "C3"
+        assert self.pick(entry("C3", 6.1, 0.09, e=3.0, find=0.1), limit=25.0)[0] is None
+        assert self.pick(entry("C3", 6.1, 0.10), limit=25.0)[0] == "C3"
+
     def test_best_move_that_is_a_big_trap_is_kept(self):
-        assert self.pick(entry("C3", 1.0, 0.2), best=entry("Q16", 0.0, 0.30, e=1.0))[0] is None
+        assert self.pick(entry("C3", 1.0, 0.2), best=entry("Q16", 0.0, 0.30, e=2.0))[0] is None
+        # 中くらいの罠なら損な手を優先する（ユーザーの決定 2026-12-20）
+        assert self.pick(entry("C3", 1.0, 0.2), best=entry("Q16", 0.0, 0.30, e=1.9))[0] == "C3"
 
     def test_guard_drops_rare_moves_when_most_9d_play_the_best_move(self):
         best = entry("Q16", 0.0, 0.50)

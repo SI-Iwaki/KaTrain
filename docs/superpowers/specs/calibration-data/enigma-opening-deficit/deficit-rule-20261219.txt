@@ -1,0 +1,209 @@
+## python rank_rules.py natural-frontier-ranks-19-20261219.json
+games: 20261217_011552(B) 20261217_122129(B) 20261217_184359(B) 20261217_190431(B) 20261217_204619(B) 20261218_013514(W) 20261219_214119(B)
+actual min lead: -1 -1 -0 -0 +0 -0 -0 | @50 +3 +1 +11 +22 +12 +10 +6
+opponent gifts until 50: 38 14 17 38 26 22 21  until 110: 110 101 67 151 70 82 71
+
+self-check game_20261219_214119
+   12 rule J3   loss 0.5 | played K4 
+   14 rule H4   loss 0.3 | played J3 
+   16 rule C2   loss 0.4 | played C2 OK
+   28 rule L5   loss 0.7 | played L5 OK
+   36 rule N5   loss 1.5 | played N5 OK
+   44 rule B13  loss 2.6 | played C14 
+   46 rule B13  loss 2.5 | played B13 OK
+   48 rule E14  loss 0.6 | played E14 OK
+   50 rule C12  loss 1.0 | played F17 
+   52 rule G16  loss 1.4 | played E16 
+   66 rule M16  loss 0.6 | played M16 OK
+   68 rule L15  loss 0.3 | played M14 
+   74 rule Q16  loss 1.4 | played R15 
+   76 rule P14  loss 1.7 | played S17 
+   78 rule R18  loss 3.4 | played P14 
+   80 rule P13  loss 0.8 | played O14 
+  102 rule N17  loss 5.4 | played N17 OK
+
+now                                fires 17.7 loss  42.3 >=3:  6.6 | min   -1  -18  -17   -3   -6   -5   -1 | <=-5 3 <=-10 2 of 7 | @50  +2.3 @100 +35.9
+9d5                                fires 18.4 loss  45.6 >=3:  7.3 | min   -1  -19  -24   -3   -6   -6   -1 | <=-5 4 <=-10 2 of 7 | @50  +0.1 @100 +32.9
+cap15                              fires 18.1 loss  52.9 >=3:  7.1 | min  -14  -18  -17   -3   -6   -5   -1 | <=-5 4 <=-10 3 of 7 | @50  +0.4 @100 +27.2
+9d5 cap15(big:10%)                 fires 18.9 loss  54.4 >=3:  7.7 | min  -14  -19  -24   -3   -6   -6   -1 | <=-5 5 <=-10 3 of 7 | @50  -1.8 @100 +25.5
+9d5 cap15                          fires 19.0 loss  57.1 >=3:  7.9 | min  -14  -19  -24   -3   -6   -6   -1 | <=-5 5 <=-10 3 of 7 | @50  -1.8 @100 +23.3
+forced90                           fires 18.1 loss  42.7 >=3:  6.6 | min   -1  -18  -17   -3   -7   -5   -1 | <=-5 3 <=-10 2 of 7 | @50  +2.1 @100 +35.6
+trap2                              fires 21.9 loss  53.8 >=3:  8.1 | min   -1  -18  -18   -3   -7   -7   -1 | <=-5 4 <=-10 2 of 7 | @50  -1.3 @100 +26.6
+trapALL                            fires 24.4 loss  60.5 >=3:  9.3 | min   -2  -18  -18   -3   -9   -7   -1 | <=-5 4 <=-10 2 of 7 | @50  -1.6 @100 +21.0
+rank1-5d                           fires 18.1 loss  46.1 >=3:  7.7 | min   -1  -19  -23   -3   -6   -6   -1 | <=-5 4 <=-10 2 of 7 | @50  +0.3 @100 +32.3
+9d5 cap15(big) rank                fires 19.0 loss  55.6 >=3:  8.1 | min  -14  -20  -23   -3   -6   -6   -3 | <=-5 5 <=-10 3 of 7 | @50  -2.1 @100 +24.4
+9d5 cap15(big) trap1.5             fires 21.3 loss  64.8 >=3:  9.1 | min  -23  -19  -24   -3   -7  -10   -1 | <=-5 5 <=-10 4 of 7 | @50  -5.4 @100 +15.8
+9d5 cap15(big) trap2               fires 23.1 loss  70.4 >=3:  9.7 | min  -24  -19  -25   -3  -10  -12   -1 | <=-5 5 <=-10 4 of 7 | @50  -6.2 @100 +11.8
+9d5 cap15(big) trap3               fires 24.6 loss  74.7 >=3: 10.7 | min  -22  -19  -25   -3  -10  -12   -1 | <=-5 5 <=-10 4 of 7 | @50  -6.2 @100  +8.3
+9d5 cap15(big) trap2 forced90      fires 24.0 loss  73.1 >=3: 10.1 | min  -24  -19  -25   -3  -15  -16   -2 | <=-5 5 <=-10 5 of 7 | @50  -9.7 @100  +9.3
+
+## python rule_compare.py experiments/selfplay/20261219_2211_deficit-rule experiments/selfplay/20261220_0021_deficit-cap
+arm     rank     n  fires   rare    big   ownl   all3   maxl   top1    low  opp50  >-3 <=-3 <=-5 <=-10 <=-20 wins forced%
+OLD     rank_5d  6   26.2    4.0    0.0   52.8    5.8    5.7   34.5   -6.0   17.7    3    3    3    3    0    6   36%
+OLD     rank_9d  6   17.8    3.7    0.0   38.5    4.0    4.4   41.5   -8.8   10.9    1    5    4    2    1    6   45%
+OLD     all     12   22.0    3.8    0.0   45.7    4.9    5.0   38.0   -7.4   14.3    4    8    7    5    1   12   41%
+NEW     rank_5d  6   21.2    8.3    0.8   66.8   10.0    9.2   35.2   -7.1   21.2    1    5    4    2    0    6   39%
+NEW     rank_9d  6   19.0    5.5    1.5   55.1    5.7    9.4   44.4  -12.8   22.2    1    5    4    3    2    4   36%
+NEW     all     12   20.1    6.9    1.2   61.0    7.8    9.3   39.8   -9.9   21.7    2   10    8    5    2   10   38%
+TRAP    rank_5d  6   29.2    9.0    2.8   67.1    9.3    7.6   36.2   -9.7   16.6    1    5    5    3    0    6   42%
+TRAP    rank_9d  6   24.3    6.2    2.0   68.8    7.8    7.8   41.9  -11.0   17.8    0    6    4    2    2    5   38%
+TRAP    all     12   26.8    7.6    2.4   68.0    8.6    7.7   39.1  -10.4   17.2    1   11    9    5    2   11   40%
+CAP     rank_5d  6   20.7    2.5    1.2   44.0    4.3    7.4   39.3   -6.3   11.5    3    3    2    1    0    6   39%
+CAP     rank_9d  6   21.0    3.8    1.0   49.8    6.3    8.0   48.9  -13.7   12.6    1    5    5    4    2    4   34%
+CAP     all     12   20.8    3.2    1.1   46.9    5.3    7.7   44.1  -10.0   12.0    4    8    7    5    2   10   37%
+CAPTRAP rank_5d  6   23.3    4.5    2.0   70.2    9.0   10.3   40.9  -11.0   18.2    1    5    4    3    1    5   46%
+CAPTRAP rank_9d  6   25.5    4.7    0.8   51.8    9.7    7.5   39.9  -10.9    7.8    1    5    4    3    1    5   36%
+CAPTRAP all     12   24.4    4.6    1.4   61.0    9.3    8.9   40.4  -10.9   13.0    2   10    8    6    2   10   41%
+NEW     - OLD: fires -1.9+-2.4  ownl +15.3+-7.9  all3 +2.9+-1.4  top1 +1.8+-1.9  low -2.5+-3.6
+TRAP    - OLD: fires +4.8+-1.4  ownl +22.3+-12.7  all3 +3.7+-2.3  top1 +1.0+-1.7  low -3.0+-2.0
+CAP     - OLD: fires -1.2+-2.6  ownl +1.2+-7.6  all3 +0.4+-1.5  top1 +6.1+-2.5  low -2.6+-3.0
+CAPTRAP - OLD: fires +2.4+-2.9  ownl +15.3+-6.6  all3 +4.4+-1.6  top1 +2.4+-2.4  low -3.5+-3.5
+lowest 9d policy among moves losing > 6: {'OLD': None, 'NEW': 0.152, 'TRAP': 0.103, 'CAP': 0.13, 'CAPTRAP': 0.123}
+
+## python deficit_depth.py experiments/selfplay/20261219_2211_deficit-rule
+
+== NEW (experiments/selfplay/20261219_2211_deficit-rule)
+  3600 rank_5d  B win  opp_resign  n=132 deepest   -7.1 @ 49 (wr  7%, min wr  7%) | turns<=-2.5  8 | last behind @ 91 | final  +32.5
+  3601 rank_5d  W win  opp_resign  n=137 deepest   -4.6 @ 52 (wr 28%, min wr 18%) | turns<=-2.5  3 | last behind @ 56 | final  +33.6
+  3602 rank_9d  B win  opp_resign  n=104 deepest   -0.4 @ 13 (wr 45%, min wr 45%) | turns<=-2.5  0 | last behind @ 19 | final  +33.6
+  3603 rank_9d  W win  opp_resign  n= 99 deepest   -3.7 @ 28 (wr 29%, min wr 20%) | turns<=-2.5  2 | last behind @ 36 | final  +30.4
+  3604 rank_5d  B win  opp_resign  n=150 deepest  -12.5 @ 91 (wr 11%, min wr  4%) | turns<=-2.5 11 | last behind @ 93 | final  +35.1
+  3605 rank_5d  W win  opp_resign  n=153 deepest   -0.6 @ 28 (wr 44%, min wr 43%) | turns<=-2.5  0 | last behind @ 32 | final  +38.4
+  3606 rank_9d  B win  opp_resign  n= 90 deepest  -18.2 @ 61 (wr  1%, min wr  1%) | turns<=-2.5 11 | last behind @ 71 | final  +31.7
+  3607 rank_9d  W loss double_pass n=297 deepest  -25.4 @ 92 (wr  0%, min wr  0%) | turns<=-2.5 122 | last behind @296 | final   -7.8
+  3608 rank_5d  B win  opp_resign  n=126 deepest   -6.6 @ 25 (wr 11%, min wr  8%) | turns<=-2.5  9 | last behind @101 | final  +40.4
+  3609 rank_5d  W win  opp_resign  n=181 deepest  -11.0 @112 (wr  1%, min wr  1%) | turns<=-2.5  8 | last behind @148 | final  +31.7
+  3610 rank_9d  B win  opp_resign  n=180 deepest   -8.6 @115 (wr  1%, min wr  1%) | turns<=-2.5 17 | last behind @135 | final  +40.4
+  3611 rank_9d  W loss double_pass n=306 deepest  -20.2 @ 88 (wr  0%, min wr  0%) | turns<=-2.5 134 | last behind @306 | final  -10.0
+  deepest <=   0: 12/12 games -> {'win': 10, 'loss': 2}  min final -10.0
+  deepest <=  -3: 10/12 games -> {'win': 8, 'loss': 2}  min final -10.0
+  deepest <=  -5:  8/12 games -> {'win': 6, 'loss': 2}  min final -10.0
+  deepest <=  -8:  6/12 games -> {'win': 4, 'loss': 2}  min final -10.0
+  deepest <= -10:  5/12 games -> {'win': 3, 'loss': 2}  min final -10.0
+  deepest <= -15:  3/12 games -> {'win': 1, 'loss': 2}  min final -10.0
+  deepest <= -20:  2/12 games -> {'loss': 2}  min final -10.0
+
+== OLD (experiments/selfplay/20261219_2211_deficit-rule)
+  3600 rank_5d  B win  opp_resign  n=140 deepest  -11.7 @ 81 (wr  2%, min wr  1%) | turns<=-2.5 29 | last behind @109 | final  +31.1
+  3601 rank_5d  W win  opp_resign  n=151 deepest   +0.2 @  6 (wr 53%, min wr 53%) | turns<=-2.5  0 | last behind @  0 | final  +35.3
+  3602 rank_9d  B win  opp_resign  n=208 deepest  -22.6 @ 91 (wr  0%, min wr  0%) | turns<=-2.5 50 | last behind @155 | final  +30.9
+  3603 rank_9d  W win  opp_resign  n=155 deepest   -1.3 @ 28 (wr 36%, min wr 36%) | turns<=-2.5  0 | last behind @ 30 | final  +34.8
+  3604 rank_5d  B win  opp_resign  n=122 deepest   -0.4 @ 21 (wr 45%, min wr 45%) | turns<=-2.5  0 | last behind @ 25 | final  +42.3
+  3605 rank_5d  W win  opp_resign  n=213 deepest  -13.7 @ 96 (wr  2%, min wr  0%) | turns<=-2.5 55 | last behind @186 | final  +31.2
+  3606 rank_9d  B win  opp_resign  n=144 deepest   -6.9 @ 61 (wr  4%, min wr  4%) | turns<=-2.5 22 | last behind @ 97 | final  +31.4
+  3607 rank_9d  W win  opp_resign  n= 87 deepest   -5.9 @ 54 (wr 18%, min wr 14%) | turns<=-2.5  7 | last behind @ 62 | final  +34.1
+  3608 rank_5d  B win  opp_resign  n=136 deepest  -10.6 @ 57 (wr  2%, min wr  2%) | turns<=-2.5  7 | last behind @ 57 | final  +30.8
+  3609 rank_5d  W win  opp_resign  n=125 deepest   +0.2 @  2 (wr 52%, min wr 52%) | turns<=-2.5  0 | last behind @  0 | final  +31.4
+  3610 rank_9d  B win  opp_resign  n=178 deepest  -11.3 @105 (wr  4%, min wr  4%) | turns<=-2.5 37 | last behind @121 | final  +33.3
+  3611 rank_9d  W win  opp_resign  n=149 deepest   -4.7 @ 60 (wr 12%, min wr 12%) | turns<=-2.5 17 | last behind @106 | final  +33.0
+  deepest <=   0: 10/12 games -> {'win': 10}  min final +30.8
+  deepest <=  -3:  8/12 games -> {'win': 8}  min final +30.8
+  deepest <=  -5:  7/12 games -> {'win': 7}  min final +30.8
+  deepest <=  -8:  5/12 games -> {'win': 5}  min final +30.8
+  deepest <= -10:  5/12 games -> {'win': 5}  min final +30.8
+  deepest <= -15:  1/12 games -> {'win': 1}  min final +30.9
+  deepest <= -20:  1/12 games -> {'win': 1}  min final +30.9
+
+== TRAP (experiments/selfplay/20261219_2211_deficit-rule)
+  3600 rank_5d  B win  double_pass n=291 deepest   -6.7 @133 (wr  6%, min wr  3%) | turns<=-2.5 12 | last behind @143 | final  +16.1
+  3601 rank_5d  W win  opp_resign  n=193 deepest   -0.7 @ 28 (wr 41%, min wr 41%) | turns<=-2.5  0 | last behind @ 30 | final  +33.5
+  3602 rank_9d  B win  opp_resign  n=156 deepest  -25.3 @ 83 (wr  0%, min wr  0%) | turns<=-2.5 45 | last behind @129 | final  +34.3
+  3603 rank_9d  W win  opp_resign  n=151 deepest   -3.5 @ 30 (wr 19%, min wr 19%) | turns<=-2.5  2 | last behind @ 36 | final  +34.4
+  3604 rank_5d  B win  opp_resign  n=174 deepest  -17.1 @105 (wr  0%, min wr  0%) | turns<=-2.5 39 | last behind @131 | final  +41.9
+  3605 rank_5d  W win  double_pass n=322 deepest  -15.0 @106 (wr  1%, min wr  1%) | turns<=-2.5 36 | last behind @134 | final  +10.0
+  3606 rank_9d  B win  opp_resign  n=130 deepest   -7.2 @ 51 (wr 16%, min wr 16%) | turns<=-2.5  2 | last behind @ 55 | final  +34.9
+  3607 rank_9d  W win  opp_resign  n=141 deepest   -4.4 @ 60 (wr 16%, min wr 15%) | turns<=-2.5  9 | last behind @ 60 | final  +33.5
+  3608 rank_5d  B win  opp_resign  n=158 deepest  -13.3 @ 97 (wr  1%, min wr  1%) | turns<=-2.5 51 | last behind @135 | final  +31.2
+  3609 rank_5d  W win  opp_resign  n=147 deepest   -5.8 @ 96 (wr  8%, min wr  8%) | turns<=-2.5  3 | last behind @100 | final  +52.0
+  3610 rank_9d  B win  opp_resign  n=156 deepest   -5.1 @ 67 (wr 13%, min wr 13%) | turns<=-2.5  5 | last behind @ 87 | final  +33.9
+  3611 rank_9d  W loss double_pass n=308 deepest  -20.2 @110 (wr  0%, min wr  0%) | turns<=-2.5 125 | last behind @308 | final   -3.9
+  deepest <=   0: 12/12 games -> {'win': 11, 'loss': 1}  min final -3.9
+  deepest <=  -3: 11/12 games -> {'win': 10, 'loss': 1}  min final -3.9
+  deepest <=  -5:  9/12 games -> {'win': 8, 'loss': 1}  min final -3.9
+  deepest <=  -8:  5/12 games -> {'win': 4, 'loss': 1}  min final -3.9
+  deepest <= -10:  5/12 games -> {'win': 4, 'loss': 1}  min final -3.9
+  deepest <= -15:  3/12 games -> {'win': 2, 'loss': 1}  min final -3.9
+  deepest <= -20:  2/12 games -> {'win': 1, 'loss': 1}  min final -3.9
+
+== best-move rate / own loss / opponent loss by lead band (turns with depth > 12)
+  NEW   (-inf,-10] top1  50.0% loss 0.36 n=192
+  NEW   (-10,-5] top1  55.8% loss 0.67 n=95
+  NEW   (-5,-2.5] top1  42.1% loss 1.61 n=38
+  NEW   (-2.5,0] top1  35.6% loss 1.06 n=174
+  NEW   (0,5] top1  37.8% loss 0.87 n=127
+  NEW   (5,15] top1  39.7% loss 1.39 n=131
+  NEW   (15,inf] top1  44.5% loss 1.31 n=146
+  OLD   (-inf,-10] top1  44.3% loss 0.63 n=61
+  OLD   (-10,-5] top1  36.2% loss 1.08 n=69
+  OLD   (-5,-2.5] top1  38.3% loss 1.16 n=94
+  OLD   (-2.5,0] top1  33.3% loss 0.90 n=147
+  OLD   (0,5] top1  34.9% loss 0.81 n=126
+  OLD   (5,15] top1  44.5% loss 0.72 n=155
+  OLD   (15,inf] top1  42.9% loss 0.82 n=177
+  TRAP  (-inf,-10] top1  38.3% loss 0.88 n=115
+  TRAP  (-10,-5] top1  43.7% loss 0.60 n=119
+  TRAP  (-5,-2.5] top1  41.1% loss 0.75 n=95
+  TRAP  (-2.5,0] top1  40.1% loss 0.86 n=167
+  TRAP  (0,5] top1  41.3% loss 0.85 n=196
+  TRAP  (5,15] top1  44.1% loss 0.63 n=211
+  TRAP  (15,inf] top1  34.2% loss 2.51 n=187
+
+## python deficit_depth.py experiments/selfplay/20261220_0021_deficit-cap
+
+== CAP (experiments/selfplay/20261220_0021_deficit-cap)
+  3600 rank_5d  B win  opp_resign  n=134 deepest   -2.9 @ 63 (wr 20%, min wr 20%) | turns<=-2.5  2 | last behind @ 87 | final  +32.8
+  3601 rank_5d  W win  opp_resign  n=139 deepest  -19.3 @ 82 (wr  2%, min wr  0%) | turns<=-2.5 24 | last behind @112 | final  +37.8
+  3602 rank_9d  B loss double_pass n=313 deepest  -24.5 @ 71 (wr  0%, min wr  0%) | turns<=-2.5 140 | last behind @313 | final   -9.7
+  3603 rank_9d  W win  opp_resign  n= 87 deepest   -1.8 @ 50 (wr 31%, min wr 31%) | turns<=-2.5  0 | last behind @ 54 | final  +40.5
+  3604 rank_5d  B win  opp_resign  n=122 deepest   -4.2 @ 71 (wr 22%, min wr 21%) | turns<=-2.5  3 | last behind @ 73 | final  +30.1
+  3605 rank_5d  W win  opp_resign  n= 99 deepest   -1.3 @ 84 (wr 37%, min wr 37%) | turns<=-2.5  0 | last behind @ 86 | final  +33.5
+  3606 rank_9d  B loss double_pass n=324 deepest  -23.5 @107 (wr  0%, min wr  0%) | turns<=-2.5 129 | last behind @323 | final  -13.8
+  3607 rank_9d  W win  opp_resign  n=251 deepest  -12.9 @110 (wr  1%, min wr  0%) | turns<=-2.5 58 | last behind @174 | final +130.9
+  3608 rank_5d  B win  opp_resign  n= 96 deepest   -0.2 @  1 (wr 47%, min wr 47%) | turns<=-2.5  0 | last behind @ 29 | final  +32.5
+  3609 rank_5d  W win  opp_resign  n=147 deepest   -9.5 @ 62 (wr  4%, min wr  3%) | turns<=-2.5  5 | last behind @ 92 | final  +63.0
+  3610 rank_9d  B win  opp_resign  n=164 deepest   -7.1 @ 61 (wr  4%, min wr  4%) | turns<=-2.5 22 | last behind @103 | final  +30.2
+  3611 rank_9d  W win  opp_resign  n=195 deepest  -12.5 @116 (wr  1%, min wr  1%) | turns<=-2.5 47 | last behind @152 | final  +34.9
+  deepest <=   0: 12/12 games -> {'win': 10, 'loss': 2}  min final -13.8
+  deepest <=  -3:  8/12 games -> {'win': 6, 'loss': 2}  min final -13.8
+  deepest <=  -5:  7/12 games -> {'win': 5, 'loss': 2}  min final -13.8
+  deepest <=  -8:  6/12 games -> {'win': 4, 'loss': 2}  min final -13.8
+  deepest <= -10:  5/12 games -> {'win': 3, 'loss': 2}  min final -13.8
+  deepest <= -15:  3/12 games -> {'win': 1, 'loss': 2}  min final -13.8
+  deepest <= -20:  2/12 games -> {'loss': 2}  min final -13.8
+
+== CAPTRAP (experiments/selfplay/20261220_0021_deficit-cap)
+  3600 rank_5d  B win  opp_resign  n=210 deepest  -24.1 @111 (wr  0%, min wr  0%) | turns<=-2.5 38 | last behind @145 | final  +45.7
+  3601 rank_5d  W win  opp_resign  n=127 deepest   -7.2 @ 72 (wr  9%, min wr  8%) | turns<=-2.5  8 | last behind @ 74 | final  +30.9
+  3602 rank_9d  B win  opp_resign  n= 88 deepest   -0.3 @ 55 (wr 46%, min wr 46%) | turns<=-2.5  0 | last behind @ 55 | final  +32.1
+  3603 rank_9d  W loss double_pass n=331 deepest  -26.5 @ 88 (wr  0%, min wr  0%) | turns<=-2.5 118 | last behind @330 | final   -1.9
+  3604 rank_5d  B loss double_pass n=266 deepest  -14.6 @113 (wr  0%, min wr  0%) | turns<=-2.5 95 | last behind @265 | final   -5.6
+  3605 rank_5d  W win  opp_resign  n=173 deepest  -13.9 @ 62 (wr  2%, min wr  0%) | turns<=-2.5 27 | last behind @116 | final  +31.5
+  3606 rank_9d  B win  opp_resign  n=186 deepest   -6.1 @101 (wr 15%, min wr  9%) | turns<=-2.5 18 | last behind @107 | final  +31.7
+  3607 rank_9d  W win  opp_resign  n=163 deepest   -4.0 @110 (wr 13%, min wr 13%) | turns<=-2.5  7 | last behind @122 | final  +30.8
+  3608 rank_5d  B win  opp_resign  n=174 deepest   -2.3 @111 (wr 18%, min wr 18%) | turns<=-2.5  0 | last behind @111 | final  +30.3
+  3609 rank_5d  W win  opp_resign  n=137 deepest   -3.6 @102 (wr 43%, min wr 43%) | turns<=-2.5  1 | last behind @102 | final  +34.1
+  3610 rank_9d  B win  opp_resign  n=230 deepest  -11.0 @ 49 (wr  1%, min wr  1%) | turns<=-2.5 16 | last behind @ 59 | final  +36.3
+  3611 rank_9d  W win  opp_resign  n=147 deepest  -17.7 @ 82 (wr  1%, min wr  0%) | turns<=-2.5 33 | last behind @108 | final  +38.8
+  deepest <=   0: 12/12 games -> {'win': 10, 'loss': 2}  min final -5.6
+  deepest <=  -3: 10/12 games -> {'win': 8, 'loss': 2}  min final -5.6
+  deepest <=  -5:  8/12 games -> {'win': 6, 'loss': 2}  min final -5.6
+  deepest <=  -8:  6/12 games -> {'win': 4, 'loss': 2}  min final -5.6
+  deepest <= -10:  6/12 games -> {'win': 4, 'loss': 2}  min final -5.6
+  deepest <= -15:  3/12 games -> {'win': 2, 'loss': 1}  min final -1.9
+  deepest <= -20:  2/12 games -> {'win': 1, 'loss': 1}  min final -1.9
+
+== best-move rate / own loss / opponent loss by lead band (turns with depth > 12)
+  CAP   (-inf,-10] top1  56.0% loss 0.46 n=243
+  CAP   (-10,-5] top1  53.2% loss 0.70 n=139
+  CAP   (-5,-2.5] top1  39.6% loss 1.37 n=48
+  CAP   (-2.5,0] top1  39.1% loss 1.04 n=133
+  CAP   (0,5] top1  37.7% loss 0.72 n=228
+  CAP   (5,15] top1  51.9% loss 0.66 n=81
+  CAP   (15,inf] top1  55.1% loss 0.87 n=89
+  CAPTRAP (-inf,-10] top1  38.1% loss 0.86 n=139
+  CAPTRAP (-10,-5] top1  51.0% loss 0.70 n=147
+  CAPTRAP (-5,-2.5] top1  50.7% loss 0.87 n=75
+  CAPTRAP (-2.5,0] top1  43.6% loss 0.90 n=149
+  CAPTRAP (0,5] top1  39.9% loss 1.07 n=183
+  CAPTRAP (5,15] top1  47.8% loss 1.09 n=207
+  CAPTRAP (15,inf] top1  36.2% loss 2.08 n=141

@@ -108,3 +108,11 @@ A = 現行（ユーザーの 19路＋の設定）、D = A + `opening_deficit_unt
 
 注意: 同じ seed の新旧の比較ではない（旧動作の数字は前回の実行）。50 局に満たないので、勝率の幅は大きい（7 勝 1 敗の 95% 区間は 47〜100%、
 4 勝 3 敗 1 持碁を 4/8 とみると 16〜84%）。
+
+## 最初の実戦と選び方の変更（2026-12-20）
+
+結論と表は spec `2026-12-19-enigma-opening-deficit-design.md` §7。全文 `deficit-rule-20261219.txt`（`experiments/selfplay/20261219_2211_deficit-rule`・
+OLD/NEW/TRAP と `20261220_0021_deficit-cap`・CAP/CAPTRAP。seed 3600〜3611・各 12 局）。段位別の在庫 `natural-frontier-ranks-19-20261219.json` は実戦 7 局の AI の全手番（KataGo で約 24 手/手番）。
+
+- 着手時間の最大は OLD 4.0 秒・NEW 4.3 秒・TRAP 3.9 秒。
+- 計測は `rule_selfplay.py` が `enigma_deficit_pick` だけを差し替える。`deficit_rule=0` は変更前の規則、`4` が本体に入れた規則（乱数の局面 20000 個で本体と一致）。`1`・`2`・`3` は比べただけの案。

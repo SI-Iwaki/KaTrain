@@ -2108,15 +2108,16 @@ ENIGMA9_UNDERDOG_MIN_DELTA_E = 0.5         # 罠とみなす E の上積み（�
 ENIGMA9_UNDERDOG_CEILING_FACTOR = 1.0      # 1 手の損失の天井 = これ × large_lead_max_loss
 
 # 序盤の劣勢（難解＋19路 `opening_deficit_until_move`・既定 OFF。spec 2026-12-19-enigma-opening-deficit-design.md）: 窓の中で 9段も打つ
-# 「少し損な手」をわざと選び、序盤に 2〜5 目の劣勢を作る。罠だけだと相手が間違えてリードが戻り劣勢にならない（19路 9 局中 1 局）
+# 損な手をわざと選び、劣勢の碁を作る（深さは `opening_deficit_stop` / `_limit`）。罠だけだと相手が間違えてリードが戻り劣勢にならない（19路 9 局中 1 局）
 ENIGMA_DEFICIT_START = 4           # 窓の始まり（手数）。布石の最初の隅は損な自然な手が無い
 ENIGMA_DEFICIT_PROBES = 10         # 子局面で検証する候補数（9段 humanPolicy の高い順・最善手を除く）
 ENIGMA_DEFICIT_MIN_LOSS = 0.3      # 打つ手の損の下限と上限（検証済み・目）
-ENIGMA_DEFICIT_MAX_LOSS = 6.0
+ENIGMA_DEFICIT_MAX_LOSS = 15.0
 ENIGMA_DEFICIT_E_WEIGHT = 0.5      # 順位 = 損 + これ × E（相手の期待損失）。損を優先し、同じくらいなら受けにくい手
-ENIGMA_DEFICIT_BEST_TRAP_E = 1.0   # 最善手の E がこれ以上＝最善手が大きい罠の手番は見送る
+ENIGMA_DEFICIT_BEST_TRAP_E = 2.0   # 最善手の E がこれ以上＝最善手が大きい罠の手番は見送る（中くらいの罠なら損な手を優先＝ユーザーの決定）
 ENIGMA_DEFICIT_MIN_HP = 0.10       # 打つ手に要る 9段 humanPolicy
-ENIGMA_DEFICIT_HARD_MIN_HP = 0.05  # 損に見合う難しい手（下の 2 条件）ならここまで許す
+ENIGMA_DEFICIT_HARD_MIN_HP = 0.05  # 損に見合う難しい手（下の 3 条件）ならここまで許す
+ENIGMA_DEFICIT_HARD_MAX_LOSS = 6.0 # 難しい手: 損はこれ以下（これを超える損は ENIGMA_DEFICIT_MIN_HP 以上の手だけ）
 ENIGMA_DEFICIT_HARD_MAX_FIND = 0.5 # 難しい手: 正しい受けの 9段 humanPolicy の最大値がこれ以下
 ENIGMA_DEFICIT_HARD_E_RATIO = 0.3  # 難しい手: E が max(0.5 目, 損 × これ, 最善手の E) 以上
 # 歯止め: 最善手の 9段 humanPolicy が前者以上の手番では、後者未満の手を候補から外す（9段の多くが同じ手を打つ場面で
@@ -2839,7 +2840,7 @@ def enigma_deficit_pick(entries, best_gtp, limit):
 
     entries は子局面で検証済みの {"gtp", "loss", "lead"（正しく応じられた後のリード）, "own_hp", "e", "find"}（最善手を含む）。
     資格は全部 AND: 損が [ENIGMA_DEFICIT_MIN_LOSS, ENIGMA_DEFICIT_MAX_LOSS]、lead >= −limit、9段 humanPolicy が
-    ENIGMA_DEFICIT_MIN_HP 以上（損に見合う難しい手なら ENIGMA_DEFICIT_HARD_MIN_HP 以上）。最善手が 9段の本命
+    ENIGMA_DEFICIT_MIN_HP 以上（損に見合う難しい手なら、損 ENIGMA_DEFICIT_HARD_MAX_LOSS まで ENIGMA_DEFICIT_HARD_MIN_HP 以上）。最善手が 9段の本命
     （ENIGMA_DEFICIT_CLEAR_HP 以上）の手番では、ENIGMA_DEFICIT_CLEAR_MIN_HP 未満の手を外す（guarded に返す＝ログ用）。
     順位は 損 + ENIGMA_DEFICIT_E_WEIGHT × E の最大。最善手が大きい罠（E >= ENIGMA_DEFICIT_BEST_TRAP_E）なら (None, [])。
     リードの多さでは止めない（大きいリードが縮むのも狙い＝ユーザーの決定 2026-12-19）。境界は inclusive。spec 2026-12-19-enigma-opening-deficit-design.md。
@@ -2852,6 +2853,7 @@ def enigma_deficit_pick(entries, best_gtp, limit):
     def hard(c):
         return (
             c["own_hp"] >= ENIGMA_DEFICIT_HARD_MIN_HP - eps
+            and c["loss"] <= ENIGMA_DEFICIT_HARD_MAX_LOSS + eps
             and c["find"] <= ENIGMA_DEFICIT_HARD_MAX_FIND + eps
             and c["e"] >= max(0.5, ENIGMA_DEFICIT_HARD_E_RATIO * c["loss"], best["e"]) - eps
         )
@@ -4642,7 +4644,7 @@ class Enigma19PlusStrategy(EnigmaPlusMixin, Enigma19Strategy):
     SETTING_DEFAULTS = {**Enigma19Strategy.SETTING_DEFAULTS, **EnigmaPlusMixin.PLUS_DEFAULTS, **DEFICIT_DEFAULTS}
 
     def _opening_deficit_move(self, player):
-        """序盤の劣勢: 窓の中で、9段も打つ少し損な手を返す（無ければ None＝従来の選択のまま）。spec 2026-12-19-enigma-opening-deficit-design.md。
+        """序盤の劣勢: 窓の中で、9段も打つ損な手を返す（無ければ None＝従来の選択のまま）。spec 2026-12-19-enigma-opening-deficit-design.md。
 
         9段 humanPolicy の高い順に ENIGMA_DEFICIT_PROBES 手を最善手と同じ深さの子局面で検証し、`enigma_deficit_pick` で選ぶ。
         勝率の下限（min_winrate）は見ない＝深さは `opening_deficit_stop` / `_limit` だけで決まる。最善手が 9段のほぼ必ず
