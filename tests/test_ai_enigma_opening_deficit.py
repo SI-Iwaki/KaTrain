@@ -17,6 +17,7 @@ from katrain.core.ai import (
     Enigma19PlusStrategy,
     Enigma19Strategy,
     enigma_deficit_pick,
+    enigma_deficit_swap_pick,
 )
 from katrain.core.constants import AI_OPTION_VALUES
 from katrain.core.sgf_parser import Move
@@ -87,6 +88,59 @@ class TestPick:
         assert enigma_deficit_pick([entry("C3", 1.0, 0.2)], "Q16", 5.0) == (None, [])
 
 
+class TestSwapPick:
+    """最善手を、受けにくさを落とさずに替えられる自然な手へ替える（spec §8）。"""
+
+    def pick(self, *alts, lead=20.0, best_hp=0.30, best_e=4.0):
+        best = entry("Q16", 0.0, best_hp, e=best_e, find=0.05, best_lead=lead)
+        c = enigma_deficit_swap_pick([best, *alts], "Q16")
+        return c and c["gtp"]
+
+    def test_a_free_natural_move_whose_reply_is_not_easier(self):
+        assert self.pick(entry("C3", 0.2, 0.2, e=1.2, find=0.9), best_e=1.0) == "C3"
+        assert self.pick(entry("C3", 0.2, 0.2, e=1.1, find=0.1), best_e=1.0) is None  # 損を引くと最善手に届かない
+        assert self.pick(entry("C3", -0.5, 0.2, e=0.6, find=0.9), best_e=1.0) == "C3"  # 最善手より良い手はそのぶん足す
+        assert self.pick(entry("C3", 0.3, 0.2, e=1.9, find=0.1), best_e=1.0) is None  # 損な手は enigma_deficit_pick の担当
+        assert self.pick(entry("C3", 0.0, 0.14, e=1.2), best_e=1.0, best_hp=0.5) is None
+
+    def test_a_free_natural_move_when_the_best_move_is_no_trap(self):
+        assert self.pick(entry("C3", 0.29, 0.2, e=0.3, find=1.0), best_e=0.49) == "C3"
+        assert self.pick(entry("C3", 0.29, 0.2, e=0.28, find=1.0), best_e=0.49) is None  # 受けが易しくなりすぎる
+        assert self.pick(entry("C3", 0.29, 0.2, e=0.4, find=1.0), best_e=0.5) is None
+        assert self.pick(entry("C3", 0.3, 0.2, e=0.3, find=1.0), best_e=0.49) is None
+
+    def test_a_big_trap_is_swapped_only_for_another_big_trap(self):
+        alt = entry("C3", 1.0, 0.2, e=2.1, find=0.25)
+        assert self.pick(alt, best_e=3.0) == "C3" and self.pick(alt, best_e=2.0) == "C3"
+        assert self.pick(alt, best_e=1.9) is None
+        assert self.pick(alt, best_e=3.1) is None  # 罠が 3 割を超えて小さくなる
+        assert self.pick(entry("C3", 1.0, 0.2, e=1.9, find=0.1), best_e=2.0) is None
+        assert self.pick(entry("C3", 1.0, 0.2, e=3.0, find=0.26)) is None  # 正しい受けが見つけやすい
+
+    def test_a_big_loss_needs_a_winning_lead(self):
+        assert self.pick(entry("C3", 10.0, 0.2, e=3.0, find=0.1), lead=15.0) == "C3"
+        assert self.pick(entry("C3", 10.1, 0.2, e=3.0, find=0.1), lead=15.0) is None
+        assert self.pick(entry("C3", 2.1, 0.2, e=3.0, find=0.1), lead=14.9) is None
+        assert self.pick(entry("C3", 2.0, 0.2, e=3.0, find=0.1), lead=-5.0) == "C3"
+
+    def test_the_move_must_be_natural(self):
+        assert self.pick(entry("C3", 1.0, 0.09, e=5.0, find=0.1)) is None
+        assert self.pick(entry("C3", 1.0, 0.14, e=5.0, find=0.1), best_hp=0.50) is None
+        assert self.pick(entry("C3", 1.0, 0.15, e=5.0, find=0.1), best_hp=0.50) == "C3"
+        assert self.pick(entry("C3", 1.0, 0.30, e=5.0, find=0.1), best_hp=0.70) is None  # 9段のほぼ必ず打つ手
+
+    def test_order_is_the_trap_minus_the_loss_then_the_most_natural(self):
+        a, b = entry("C3", 5.0, 0.4, e=6.0, find=0.1), entry("D4", 0.5, 0.2, e=3.0, find=0.1)
+        assert self.pick(a, b) == "D4"
+        # 差が 0.3 目以内なら 9段がいちばん打つ手。損がマイナス（最善手より良い）でも加点しない
+        assert self.pick(entry("C3", 0.0, 0.2, e=3.3, find=0.1), entry("D4", 0.0, 0.3, e=3.0, find=0.1)) == "D4"
+        assert self.pick(entry("C3", 0.0, 0.2, e=3.4, find=0.1), entry("D4", -1.0, 0.3, e=3.0, find=0.1)) == "C3"
+
+    def test_missing_entries(self):
+        assert enigma_deficit_swap_pick([], "Q16") is None
+        assert self.pick(entry("pass", 0.0, 0.9, e=9.0, find=0.0)) is None
+
+
 class TestSettings:
     def test_only_19plus_has_the_keys_and_defaults_match_the_gui(self):
         assert Enigma19PlusStrategy.DEFICIT_DEFAULTS == {
@@ -101,6 +155,7 @@ class TestSettings:
     def test_other_boards_and_the_base_never_fire(self):
         for cls in (Enigma9PlusStrategy, Enigma13PlusStrategy, Enigma19Strategy):
             assert H._stub(cls, ON)._opening_deficit_move("B") is None, cls.__name__
+            assert H._stub(cls, ON)._deficit_swap("Q16", "B") is None, cls.__name__
 
 
 # 子局面ごとの (打った後のリード, 勝率, E, find)。最善手 Q16 のリード 0.5 が基準
@@ -217,3 +272,46 @@ class TestGenerateMove:
         s, move, logs, _q = self.run(monkeypatch, ON, hp={"Q16": 0.60, "C3": 0.10})
         assert move == "R4" and any("Deficit: none" in m for m in logs)
         assert s.ring_decision == {"kind": "best", "trap": False}
+
+
+# 最善手 Q16 が大きい罠（E 4）・D4 も 9段が打つ大きい罠（損 6）・C3 は損だが罠でない
+TRAPS = {"Q16": (20.0, 0.99, 4.0, 0.05), "D4": (14.0, 0.98, 3.0, 0.1), "C3": (19.0, 0.99, 0.3, 0.9)}
+
+
+class TestSwap:
+    """結局最善手を打つ出口でだけ働き、外しや罠を選んだ手番・窓の外・OFF は変わらない。"""
+
+    def run(self, monkeypatch, settings, **kw):
+        kw = {"lead": 20.0, "table": TRAPS, **kw}
+        s, logs, queries = make(monkeypatch, {P + "opening_humanstyle_moves": 0, **settings}, **kw)
+        return s, s.generate_move()[0].gtp(), logs, queries
+
+    def test_swaps_when_no_other_move_is_admissible(self, monkeypatch):
+        s, move, logs, queries = self.run(monkeypatch, ON)
+        assert move == "D4" and any("Deficit swap: played D4 (lead 20.00 -> 14.00, vloss=6.00," in m for m in logs)
+        assert queries == ["Deficit hp", ["Q16", "D4", "C3"]]  # 追加クエリ 0 本
+        assert s.ring_decision["phase"] == "deficit swap" and s.ring_decision["trap"] is False
+
+    def test_off_and_outside_the_window_play_the_best_move(self, monkeypatch):
+        assert self.run(monkeypatch, {})[1] == "Q16"
+        assert self.run(monkeypatch, ON, depth=60)[1] == "Q16"
+
+    def test_entries_do_not_leak_into_the_next_turn(self, monkeypatch):
+        s, _move, _logs, _q = self.run(monkeypatch, ON)
+        s.cn.depth = 60
+        assert s.generate_move()[0].gtp() == "Q16"
+
+    def test_the_best_move_exit_after_scoring(self, monkeypatch):
+        """net 比べで最善手が勝った手番でも、出口で罠どうしの差し替えを見る。"""
+        cands = [
+            {"move": g, "pointsLost": l, "relativePointsLost": l, "visits": 100, "winrate": 0.01}
+            for g, l in (("Q16", 0.0), ("C3", 1.0))
+        ]
+        for settings, want in ((ON, "D4"), ({}, "Q16")):
+            s, logs, _q = make(monkeypatch, {P + "opening_humanstyle_moves": 0, **settings}, lead=20.0, table=TRAPS)
+            s.cn.candidate_moves = cands
+            array = H._hp_array(19, HP)
+            probe = s._probe_children
+            s._probe_children = lambda gtps, pl, parent_hp=False: (probe(gtps, pl)[0], {"humanPolicy": array})
+            assert s.generate_move()[0].gtp() == want, [m for m in logs if "Score" in m or "Pool" in m]
+            assert any(m.endswith("best move") for m in logs if "confusion race" in m) is (want == "Q16")

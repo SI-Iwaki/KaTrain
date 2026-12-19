@@ -2124,6 +2124,13 @@ ENIGMA_DEFICIT_HARD_E_RATIO = 0.3  # 難しい手: E が max(0.5 目, 損 × こ
 # 珍しい手を打つと不自然に見える）。前者が ENIGMA9_NATURAL_FORCED_HP 以上なら手番ごと見送る
 ENIGMA_DEFICIT_CLEAR_HP = 0.50
 ENIGMA_DEFICIT_CLEAR_MIN_HP = 0.15
+# 最善手の差し替え（同 spec §8）: 窓の中で結局最善手を打つ手番だけ、受けにくさを落とさずに替えられる自然な手へ替える。
+# 大きい罠どうしなら、リードが前者以上のとき損は後者まで（ユーザーの決定＝勝勢なら自然な罠で 10 目の損も可）、届かなければ 2 目まで
+ENIGMA_DEFICIT_SWAP_WINNING_LEAD = 15.0
+ENIGMA_DEFICIT_SWAP_WINNING_LOSS = 10.0
+ENIGMA_DEFICIT_SWAP_LOSS = 2.0
+ENIGMA_DEFICIT_SWAP_MAX_FIND = 0.25  # 替える先の罠の正しい受けを 9段が打つ割合の上限（ほかの罠の資格と同じ値）
+ENIGMA_DEFICIT_SWAP_E_RATIO = 0.7    # 替える先の罠の E は最善手の E のこの割合以上（受けにくさを保つ＝ユーザーの条件）
 
 # 「二段の漏斗」: 9路の通常解析（1000visits・wRN=0.04）は visits を1〜3手に集中させる
 # ため、visits >= 10 の候補だけでは外し候補が 0〜1 手しか残らない（実測 2026-08-10・
@@ -2872,6 +2879,45 @@ def enigma_deficit_pick(entries, best_gtp, limit):
     return max(ok, key=lambda c: c["loss"] + ENIGMA_DEFICIT_E_WEIGHT * c["e"], default=None), guarded
 
 
+def enigma_deficit_swap_pick(entries, best_gtp):
+    """最善手の差し替え（難解＋19路・序盤の劣勢の窓の中）で、最善手の代わりに打つ手を返す純関数（無ければ None）。
+
+    entries は `enigma_deficit_pick` と同じ。9段 humanPolicy が ENIGMA_DEFICIT_MIN_HP 以上（最善手が 9段の本命なら
+    ENIGMA_DEFICIT_CLEAR_MIN_HP 以上）の手のうち、次のどちらかを満たす手から、E − max(0, 損) が最大の手と
+    ENIGMA_DEFICIT_MIN_LOSS 以内の差の中で 9段がいちばん打つ手を返す:
+      - ほぼ損が無く（損 < ENIGMA_DEFICIT_MIN_LOSS）、E − 損 が最善手の E 以上。最善手が罠でない（E < ENIGMA9_NATURAL_TRAP_E）
+        なら E が ENIGMA9_MIN_DELTA_E まで下がってもよい
+      - 最善手もその手も大きい罠（E >= ENIGMA_DEFICIT_BEST_TRAP_E）で、受けにくさが残り（find <= ENIGMA_DEFICIT_SWAP_MAX_FIND・
+        E が最善手の ENIGMA_DEFICIT_SWAP_E_RATIO 倍以上）、損 <= ENIGMA_DEFICIT_SWAP_LOSS（リードが
+        ENIGMA_DEFICIT_SWAP_WINNING_LEAD 以上なら ENIGMA_DEFICIT_SWAP_WINNING_LOSS）
+    最善手が 9段のほぼ必ず打つ手（ENIGMA9_NATURAL_FORCED_HP 以上）なら替えない。境界は inclusive。
+    """
+    eps = 1e-9
+    best = next((c for c in entries if c["gtp"] == best_gtp), None)
+    if best is None or best["own_hp"] >= ENIGMA9_NATURAL_FORCED_HP:
+        return None
+    trap_e = max(ENIGMA_DEFICIT_BEST_TRAP_E, ENIGMA_DEFICIT_SWAP_E_RATIO * best["e"]) - eps
+    winning = best["lead"] >= ENIGMA_DEFICIT_SWAP_WINNING_LEAD - eps
+    trap_loss = ENIGMA_DEFICIT_SWAP_WINNING_LOSS if winning else ENIGMA_DEFICIT_SWAP_LOSS
+    min_hp = ENIGMA_DEFICIT_CLEAR_MIN_HP if best["own_hp"] >= ENIGMA_DEFICIT_CLEAR_HP - eps else ENIGMA_DEFICIT_MIN_HP
+
+    def free(c):
+        no_trap = best["e"] < ENIGMA9_NATURAL_TRAP_E and c["e"] >= best["e"] - ENIGMA9_MIN_DELTA_E - eps
+        return c["loss"] < ENIGMA_DEFICIT_MIN_LOSS and (no_trap or c["e"] - c["loss"] >= best["e"] - eps)
+
+    def trap(c):
+        hard = min(best["e"], c["e"]) >= trap_e and c["find"] <= ENIGMA_DEFICIT_SWAP_MAX_FIND + eps
+        return hard and c["loss"] <= trap_loss + eps
+
+    ok = [
+        c for c in entries
+        if c["gtp"] not in (best_gtp, "pass") and c["own_hp"] >= min_hp - eps and (free(c) or trap(c))
+    ]
+    value = {c["gtp"]: c["e"] - max(0.0, c["loss"]) for c in ok}
+    top = max(value.values(), default=0.0) - ENIGMA_DEFICIT_MIN_LOSS - eps
+    return max((c for c in ok if value[c["gtp"]] >= top), key=lambda c: c["own_hp"], default=None)
+
+
 def enigma9_gamble_window(depth, until_move):
     """序盤の賭け罠（`<prefix>_gamble_until_move`）の窓の中か。0 以下で OFF。
 
@@ -3232,6 +3278,10 @@ class Enigma9Strategy(AIStrategy):
 
     def _opening_deficit_move(self, player):
         """序盤の劣勢（spec 2026-12-19-enigma-opening-deficit-design.md）で打つ手。基底は None＝OFF（ビット同一）。難解＋19路だけが上書きする。"""
+        return None
+
+    def _deficit_swap(self, best_gtp, player):
+        """最善手の差し替え（同 spec §8）。結局最善手を打つ手番で呼ばれる。基底は None＝OFF（ビット同一）。難解＋19路だけが上書きする。"""
         return None
 
     def _opening_natural_move(self, move, player):
@@ -4067,7 +4117,8 @@ class Enigma9Strategy(AIStrategy):
             f"(trusted={n_trusted}, of {len(candidates)}, searched>={ENIGMA9_POOL_MIN_VISITS}: {n_searched})"
         )
         if not pool and over_win is None:
-            return self._best_move(
+            swap = None if in_yose else self._deficit_swap(best_gtp, player)
+            return swap or self._best_move(
                 f"{self.LABEL}: no admissible deviation (cap {cap:.2f}), playing best move."
             )
         # 捨て身の罠の窓が開いている手番は pool が空でも先へ進む（最善手以外が全部 cap の外にある一本道の
@@ -4109,7 +4160,8 @@ class Enigma9Strategy(AIStrategy):
             )
 
         if not pool and not over_picks:
-            return self._best_move(
+            swap = None if in_yose else self._deficit_swap(best_gtp, player)
+            return swap or self._best_move(
                 f"{self.LABEL}: no admissible deviation (cap {cap:.2f}), playing best move."
             )
 
@@ -4373,6 +4425,9 @@ class Enigma9Strategy(AIStrategy):
                     )
                 else:
                     self._log(f"Natural: none ({phase}, best E={best_e_txt}, unprobed={unprobed})")
+            swap = None if in_yose else self._deficit_swap(best_gtp, player)
+            if swap is not None:
+                return swap
             self._log("Best move wins the confusion race -> best move")
             self._start_ponder(best_gtp, probes.get(best_gtp), player)
             return self._best_move(
@@ -4649,7 +4704,9 @@ class Enigma19PlusStrategy(EnigmaPlusMixin, Enigma19Strategy):
         9段 humanPolicy の高い順に ENIGMA_DEFICIT_PROBES 手を最善手と同じ深さの子局面で検証し、`enigma_deficit_pick` で選ぶ。
         勝率の下限（min_winrate）は見ない＝深さは `opening_deficit_stop` / `_limit` だけで決まる。最善手が 9段のほぼ必ず
         打つ手（`ENIGMA9_NATURAL_FORCED_HP` 以上）の手番は見送る。窓の外・OFF・リードが stop まで沈んだ手番は追加クエリ 0 本。
+        調べた候補は `_deficit_entries` に残し、結局最善手を打つ手番の `_deficit_swap` が使う（追加クエリ 0 本）。
         """
+        self._deficit_entries = []
         depth = self.cn.depth
         if not ENIGMA_DEFICIT_START <= depth < int(self._setting("opening_deficit_until_move") or 0):
             return None
@@ -4704,6 +4761,7 @@ class Enigma19PlusStrategy(EnigmaPlusMixin, Enigma19Strategy):
                 "gtp": gtp, "loss": best_lead - lead_after, "lead": lead_after, "own_hp": hp_of(gtp),
                 "e": e, "find": enigma9_reply_findability(replies, reply_hp),
             })
+        self._deficit_entries = entries
         pick, guarded = enigma_deficit_pick(entries, best_gtp, float(self._setting("opening_deficit_limit")))
         if guarded:
             self._log(
@@ -4711,7 +4769,10 @@ class Enigma19PlusStrategy(EnigmaPlusMixin, Enigma19Strategy):
                 f"({best_gtp} hp={entries[0]['own_hp']:.0%})"
             )
         if pick is None:
-            self._log(f"Deficit: none (lead {lead:.2f}, natural {len(entries) - 1})")
+            self._log(
+                f"Deficit: none (lead {lead:.2f}, natural {len(entries) - 1}, best E={entries[0]['e']:.2f} "
+                f"hp={entries[0]['own_hp']:.3f})"
+            )
             return None
         kind = "natural" if pick["own_hp"] >= ENIGMA_DEFICIT_MIN_HP else "hard"
         self._log(
@@ -4724,6 +4785,31 @@ class Enigma19PlusStrategy(EnigmaPlusMixin, Enigma19Strategy):
             Move.from_gtp(pick["gtp"], player=player),
             f"{self.LABEL}: opening deficit move {pick['gtp']} (verified loss {pick['loss']:.2f}, lead "
             f"{lead:.2f} -> {pick['lead']:.2f} if answered correctly, 9d policy {pick['own_hp']:.1%}) instead of {best_gtp}.",
+        )
+
+    def _deficit_swap(self, best_gtp, player):
+        """最善手の差し替え: 受けにくさを落とさずに替えられる自然な手を返す（無ければ None＝最善手のまま）。
+
+        候補は同じ手番の `_opening_deficit_move` が子局面で検証したもの＝窓の中だけで働き、追加クエリは 0 本。
+        """
+        entries = self._deficit_entries
+        pick = enigma_deficit_swap_pick(entries, best_gtp)
+        if pick is None:
+            return None
+        best = next(c for c in entries if c["gtp"] == best_gtp)
+        self._log(
+            f"Deficit swap: played {pick['gtp']} (lead {best['lead']:.2f} -> {pick['lead']:.2f}, vloss={pick['loss']:.2f}, "
+            f"E={pick['e']:.2f} vs best {best['e']:.2f}, find_hp={pick['find']:.3f} vs {best['find']:.3f}, "
+            f"own_hp={pick['own_hp']:.3f} vs {best['own_hp']:.3f}) instead of {best_gtp}"
+        )
+        delta_e = pick["e"] - best["e"]
+        self.ring_decision = {
+            "kind": "natural", "phase": "deficit swap", "delta_e": delta_e, "trap": delta_e >= TRAP_MIN_DELTA_E,
+        }
+        return (
+            Move.from_gtp(pick["gtp"], player=player),
+            f"{self.LABEL}: equally hard natural move {pick['gtp']} (verified loss {pick['loss']:.2f}, expected punish {pick['e']:.2f} vs "
+            f"best {best['e']:.2f}, 9d policy {pick['own_hp']:.1%}) instead of {best_gtp}.",
         )
 
 

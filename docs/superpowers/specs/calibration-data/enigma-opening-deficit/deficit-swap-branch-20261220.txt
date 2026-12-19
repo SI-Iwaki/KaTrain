@@ -1,0 +1,56 @@
+positions: 34
+[1/34] game_20261220_015929 d32 lead +3 R10 hp 0.19 E 0.8 -> L4 hp 0.28 loss -0.4 E 0.8 | best: 0.8 0.6 0.5 =0.1 | swap: 0.9 0.5 =0.8 0.8
+[2/34] game_20261220_020553 d53 lead +10 Q9 hp 0.01 E 1.6 -> N5 hp 0.95 loss -1.6 E 1.0 | best: 0.6 0.8 1.8 1.3 | swap: 0.5 1.7 1.7 =0.6
+[3/34] game_20261220_020553 d105 lead +50 M2 hp 0.04 E 5.4 -> F13 hp 0.29 loss +5.3 E 5.2 | best: 1.5 =3.2 2.7 =5.4 | swap: 1.6 0.2 3.9 4.7
+[4/34] game_20261220_024123 d34 lead +19 J2 hp 0.04 E 4.7 -> B8 hp 0.19 loss +4.0 E 2.8 | best: =5.4 =6.3 5.9 7.4 | swap: =0.1 2.5 2.8 1.0
+[5/34] game_20261220_024123 d36 lead +23 B3 hp 0.54 E 7.6 -> B8 hp 0.31 loss +3.1 E 6.8 | best: 2.3 0.3 0.4 1.2 | swap: 2.9 2.2 0.1 0.4
+[6/34] game_20261220_024123 d78 lead +69 J6 hp 0.07 E 4.3 -> G8 hp 0.46 loss +4.6 E 2.2 | best: 5.5 =7.0 7.5 7.5 | swap: 5.2 =5.7 3.0 7.0
+[7/34] CAPTRAP_3601_W d17 lead -0 H16 hp 0.05 E 0.2 -> D17 hp 0.95 loss +0.2 E 0.4 | best: 0.8 =0.5 =0.2 0.0 | swap: =0.6 =0.8 0.5 1.8
+[8/34] CAPTRAP_3601_W d35 lead +1 E18 hp 0.02 E 0.0 -> Q13 hp 0.63 loss -0.0 E 0.4 | best: 0.3 =0.0 =0.0 1.9 | swap: =0.0 =0.7 0.0 0.4
+[9/34] CAPTRAP_3601_W d73 lead -4 O15 hp 0.03 E 4.5 -> P15 hp 0.14 loss +1.2 E 4.5 | best: =3.6 0.1 3.2 1.0 | swap: =2.9 0.1 3.4 1.4
+[10/34] CAPTRAP_3602_B d14 lead -0 S6 hp 0.61 E 0.0 -> R5 hp 0.38 loss +0.1 E 0.0 | best: 0.4 0.1 =0.0 =0.1 | swap: 0.1 0.1 =0.2 =0.0
+[11/34] CAPTRAP_3602_B d86 lead +38 J18 hp 0.61 E 5.2 -> L18 hp 0.28 loss +7.1 E 4.4 | best: 5.9 1.7 =1.9 1.9 | swap: =7.3 5.7 3.7 7.2
+[12/34] CAPTRAP_3603_W d33 lead -1 K16 hp 0.00 E 0.4 -> E17 hp 0.68 loss -0.1 E 0.9 | best: 0.7 =0.8 1.1 2.0 | swap: =0.2 1.0 =0.7 0.9
+[13/34] CAPTRAP_3603_W d55 lead -7 B13 hp 0.47 E 0.0 -> E12 hp 0.48 loss +0.1 E 0.0 | best: 0.0 =0.1 0.4 0.4 | swap: =0.0 =0.1 0.4 0.4
+[14/34] CAPTRAP_3603_W d57 lead -7 B16 hp 0.07 E 0.0 -> E12 hp 0.93 loss +0.1 E 0.0 | best: 1.8 1.4 0.1 1.4 | swap: =0.1 0.4 0.3 =1.9
+[15/34] CAPTRAP_3604_B d12 lead +0 C12 hp 0.11 E 0.1 -> F17 hp 0.44 loss +0.2 E 0.2 | best: =0.0 =0.1 0.3 =0.0 | swap: =0.0 0.1 =0.0 0.1
+[16/34] CAPTRAP_3604_B d42 lead +0 S15 hp 0.50 E 0.3 -> P14 hp 0.50 loss +0.2 E 0.2 | best: 0.9 =0.6 =0.0 =0.0 | swap: 0.4 =0.2 =0.0 =0.0
+[17/34] CAPTRAP_3604_B d78 lead -7 J7 hp 0.03 E 2.5 -> J10 hp 0.46 loss +0.6 E 2.1 | best: 4.2 =1.8 1.1 0.0 | swap: 2.4 =0.7 0.5 0.7
+[18/34] CAPTRAP_3605_W d19 lead +1 E6 hp 0.62 E 0.1 -> C3 hp 0.26 loss -0.0 E 0.1 | best: 0.3 0.0 0.1 0.1 | swap: 0.7 =0.3 0.0 0.0
+[19/34] CAPTRAP_3605_W d65 lead -13 B3 hp 0.00 E 0.9 -> H7 hp 0.91 loss -1.1 E 0.4 | best: 2.5 2.0 2.8 2.5 | swap: 0.4 0.4 0.2 =0.1
+[20/34] CAPTRAP_3605_W d97 lead -10 E17 hp 0.17 E 0.1 -> B17 hp 0.83 loss +0.0 E 0.0 | best: 0.0 0.8 0.7 0.5 | swap: =0.3 0.6 1.7 1.2
+[21/34] CAPTRAP_3606_B d44 lead -3 F12 hp 0.07 E 0.3 -> E11 hp 0.75 loss +0.2 E 0.6 | best: =1.1 0.8 1.4 0.5 | swap: 0.1 0.3 1.8 0.8
+[22/34] CAPTRAP_3607_W d13 lead +0 D14 hp 0.04 E 0.2 -> C14 hp 0.45 loss +0.0 E 0.0 | best: 0.3 0.5 0.5 2.0 | swap: 0.1 1.2 0.5 1.4
+[23/34] CAPTRAP_3607_W d17 lead +0 D3 hp 0.08 E 0.0 -> C4 hp 0.92 loss -0.0 E 0.0 | best: 0.0 0.4 0.5 0.5 | swap: 0.0 =0.0 0.3 0.8
+[24/34] CAPTRAP_3607_W d33 lead +1 G10 hp 0.16 E 0.1 -> H11 hp 0.68 loss +0.2 E 0.1 | best: 0.2 0.4 0.5 0.3 | swap: =0.2 0.1 =0.3 1.1
+[25/34] CAPTRAP_3608_B d14 lead +0 E4 hp 0.58 E 0.1 -> F3 hp 0.40 loss +0.1 E 0.2 | best: 0.1 0.1 0.1 0.2 | swap: 0.1 =0.0 =0.0 0.0
+[26/34] CAPTRAP_3609_W d13 lead +1 Q5 hp 0.31 E 0.0 -> F4 hp 0.51 loss +0.3 E 0.1 | best: =0.0 0.2 0.0 0.4 | swap: 0.6 =0.0 0.0 0.0
+[27/34] CAPTRAP_3609_W d87 lead -0 D12 hp 0.65 E 3.1 -> C13 hp 0.26 loss +0.0 E 2.4 | best: 2.5 =0.9 1.4 0.1 | swap: =0.0 4.7 2.1 0.5
+[28/34] CAPTRAP_3609_W d101 lead -4 H14 hp 0.37 E 6.2 -> G14 hp 0.27 loss +1.1 E 3.0 | best: =0.0 =0.0 5.7 3.9 | swap: 0.0 =0.0 =0.0 =3.6
+[29/34] CAPTRAP_3609_W d109 lead +21 G10 hp 0.55 E 7.9 -> B4 hp 0.17 loss +7.2 E 3.6 | best: 1.0 0.9 =0.5 =0.9 | swap: =1.0 3.9 0.1 1.2
+[30/34] CAPTRAP_3610_B d14 lead -0 F16 hp 0.17 E 0.0 -> D18 hp 0.43 loss +0.0 E 0.0 | best: =0.0 0.4 0.6 0.4 | swap: 0.0 0.1 0.0 0.0
+[31/34] CAPTRAP_3611_W d19 lead -1 B16 hp 0.01 E 0.1 -> D10 hp 0.41 loss +0.3 E 0.4 | best: 0.0 0.4 =0.0 =0.5 | swap: =0.0 0.0 0.1 2.8
+[32/34] CAPTRAP_3611_W d23 lead -1 E9 hp 0.29 E 0.0 -> C9 hp 0.71 loss +0.0 E 0.0 | best: 0.3 0.4 =0.2 0.8 | swap: 0.2 =0.6 =0.0 0.0
+[33/34] CAPTRAP_3611_W d25 lead -1 E8 hp 0.12 E 0.1 -> D7 hp 0.87 loss +0.0 E 0.4 | best: 1.0 0.0 0.0 0.1 | swap: 0.5 =0.1 0.8 0.1
+[34/34] CAPTRAP_3611_W d73 lead -14 J15 hp 0.25 E 0.1 -> M15 hp 0.59 loss +0.3 E 0.1 | best: 0.1 0.4 1.0 =0.0 | swap: 0.7 0.1 0.9 =0.0
+
+all: 34 positions / 14 games. swap: loss +0.98, E 1.27 vs best 1.68
+  next 4 turns best moves played  best  1.03 swap  1.26 diff +0.24 [-0.09,+0.56]
+  next 4 turns sum of E           best  4.89 swap  4.08 diff -0.81 [-2.35,+0.73]
+  next 4 turns moves with E>=1    best  1.29 swap  1.09 diff -0.21 [-0.60,+0.19]
+  next 4 turns moves with E>=2    best  0.71 swap  0.65 diff -0.06 [-0.41,+0.29]
+  lead after 4 turns (n=34): diff +0.54 [-0.98,+2.05]
+
+free: 25 positions / 13 games. swap: loss -0.03, E 0.34 vs best 0.34
+  next 4 turns best moves played  best  0.92 swap  1.36 diff +0.44 [+0.08,+0.80]
+  next 4 turns sum of E           best  2.29 swap  1.99 diff -0.30 [-1.12,+0.51]
+  next 4 turns moves with E>=1    best  0.72 swap  0.52 diff -0.20 [-0.67,+0.27]
+  next 4 turns moves with E>=2    best  0.24 swap  0.12 diff -0.12 [-0.47,+0.23]
+  lead after 4 turns (n=25): diff +0.90 [+0.17,+1.63]
+
+big trap: 9 positions / 6 games. swap: loss +3.80, E 3.86 vs best 5.38
+  next 4 turns best moves played  best  1.33 swap  1.00 diff -0.33 [-0.90,+0.23]
+  next 4 turns sum of E           best 12.11 swap  9.89 diff -2.22 [-7.69,+3.25]
+  next 4 turns moves with E>=1    best  2.89 swap  2.67 diff -0.22 [-1.01,+0.56]
+  next 4 turns moves with E>=2    best  2.00 swap  2.11 diff +0.11 [-0.84,+1.06]
+  lead after 4 turns (n=9): diff -0.47 [-6.00,+5.06]

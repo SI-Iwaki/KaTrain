@@ -116,3 +116,14 @@ OLD/NEW/TRAP と `20261220_0021_deficit-cap`・CAP/CAPTRAP。seed 3600〜3611・
 
 - 着手時間の最大は OLD 4.0 秒・NEW 4.3 秒・TRAP 3.9 秒。
 - 計測は `rule_selfplay.py` が `enigma_deficit_pick` だけを差し替える。`deficit_rule=0` は変更前の規則、`4` が本体に入れた規則（乱数の局面 20000 個で本体と一致）。`1`・`2`・`3` は比べただけの案。
+
+## 最善手の差し替え（2026-12-20）
+
+結論と表は spec §8。
+
+- 回数: `deficit_swap_stock.py` で、実戦 4 局（`deficit-swap-stock-real-20261220.json`。棋譜は `calibration-data/selfplay/recon_logs.py` でログから復元）と
+  自己対局 CAPTRAP 12 局（`deficit-swap-stock-selfplay-20261220.json`）の 4〜109 手目の全手番を 1 回ずつ。1 局 2〜3 分。この計測を走らせたときの本体は
+  「大きい罠どうし」だけで、「ほぼ損の無い手」の回数は保存した候補（`entries`）に最終の `enigma_deficit_swap_pick` を掛けて数えた。
+- 2 分岐: `deficit_swap_branch.py`（`deficit-swap-branch-20261220.txt` が全文）。最初の版で差し替えが働いた 34 手番すべて。約 17 分。受けにくさの条件（正しい受けの割合 25% 以下・E が最善手の 7 割以上）を足した最終の規則では 28 手番が残り、打つ手は同じ。spec §8.4 はその 28 手番の集計（全文 txt の表は 34 手番）。
+- 損 0.3 目未満の自然な手の条件の比較（自己対局 11 局）: 「E − 損 が最善手の E 以上」だけなら 0.73 回/局、「または最善手の E が 0.5 未満で、E の下がりが 0.2 目以内」を足して
+  1.64 回/局（E 0.16 → 0.20・9段の割合 22 → 60%）。
