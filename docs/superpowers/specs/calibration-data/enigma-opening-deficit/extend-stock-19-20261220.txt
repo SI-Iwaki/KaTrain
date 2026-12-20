@@ -1,0 +1,39 @@
+13 games, 1191 AI moves in total, 472 of them after move 110
+  lead>=10 every move          turns  469 | best 183->158 (-1.92/game, -2.1% of all moves) | loss/game 67.7->92.5 | E/game 139.7->141.0 | min lead left +0.8
+  lead>=10 every move, no yose turns  439 | best 165->143 (-1.69/game, -1.8% of all moves) | loss/game 66.7->89.8 | E/game 132.6->133.5 | min lead left +0.8
+  lead>=10 checked once (12 games) turns  445 | best 172->149 (-1.77/game, -1.9% of all moves) | loss/game 65.1->87.6 | E/game 132.3->132.7 | min lead left +0.8
+  lead>=15 every move          turns  459 | best 179->155 (-1.85/game, -2.0% of all moves) | loss/game 67.6->90.9 | E/game 137.9->139.2 | min lead left +13.1
+  lead>=15 every move, no yose turns  429 | best 161->140 (-1.62/game, -1.8% of all moves) | loss/game 66.5->88.2 | E/game 130.8->131.7 | min lead left +13.1
+  lead>=15 checked once (9 games) turns  315 | best 115->102 (-1.00/game, -1.1% of all moves) | loss/game 52.3->67.9 | E/game 105.0->105.0 | min lead left +15.8
+  lead>=20 every move          turns  440 | best 172->149 (-1.77/game, -1.9% of all moves) | loss/game 66.7->89.6 | E/game 135.4->136.7 | min lead left +15.8
+  lead>=20 every move, no yose turns  410 | best 154->134 (-1.54/game, -1.7% of all moves) | loss/game 65.6->86.9 | E/game 128.3->129.2 | min lead left +15.8
+  lead>=20 checked once (9 games) turns  315 | best 115->102 (-1.00/game, -1.1% of all moves) | loss/game 52.3->67.9 | E/game 105.0->105.0 | min lead left +15.8
+  lead>=25 every move          turns  432 | best 168->145 (-1.77/game, -1.9% of all moves) | loss/game 66.5->88.9 | E/game 133.1->134.5 | min lead left +16.4
+  lead>=25 every move, no yose turns  402 | best 150->130 (-1.54/game, -1.7% of all moves) | loss/game 65.5->86.3 | E/game 126.1->127.0 | min lead left +16.4
+  lead>=25 checked once (9 games) turns  279 | best 108->98 (-0.77/game, -0.8% of all moves) | loss/game 43.8->55.4 | E/game 94.8->95.3 | min lead left +20.7
+  lead>=30 every move          turns  397 | best 156->135 (-1.62/game, -1.8% of all moves) | loss/game 62.3->81.8 | E/game 126.0->126.8 | min lead left +18.5
+  lead>=30 every move, no yose turns  367 | best 138->120 (-1.38/game, -1.5% of all moves) | loss/game 61.2->79.1 | E/game 118.9->119.3 | min lead left +18.5
+  lead>=30 checked once (7 games) turns  252 | best 96->86 (-0.77/game, -0.8% of all moves) | loss/game 40.1->51.7 | E/game 87.7->88.0 | min lead left +34.5
+  lead>=40 every move          turns  359 | best 147->127 (-1.54/game, -1.7% of all moves) | loss/game 55.8->73.0 | E/game 115.6->117.1 | min lead left +26.7
+  lead>=40 every move, no yose turns  329 | best 129->112 (-1.31/game, -1.4% of all moves) | loss/game 54.7->70.4 | E/game 108.6->109.6 | min lead left +26.7
+  lead>=40 checked once (4 games) turns  171 | best 71->61 (-0.77/game, -0.8% of all moves) | loss/game 28.8->36.7 | E/game 65.2->65.4 | min lead left +55.3
+
+lead>=20 every move: per-game change of best moves [0, 0, -6, -3, 0, -1, -4, -3, -2, -1, 0, -1, -2], mean -1.77 [-2.77,-0.85]; now vs repeat: best 172 vs 173, different move 73
+  now -> ext: {('best', 'same'): 141, ('trap', 'same'): 127, ('trap', 'deficit'): 64, ('natural', 'same'): 28, ('trap', 'trap'): 18, ('best', 'swap'): 13, ('natural', 'deficit'): 9, ('best', 'deficit'): 9, ('trap', 'best'): 7, ('best', 'trap'): 7, ('natural', 'natural'): 7, ('natural', 'trap'): 5, ('best', 'natural'): 2, ('natural', 'best'): 1, ('trap', 'natural'): 1, ('trap', 'swap'): 1}
+  best -> other (n=31): loss 0.00->5.20 | e 4.36->5.05 | find 0.09->0.08 | hp 0.35->0.27 | E>=2: 23->26
+  trap/natural -> other (n=113): loss 2.88->4.13 | e 3.24->3.20 | find 0.14->0.17 | hp 0.16->0.27 | E>=2: 64->70
+  deficit moves 8.5/game, loss mean 4.6 median 3.4 max 16.4, >=10: 13
+  still the best move, by its 9d policy: 0%-50%:26 50%-70%:10 70%-85%:28 85%-95%:34 95%-101%:51
+  game_20261220_145833: lead +40 at the start, +39..+104 after; turns 51, best 16->16
+  game_20261220_210052: lead +59 at the start, +59..+189 after; turns 67, best 32->32
+  game_20261220_185814: lead +15 at the start, +15..+90 after; turns 70, best 27->21
+  game_20261220_042245: lead +68 at the start, +63..+214 after; turns 47, best 14->11
+  game_20261220_022403: lead +31 at the start, +31..+83 after; turns 20, best 9->9
+  game_20261220_152045: lead +14 at the start, +14..+65 after; turns 8, best 7->6
+  game_20261220_020553: lead +67 at the start, +67..+107 after; turns 12, best 7->3
+  game_20261217_190431: lead +83 at the start, +80..+131 after; turns 45, best 18->15
+  game_20261219_042959: lead +37 at the start, +23..+40 after; turns 32, best 5->3
+  game_20261218_013514: lead +29 at the start, +21..+62 after; turns 17, best 2->1
+  game_20261217_204619: lead +26 at the start, +26..+79 after; turns 24, best 12->12
+  game_20261217_011552: lead +11 at the start, +11..+97 after; turns 28, best 14->13
+  game_20261217_122129: lead +5 at the start, +2..+43 after; turns 19, best 9->7
