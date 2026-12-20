@@ -4106,9 +4106,9 @@ class Enigma9Strategy(AIStrategy):
 
         # ---- 自然さの床（9/13/19路・既定 OFF）----
         # 外す先（最善手以外）に要る 9段 humanPolicy の下限。own_rare は「humanPolicy が低いほど加点」で
-        # 人間らしさの下限を持たないため、9段がほぼ打たない手（hp 0.1% 等）へも外していた。判定はプローブの
-        # 後（親 humanSL はプローブと同じバッチ）＝解析条件は変えず採用だけを狭める。通常の外し・賭け罠・
-        # 捨て身の罠・劣勢演出の罠のすべてに効き、最善手は落とさない。0 = OFF＝ビット同一
+        # 人間らしさの下限を持たないため、9段がほぼ打たない手（hp 0.1% 等）へも外していた。通常の外し・賭け罠・
+        # 捨て身の罠・劣勢演出の罠のすべてに効き、最善手は落とさない。0 = OFF＝ビット同一。判定は候補を選んだ後・
+        # 子局面を読む前（spec 2026-12-20-enigma-floor-first-design.md）
         min_own_hp = float(self._setting("min_own_hp") or 0.0)
         if loc_stddev > 0:
             anchor_txt = ", ".join(
@@ -4185,13 +4185,29 @@ class Enigma9Strategy(AIStrategy):
         # _probe_children の docstring）。判定に使う値は不変
         best_cand = next((c for c in candidates if c["gtp"] == best_gtp), None)
         probe_items = ([best_cand] if best_cand else []) + shortlist + over_picks
-        probes, stage_hp = self._probe_children(
-            [c["gtp"] for c in probe_items], player, parent_hp=True
-        )
+        probes = {}
+        if min_own_hp > 0:
+            # 自然さの床が ON なら親 humanSL を先に取り、床で落ちると決まっている候補の子局面は読まない。落とす手は
+            # 読んだ後に落としていたときと同じ＝空いた枠に別の候補を入れない（入れると選ぶ手が変わる）
+            _, stage_hp = self._probe_children([], player, parent_hp=True)
+        else:
+            probes, stage_hp = self._probe_children([c["gtp"] for c in probe_items], player, parent_hp=True)
         if not stage_hp or "humanPolicy" not in stage_hp:
             self._log("HumanSL unavailable -> best move")
             return self._best_move(f"{self.LABEL}: humanSL unavailable, playing best move.")
         own_hp_of = enigma9_hp_lookup(stage_hp["humanPolicy"], self.game.board_size)
+        if min_own_hp > 0:
+            kept = []
+            for c in probe_items:
+                own_hp = own_hp_of(c["gtp"])
+                if c["gtp"] != best_gtp and own_hp < min_own_hp:
+                    self._log(
+                        f"Drop {c['gtp']}: own hp {own_hp:.3f} < floor {min_own_hp:.3f} (raw {c['loss']:.2f}, not probed)"
+                    )
+                else:
+                    kept.append(c)
+            probe_items = kept
+            probes, _ = self._probe_children([c["gtp"] for c in probe_items], player)
 
         # ---- スコアリング（損失・勝率は子局面プローブの検証値で確定）----
         # 親解析で浅くしか読まれなかった候補の生 loss は楽観的なので、採否は
@@ -4219,12 +4235,6 @@ class Enigma9Strategy(AIStrategy):
                 continue
             vloss = best_lead_after - lead_after
             own_hp = own_hp_of(c["gtp"])
-            if c["gtp"] != best_gtp and min_own_hp > 0 and own_hp < min_own_hp:
-                self._log(
-                    f"Drop {c['gtp']}: own hp {own_hp:.3f} < floor {min_own_hp:.3f} "
-                    f"(vloss {vloss:.2f}, raw {c['loss']:.2f})"
-                )
-                continue
             over_route = False
             if c["gtp"] != best_gtp:
                 if vloss > cap:

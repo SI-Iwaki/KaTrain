@@ -47,14 +47,31 @@ class TestNaturalFloorEndToEnd:
         ]  # noqa: E731
         assert strip(a_logs) == strip(b_logs)
 
-    def test_floor_drops_the_unnatural_challenger_after_the_probe(self):
-        off, _ = _underdog_strategy(Enigma13(), "enigma13")
+    def test_floor_drops_the_unnatural_challenger_before_the_probe(self):
+        """床で落ちる手の子局面は読まない（spec 2026-12-20-enigma-floor-first-design.md）。残る手の採点は OFF と同じ。"""
+        off, off_logs = _underdog_strategy(Enigma13(), "enigma13")
         on, logs = _underdog_strategy(Enigma13(), "enigma13", FLOOR)
         assert on.generate_move()[0].gtp() != "K10"
         assert any("Drop K10: own hp 0.000 < floor 0.005" in m for m in logs)
-        assert not any("Score K10" in m for m in logs)
         off.generate_move()
-        assert on.probed == off.probed  # 解析条件は変えない（採用だけを狭める）
+        assert off.probed == [["D4", "K10", "H8"]]  # OFF は従来どおり親 humanSL と同じ 1 バッチ
+        # 先に親 humanSL だけ取り、落とす手を除いた残りを同じ順で読む。空いた枠に別の候補は入れない
+        assert on.probed == [[], ["D4", "H8"]]
+        score = lambda logs, skip=(): [m for m in logs if "Score " in m and not any(g in m for g in skip)]  # noqa: E731
+        assert score(logs) == score(off_logs, skip=("Score K10",))
+
+    def test_everything_floored_probes_only_the_best_move(self):
+        s, _ = _underdog_strategy(Enigma13(), "enigma13", {"enigma13_min_own_hp": 0.9})
+        assert s.generate_move()[0].gtp() == "D4"
+        assert s.probed == [[], ["D4"]]
+
+    def test_humansl_failure_plays_best_without_probing(self):
+        s, logs = _underdog_strategy(Enigma13(), "enigma13", FLOOR)
+        probe = s._probe_children
+        s._probe_children = lambda gtps, pl, parent_hp=False: (probe(gtps, pl)[0], None)
+        assert s.generate_move()[0].gtp() == "D4"
+        assert s.probed == [[]]
+        assert any("HumanSL unavailable" in m for m in logs)
 
     def test_best_move_is_never_dropped(self):
         # 床が最善手の hp（60%）より上でも最善手は落とさない＝外す先が無くなって最善手を打つ
