@@ -977,6 +977,15 @@ msgstr "[13路＋] 序盤の劣勢: 止める劣勢（目）"
 msgid "enigma13plus_opening_deficit_limit"
 msgstr "[13路＋] 序盤の劣勢: 許す最大の劣勢（目）"
 
+msgid "enigma13plus_target_accuracy"
+msgstr "[13路＋] 終局レポート: 目標正確度（0=OFF）"
+
+msgid "enigma13plus_surplus_trap_max_loss"
+msgstr "[13路＋] 終局レポート: 余剰リードの罠上限（目・0=OFF）"
+
+msgid "enigma13plus_forced_hp_guard"
+msgstr "[13路＋] 終局レポート: 本命見送りの上限（%）"
+
 msgid "ai:enigma19plus"
 msgstr "難解＋（19路）"
 
@@ -1093,6 +1102,15 @@ msgstr "[19路＋] 序盤の劣勢: 許す最大の劣勢（目）"
 
 msgid "enigma19plus_opening_fast_moves"
 msgstr "[19路＋] 序盤を速く打つ手数（0=OFF）"
+
+msgid "enigma19plus_target_accuracy"
+msgstr "[19路＋] 終局レポート: 目標正確度（0=OFF）"
+
+msgid "enigma19plus_surplus_trap_max_loss"
+msgstr "[19路＋] 終局レポート: 余剰リードの罠上限（目・0=OFF）"
+
+msgid "enigma19plus_forced_hp_guard"
+msgstr "[19路＋] 終局レポート: 本命見送りの上限（%）"
 
 msgid "ai:mimic13"
 msgstr "擬態（13路）"
@@ -2640,6 +2658,44 @@ msgstr ""
 msgid "aiopt:enigma*_opening_fast_moves"
 msgstr ""
 "序盤を速く打つ手数\nOFF 以外にすると、対局の最初のこの手数まで（両者の手を合わせて数えます）、AI の探索を減らして着手を速くします。働くのは 9段に任せている手番（{p}_opening_humanstyle_moves）だけです。打つ手の損は計測では変わりませんでしたが、最善手と一致する手が 1 局に約 0.5 手増える見込みです。減らした解析は、AI の着手後にエンジンが空いたとき（たいていは対局中、遅くとも AI の最後の着手の後）に元の探索数へ戻します。"
+
+msgid "aiopt:enigma13plus_target_accuracy"
+msgstr ""
+"終局レポート: 目標正確度\nOFF 以外にすると、対局中の自分の正確度（評点）を game_report と同じ式で追跡し、この目標値を上回っている間だけ「分母希釈を超える強めの自然な罠（損 3.5 目以上）」を優先して選びます。ON にすると、自然さの床を候補選択前に適用して空き枠を補充し、0 visit の 9段候補も上位 4 手まで検証対象に加え、最善手への珍しさ加点を止め、ΔE 床では E>=2.0・find<=25% の強い罠を免除します。終局帯でも 10 visits 以上かつ 0.05〜0.10 目損以内の自然な別手へ順序を入れ替えます。13路の標準推奨値は 50、さらに下げたい場合は 45。OFF で従来と同一。"
+
+msgid "aiopt:enigma13plus_surplus_trap_max_loss"
+msgstr ""
+"終局レポート: 余剰リードの罠上限（目）\nOFF 以外にすると、6 目を超える余剰リードがある手番（ヨセも含む）で、着手後も 6 目以上（ヨセでは目標差以上も）のリードを残せる範囲で、この目数までの自然で受けにくい罠（9段 humanPolicy>=10%、または強い罠なら 5% 以上）を最善手より優先します。正確度を下げるには 3.5 目以上の損が効くため、13路の標準推奨値は 8、さらに下げたい場合は 10〜12。OFF で従来と同一。"
+
+msgid "aiopt:enigma13plus_forced_hp_guard"
+msgstr ""
+"終局レポート: 本命見送りの上限\n最善手の 9段 humanPolicy がこの値以上の手番では、無条件で差し替えを見送ります（既定 70% で従来と同一）。80%〜90% に上げると、70%〜上限未満の半強制帯で「正しい受けが find<=35%・E が高く・9段が打つ手（>=10%、局所なら >=6%）」を満たす手があるときだけ差し替えます。標準・さらに下げたい場合とも 90% を推奨。"
+
+msgid "aiopt:enigma19plus_target_accuracy"
+msgstr ""
+"終局レポート: 目標正確度\nOFF 以外にすると、対局中の自分の正確度（評点）を game_report と同じ式で追跡し、この目標値を上回っている間だけ「分母希釈を超える強めの自然な罠（損 3.5 目以上）」を優先して選びます。ON にすると、自然さの床を候補選択前に適用して空き枠を補充し、0 visit の 9段候補も上位 4 手まで検証対象に加え、最善手への珍しさ加点を止め、ΔE 床では E>=2.0・find<=25% の強い罠を免除します。終局帯でも 10 visits 以上かつ 0.05〜0.10 目損以内の自然な別手へ順序を入れ替えます。19路の標準推奨値は 50、さらに下げたい場合は 45。OFF で従来と同一。"
+
+msgid "aiopt:enigma19plus_surplus_trap_max_loss"
+msgstr ""
+"終局レポート: 余剰リードの罠上限（目）\nOFF 以外にすると、10 目を超える余剰リードがある手番（ヨセも含む）で、着手後も 10 目以上（ヨセでは目標差以上も）のリードを残せる範囲で、この目数までの自然で受けにくい罠（9段 humanPolicy>=10%、または強い罠なら 5% 以上）を最善手より優先します。正確度を下げるには 3.5 目以上の損が効くため、19路の標準推奨値は 12、さらに下げたい場合は 15。OFF で従来と同一。"
+
+msgid "aiopt:enigma19plus_forced_hp_guard"
+msgstr ""
+"終局レポート: 本命見送りの上限\n最善手の 9段 humanPolicy がこの値以上の手番では、無条件で差し替えを見送ります（既定 70% で従来と同一）。80%〜90% に上げると、70%〜上限未満の半強制帯で「正しい受けが find<=35%・E が高く・9段が打つ手（>=10%、局所なら >=6%）」を満たす手があるときだけ差し替えます。標準・さらに下げたい場合とも 90% を推奨。"
+
+msgid "aihelptips:enigma13plus"
+msgstr ""
+"【終局レポート（最善手一致率・正確度）を下げる推奨設定】\n"
+"・標準の推奨値（罠の質と自然さを保って下げる） → enigma13plus_target_accuracy = 50／enigma13plus_surplus_trap_max_loss = 8／enigma13plus_forced_hp_guard = 90%／enigma13plus_min_own_hp = 0.2%〜1%／enigma13plus_opening_deficit_until_move = 50（enigma13plus_opening_deficit_stop = 10・enigma13plus_opening_deficit_limit = 10）\n"
+"・さらに一致率・正確度を下げたい場合 → 上の 3 項目を enigma13plus_target_accuracy = 45・enigma13plus_surplus_trap_max_loss = 10〜12・enigma13plus_forced_hp_guard = 90% に強めたうえで、互角〜小差の中盤でも外せるよう enigma13plus_max_loss を 2.0〜3.0（1.5 だと小差の中盤が頭打ちになる）・enigma13plus_close_cost_weight を 0.7〜0.5・enigma13plus_near_margin を 0.3〜0.5 にし、さらに下げるなら enigma13plus_opening_natural_loss = 1.0〜1.5・enigma13plus_mid_natural_loss = 0.5〜1.0・enigma13plus_underdog_until_move = 50〜60（enigma13plus_underdog_deficit = 2.5〜3.0・enigma13plus_underdog_probes = 8〜12）・enigma13plus_endgame_move = 85〜95 を併用します\n"
+"・負けが増える、または手が不自然に見える場合 → enigma13plus_surplus_trap_max_loss を 6 に下げる／enigma13plus_forced_hp_guard を 80%〜85% に戻す／enigma13plus_min_own_hp を 1%〜2% に上げる"
+
+msgid "aihelptips:enigma19plus"
+msgstr ""
+"【終局レポート（最善手一致率・正確度）を下げる推奨設定】\n"
+"・標準の推奨値（罠の質と自然さを保って下げる） → enigma19plus_target_accuracy = 50／enigma19plus_surplus_trap_max_loss = 12／enigma19plus_forced_hp_guard = 90%／enigma19plus_min_own_hp = 1%／enigma19plus_opening_deficit_until_move = 110（enigma19plus_opening_deficit_stop = 25・enigma19plus_opening_deficit_limit = 25）／enigma19plus_underdog_until_move = 100（enigma19plus_underdog_deficit = 3.0・enigma19plus_underdog_probes = 12）\n"
+"・さらに一致率・正確度を下げたい場合 → 上の 3 項目を enigma19plus_target_accuracy = 45・enigma19plus_surplus_trap_max_loss = 15・enigma19plus_forced_hp_guard = 90% に強めたうえで、接戦や同点帯の外しを増やす enigma19plus_close_cost_weight = 0.7〜0.5・enigma19plus_near_margin = 0.3〜0.5・enigma19plus_probe_extra = 6〜8 を足し、さらに下げるなら enigma19plus_opening_natural_loss = 1.0〜1.5・enigma19plus_mid_natural_loss = 0.5〜1.0・enigma19plus_yose_natural_loss = 0.5・enigma19plus_underdog_until_move = 120・enigma19plus_endgame_move = 180 を併用します\n"
+"・負けが増える、または手が不自然に見える場合 → enigma19plus_surplus_trap_max_loss を 8〜10 に下げる／enigma19plus_forced_hp_guard を 80%〜85% に戻す／enigma19plus_min_own_hp を 2% に上げる"
 
 msgid "aiopt:enigma*_min_delta_e"
 msgstr ""

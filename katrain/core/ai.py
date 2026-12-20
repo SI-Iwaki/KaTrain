@@ -2139,6 +2139,32 @@ ENIGMA_DEFICIT_SWAP_LOSS = 2.0
 ENIGMA_DEFICIT_SWAP_MAX_FIND = 0.25  # 替える先の罠の正しい受けを 9段が打つ割合の上限（ほかの罠の資格と同じ値）
 ENIGMA_DEFICIT_SWAP_E_RATIO = 0.7    # 替える先の罠の E は最善手の E のこの割合以上（受けにくさを保つ＝ユーザーの条件）
 
+# 難解＋13/19路の終局レポート引き下げ（`target_accuracy` / `surplus_trap_max_loss` / `forced_hp_guard`）。
+# 既定値（0 / 0.0 / 0.7）では一切発火せず、従来とビット同一。
+ENIGMA_REPORT_INJECT_MIN_HP = 0.05       # 0 visit の 9段候補を注入する humanPolicy 下限
+ENIGMA_REPORT_INJECT_TOP_K = 4           # 1手番で注入する 9段候補の最大数
+ENIGMA_REPORT_ABS_TRAP_E = 2.0           # ΔE 床の絶対罠免除（best_E が大きくてもこの E 以上なら残す）
+ENIGMA_REPORT_ABS_TRAP_MAX_FIND = 0.25   # 絶対罠免除で許す正しい受けの find_hp 上限
+ENIGMA_REPORT_SURPLUS_RESERVE = 10.0     # 余剰リードで重い罠を打つ際に残すリードの下限（目）
+ENIGMA_REPORT_SURPLUS_RESERVE_13 = 6.0   # 13路の余剰リード確保下限（169/361 スケール・DEFICIT_MAX_LOSS_13 と同比率）
+ENIGMA_REPORT_SURPLUS_RATE = 0.35        # ヨセ前の余剰リードから 1 手で使う割合
+ENIGMA_REPORT_SURPLUS_YOSE_RATE = 0.30   # ヨセの余剰リードから 1 手で使う割合
+ENIGMA_REPORT_SURPLUS_MIN_HP = 0.10      # 余剰罠・不自然最善救済の通常 humanPolicy 下限
+ENIGMA_REPORT_SURPLUS_HARD_HP = 0.05     # 強い罠（E >= ABS_TRAP_E, find <= ABS_TRAP_MAX_FIND）の特例下限
+ENIGMA_REPORT_SURPLUS_MIN_E = 1.2        # 余剰罠に要求する最小 E（目）
+ENIGMA_REPORT_SURPLUS_E_RATIO = 0.6      # 余剰罠の E >= これ × min(best_E, 4.0)
+ENIGMA_REPORT_ACC_LOSS_FLOOR = 3.5       # accuracy の分母希釈を超える損（wt_loss を押し上げる帯）
+ENIGMA_REPORT_ACC_LOSS_BONUS = 0.4       # need_acc_drop 時に ACC_LOSS_FLOOR 以上の罠へ足す重み
+ENIGMA_REPORT_SEMI_FORCED_MIN_HP = 0.10  # [0.70, forced_hp_guard) 帯の通常 humanPolicy 下限
+ENIGMA_REPORT_SEMI_FORCED_LOCAL_HP = 0.06  # 同帯で局所近傍（prox >= 0.5）の場合の下限
+ENIGMA_REPORT_SEMI_FORCED_MAX_FIND = 0.35  # 同帯で許す find_hp 上限
+ENIGMA_REPORT_SEMI_FORCED_MIN_E = 0.8    # 同帯の最小 E
+ENIGMA_REPORT_SEMI_FORCED_E_RATIO = 0.75 # 同帯の E >= これ × min(best_E, 4.0)
+ENIGMA_REPORT_SEMI_FORCED_CLOSE_LOSS = 3.0  # 同帯で接戦側に許す損
+ENIGMA_REPORT_MID_SWAP_LOSS = 2.5        # 0.5 <= best_E < 2.0 橋渡し・不自然最善救済の上限（目）
+ENIGMA_REPORT_TERMINAL_MIN_HP = 0.05     # 終局帯 swap の humanPolicy 下限
+ENIGMA_REPORT_TERMINAL_MIN_VISITS = 10   # 終局帯 swap に要る visits（子プローブ無しの生 loss 蜃気楼を防ぐ・VEIL_TERMINAL_MIN_VISITS と同値）
+
 # 「二段の漏斗」: 9路の通常解析（1000visits・wRN=0.04）は visits を1〜3手に集中させる
 # ため、visits >= 10 の候補だけでは外し候補が 0〜1 手しか残らない（実測 2026-08-10・
 # 校正局 move 8: moveInfos 74手のうち visits>=10 は 2手・visits>=2 でも 3手）。そこで
@@ -2751,9 +2777,12 @@ def enigma9_choose_local(scored, best_gtp, margin, slack, stddev):
     return None, band
 
 
-def enigma9_delta_e_filter(scored, best_gtp, min_delta_e, cheap_loss):
+def enigma9_delta_e_filter(scored, best_gtp, min_delta_e, cheap_loss,
+                           abs_trap_e=0.0, abs_trap_max_find=ENIGMA_REPORT_ABS_TRAP_MAX_FIND):
     """ΔE 床: 挑戦者を「E を最善手より min_delta_e 以上多く買う」か「vloss <= cheap_loss」に絞る。
 
+    abs_trap_e > 0 のときは、best_E が高すぎて ΔE が飽和した局面でも「E >= abs_trap_e かつ
+    find <= abs_trap_max_find」の絶対的に難しい罠を免除する（難解＋19路のレポート引き下げ用）。
     返り値 (kept, dropped)。順序は保存し、最善手のエントリは常に kept。min_delta_e <= 0 は
     OFF（scored をそのまま返す＝難解（13路）とビット同一）、最善手のエントリが無い場合も
     フェイルセーフで何も落とさない（後段の enigma9_choose が None＝最善手に倒れる）。
@@ -2773,10 +2802,16 @@ def enigma9_delta_e_filter(scored, best_gtp, min_delta_e, cheap_loss):
     eps = 1e-9
     kept, dropped = [], []
     for c in scored:
+        abs_trap_ok = (
+            abs_trap_e > 0
+            and c["e"] >= abs_trap_e - eps
+            and c["find"] <= abs_trap_max_find + eps
+        )
         if (
             c["gtp"] == best_gtp
             or c["e"] - best["e"] >= min_delta_e - eps
             or c["loss"] <= cheap_loss + eps
+            or abs_trap_ok
         ):
             kept.append(c)
         else:
@@ -2849,7 +2884,7 @@ def enigma9_natural_pick(scored, best_gtp, max_loss, min_hp, guard_trap=True, tr
     return max(ok, key=lambda c: (c["own_hp"], -c["loss"]))
 
 
-def enigma_deficit_pick(entries, best_gtp, limit, max_loss=ENIGMA_DEFICIT_MAX_LOSS):
+def enigma_deficit_pick(entries, best_gtp, limit, max_loss=ENIGMA_DEFICIT_MAX_LOSS, semi_forced=False):
     """序盤の劣勢（難解＋13/19路 `opening_deficit_*`）で打つ手を選ぶ純関数。返り値 (pick | None, guarded)。
 
     entries は子局面で検証済みの {"gtp", "loss", "lead"（正しく応じられた後のリード）, "own_hp", "e", "find"}（最善手を含む）。
@@ -2857,6 +2892,8 @@ def enigma_deficit_pick(entries, best_gtp, limit, max_loss=ENIGMA_DEFICIT_MAX_LO
     ENIGMA_DEFICIT_MIN_HP 以上（損に見合う難しい手なら、損 ENIGMA_DEFICIT_HARD_MAX_LOSS まで ENIGMA_DEFICIT_HARD_MIN_HP 以上）。最善手が 9段の本命
     （ENIGMA_DEFICIT_CLEAR_HP 以上）の手番では、ENIGMA_DEFICIT_CLEAR_MIN_HP 未満の手を外す（guarded に返す＝ログ用）。
     順位は 損 + ENIGMA_DEFICIT_E_WEIGHT × E の最大。最善手が大きい罠（E >= ENIGMA_DEFICIT_BEST_TRAP_E）なら (None, [])。
+    semi_forced=True（forced_hp_guard 引き上げ時、best の hp が [0.70, forced_hp_guard)）では、
+    hp >= 10%・find <= 0.35・E >= max(0.8, 0.75 * min(best_E, 4.0)) を満たす手だけ残す。
     リードの多さでは止めない（大きいリードが縮むのも狙い＝ユーザーの決定 2026-12-19）。境界は inclusive。spec 2026-12-19-enigma-opening-deficit-design.md。
     """
     best = next((c for c in entries if c["gtp"] == best_gtp), None)
@@ -2879,6 +2916,14 @@ def enigma_deficit_pick(entries, best_gtp, limit, max_loss=ENIGMA_DEFICIT_MAX_LO
         and c["lead"] >= -limit - eps
         and (c["own_hp"] >= ENIGMA_DEFICIT_MIN_HP - eps or hard(c))
     ]
+    if semi_forced:
+        min_e = max(ENIGMA_REPORT_SEMI_FORCED_MIN_E, ENIGMA_REPORT_SEMI_FORCED_E_RATIO * min(best["e"], 4.0))
+        ok = [
+            c for c in ok
+            if c["own_hp"] >= ENIGMA_REPORT_SEMI_FORCED_MIN_HP - eps
+            and c["find"] <= ENIGMA_REPORT_SEMI_FORCED_MAX_FIND + eps
+            and c["e"] >= min_e - eps
+        ]
     guarded = []
     if best["own_hp"] >= ENIGMA_DEFICIT_CLEAR_HP - eps:
         guarded = [c for c in ok if c["own_hp"] < ENIGMA_DEFICIT_CLEAR_MIN_HP - eps]
@@ -2923,6 +2968,245 @@ def enigma_deficit_swap_pick(entries, best_gtp, max_loss=ENIGMA_DEFICIT_MAX_LOSS
     value = {c["gtp"]: c["e"] - max(0.0, c["loss"]) for c in ok}
     top = max(value.values(), default=0.0) - ENIGMA_DEFICIT_MIN_LOSS - eps
     return max((c for c in ok if value[c["gtp"]] >= top), key=lambda c: c["own_hp"], default=None)
+
+
+def enigma_live_report(nodes, player):
+    """対局途中のノード列から、game_report と完全同一の式で player 側の評価レポートを集計する。
+
+    対象は `n.move and not n.is_root and n.player == player` かつ `n.points_lost is not None`。
+    該当手が 0 手なら None。
+    """
+    n_moves = 0
+    top1 = 0
+    loss_sum = 0.0
+    wt_num = 0.0
+    wt_den = 0.0
+    for n in nodes:
+        if not n.move or n.is_root or n.player != player:
+            continue
+        pl = n.points_lost
+        if pl is None:
+            continue
+        pl = max(0, pl)
+        cands = n.parent.candidate_moves
+        filtered_cands = [d for d in cands if d["order"] < ADDITIONAL_MOVE_ORDER and "prior" in d]
+        weight = min(
+            1.0,
+            sum([max(d["pointsLost"], 0) * d["prior"] for d in filtered_cands])
+            / (sum(d["prior"] for d in filtered_cands) or 1e-6),
+        )
+        adj_weight = max(0.05, min(1.0, max(weight, pl / 4)))
+        n_moves += 1
+        loss_sum += pl
+        wt_num += pl * adj_weight
+        wt_den += adj_weight
+        if n.parent.analysis_complete and cands:
+            top1 += int(cands[0]["move"] == n.move.gtp())
+    if n_moves == 0:
+        return None
+    wt_loss = wt_num / (wt_den or 1e-6)
+    return {
+        "moves": n_moves,
+        "top1_count": top1,
+        "top1_rate": top1 / n_moves,
+        "wt_loss": wt_loss,
+        "accuracy": 100.0 * (0.75 ** wt_loss),
+        "mean_loss": loss_sum / n_moves,
+    }
+
+
+def enigma_inject_human_candidates(
+    existing_gtps, best_gtp, own_hp_of, board_size, board=None,
+    min_hp=ENIGMA_REPORT_INJECT_MIN_HP, top_k=ENIGMA_REPORT_INJECT_TOP_K,
+):
+    """通常解析プールに居ない 0 visit の 9段候補（own_hp >= min_hp）を上位 top_k 手まで注入する。
+
+    合法判定は KataGo humanPolicy の -1 マスク（`enigma9_hp_lookup` が 0.0 へクランプ）を使う。
+    `board`（`board[y][x]` が None なら空点）が渡された場合のみ盤面配列でも空点を確認する。
+    """
+    if top_k <= 0:
+        return []
+    skip = set(existing_gtps) | {best_gtp, "pass"}
+    eps = 1e-9
+    bx, by = board_size
+    picked = []
+    for y in range(by):
+        for x in range(bx):
+            gtp = Move((x, y)).gtp()
+            if gtp in skip:
+                continue
+            if board is not None and board[y][x] is not None:
+                continue
+            hp = own_hp_of(gtp)
+            if hp >= min_hp - eps:
+                picked.append((hp, gtp))
+    picked.sort(key=lambda t: (-t[0], t[1]))
+    return [{"gtp": gtp, "loss": 0.0, "visits": 0, "injected": True} for _, gtp in picked[:top_k]]
+
+
+def enigma_report_fallback_pick(
+    entries, best_gtp, *, lead, target=2.0, in_yose=False, min_wr=0.0,
+    surplus_max_loss=0.0, forced_hp_guard=ENIGMA9_NATURAL_FORCED_HP,
+    need_acc_drop=False, min_own_hp=0.0, cap=None, aim_jigo=False,
+    surplus_reserve=ENIGMA_REPORT_SURPLUS_RESERVE,
+):
+    """難解＋13/19路のレポート引き下げ出口: 自然さと受けにくさを保ったまま最善手一致率・正確度を下げる1手を選ぶ。
+
+    entries は子局面検証済みの dict 列（`gtp`, `loss`, `e`, `find`, `own_hp` と任意の `lead_after`, `wr_after`, `prox`）。
+    `forced_hp_guard` 以上の本命手番は見送り、`[0.70, forced_hp_guard)` の半強制帯では
+    `find <= 0.35`, `E >= max(0.8, 0.75 * min(best_E, 4.0))`, `own_hp >= 10%`（`prox >= 0.5` なら 6%）のみ許可する。
+    余剰リード（`lead > surplus_reserve`）かつ `surplus_max_loss > 0` では、残りリード >= surplus_reserve（ヨセは `>= target` も）を
+    守って `surplus_max_loss` までの自然な強い罠を許可し、`need_acc_drop=True` のときは分母希釈を超える
+    `loss >= 3.5` の強い罠を優先する。
+    """
+    eps = 1e-9
+    best = next((c for c in entries if c["gtp"] == best_gtp), None)
+    if best is None:
+        return None
+    best_hp = best.get("own_hp") or 0.0
+    if best_hp >= forced_hp_guard - eps:
+        return None
+    semi_forced = best_hp >= ENIGMA9_NATURAL_FORCED_HP - eps
+    best_e = best["e"]
+    lead_val = best.get("lead_after") if lead is None else lead
+    surplus_cap = 0.0
+    if surplus_max_loss > 0 and lead_val is not None:
+        surplus = lead_val - surplus_reserve
+        if surplus > eps:
+            rate = ENIGMA_REPORT_SURPLUS_YOSE_RATE if in_yose else ENIGMA_REPORT_SURPLUS_RATE
+            surplus_cap = min(surplus_max_loss, max(2.0, surplus * rate), surplus)
+            if not need_acc_drop:
+                surplus_cap = min(surplus_cap, ENIGMA_REPORT_MID_SWAP_LOSS)
+            if aim_jigo and cap is not None:
+                surplus_cap = min(surplus_cap, max(0.0, cap))
+    min_surplus_e = max(ENIGMA_REPORT_SURPLUS_MIN_E, ENIGMA_REPORT_SURPLUS_E_RATIO * min(best_e, 4.0))
+    min_semi_e = max(ENIGMA_REPORT_SEMI_FORCED_MIN_E, ENIGMA_REPORT_SEMI_FORCED_E_RATIO * min(best_e, 4.0))
+    ok = []
+    for c in entries:
+        gtp = c["gtp"]
+        if gtp in (best_gtp, "pass"):
+            continue
+        loss = c["loss"]
+        e = c["e"]
+        find = c["find"]
+        hp = c.get("own_hp") or 0.0
+        la = c.get("lead_after")
+        wr = c.get("wr_after")
+        prox = c.get("prox") or 0.0
+        if hp < min_own_hp - eps:
+            continue
+        if min_wr > 0 and wr is not None and wr < min_wr - eps:
+            continue
+        if in_yose and la is not None and la < target - eps:
+            continue
+        if semi_forced:
+            hp_ok = (
+                hp >= ENIGMA_REPORT_SEMI_FORCED_MIN_HP - eps
+                or (hp >= ENIGMA_REPORT_SEMI_FORCED_LOCAL_HP - eps and prox >= 0.5 - eps)
+            )
+            if not (hp_ok and find <= ENIGMA_REPORT_SEMI_FORCED_MAX_FIND + eps and e >= min_semi_e - eps):
+                continue
+        qualifies = False
+        # (1) 余剰リードを使った強い自然な罠（ヨセ含む・残りリード >= surplus_reserve を保証）
+        if surplus_cap > 0 and loss <= surplus_cap + eps:
+            natural_ok = (
+                hp >= ENIGMA_REPORT_SURPLUS_MIN_HP - eps
+                or (
+                    hp >= ENIGMA_REPORT_SURPLUS_HARD_HP - eps
+                    and find <= ENIGMA_REPORT_ABS_TRAP_MAX_FIND + eps
+                    and e >= ENIGMA_REPORT_ABS_TRAP_E - eps
+                )
+            )
+            lead_safe = la is None or la >= surplus_reserve - eps or loss <= ENIGMA_REPORT_MID_SWAP_LOSS + eps
+            max_find = ENIGMA_REPORT_SEMI_FORCED_MAX_FIND if semi_forced else ENIGMA_REPORT_ABS_TRAP_MAX_FIND
+            if natural_ok and lead_safe and e >= min_surplus_e - eps and find <= max_find + eps:
+                qualifies = True
+        within_cap = cap is None or loss <= cap + eps
+        # (2) 橋渡し帯（0.5 <= best_E < 2.0）: 2.5 目までの罠・受けにくさを保つ手
+        if (
+            not qualifies and within_cap
+            and 0.5 - eps <= best_e < ENIGMA_DEFICIT_BEST_TRAP_E - eps
+            and loss <= ENIGMA_REPORT_MID_SWAP_LOSS + eps
+        ):
+            bridge_hp_ok = hp >= ENIGMA_REPORT_SURPLUS_MIN_HP - eps or (
+                hp >= ENIGMA_REPORT_SURPLUS_HARD_HP - eps and find <= ENIGMA_REPORT_ABS_TRAP_MAX_FIND + eps
+            )
+            bridge_e_ok = e >= max(0.5, ENIGMA_REPORT_SURPLUS_E_RATIO * best_e) - eps
+            bridge_find_ok = find <= max(best["find"], ENIGMA_REPORT_ABS_TRAP_MAX_FIND) + eps
+            if semi_forced:
+                bridge_find_ok = find <= ENIGMA_REPORT_SEMI_FORCED_MAX_FIND + eps
+            if bridge_hp_ok and bridge_e_ok and bridge_find_ok:
+                qualifies = True
+        # (3) 非人間的な最善手（own_hp < 10%）の救済
+        if (
+            not qualifies and within_cap
+            and best_hp < ENIGMA_REPORT_SURPLUS_MIN_HP - eps
+            and hp >= ENIGMA_REPORT_SURPLUS_MIN_HP - eps
+        ):
+            if loss <= ENIGMA_REPORT_MID_SWAP_LOSS + eps and (
+                best_e < 0.5 or (e >= min_surplus_e - eps and find <= ENIGMA_REPORT_SEMI_FORCED_MAX_FIND + eps)
+            ):
+                qualifies = True
+        # (4) 低罠度局面（best_E < 0.5）の自然な小損スワップ
+        if (
+            not qualifies and within_cap
+            and best_e < 0.5 - eps and loss <= 1.5 + eps and hp >= ENIGMA_REPORT_SURPLUS_MIN_HP - eps
+        ):
+            qualifies = True
+        if qualifies:
+            ok.append(c)
+    if not ok:
+        return None
+
+    def _rank(c):
+        s = c["e"] + 1.5 * min(c.get("own_hp") or 0.0, 0.5) - 0.5 * c["find"]
+        if need_acc_drop and c["loss"] >= ENIGMA_REPORT_ACC_LOSS_FLOOR - eps:
+            s += ENIGMA_REPORT_ACC_LOSS_BONUS * min(c["loss"], 8.0)
+        elif not need_acc_drop:
+            s -= 0.35 * max(0.0, c["loss"])
+        return (s, -c["find"], c.get("own_hp") or 0.0)
+
+    return max(ok, key=_rank)
+
+
+def enigma_terminal_swap(
+    cands, player, human_policy, board_size, lead,
+    forced_hp_guard=ENIGMA9_NATURAL_FORCED_HP, min_hp=ENIGMA_REPORT_TERMINAL_MIN_HP,
+    min_visits=ENIGMA_REPORT_TERMINAL_MIN_VISITS,
+):
+    """終局帯（pass_loss < _AREA_PASS_MARGIN）で 0.05〜0.10 目損以内の自然な別手へ順序を入れ替える。
+
+    loss <= 0.10 は accuracy の重み下限（0.05）未満のため wt_loss を希釈せず、top1 だけを下げる。
+    子プローブ無しの生 loss を使うため、visits >= min_visits の候補だけを対象にする（VEIL_TERMINAL_MIN_VISITS と同基準）。
+    該当があれば `(gtp, loss, hp)`、無ければ None。
+    """
+    pass_loss = enigma9_pass_loss(cands)
+    if pass_loss is None or pass_loss >= _AREA_PASS_MARGIN or not cands:
+        return None
+    best_gtp = cands[0].get("move")
+    if not best_gtp or best_gtp == "pass":
+        return None
+    hp_of = enigma9_hp_lookup(human_policy, board_size)
+    eps = 1e-9
+    if hp_of(best_gtp) >= forced_hp_guard - eps:
+        return None
+    max_loss = 0.10 if (lead is not None and lead >= 5.0) else 0.05
+    ok = []
+    for d in cands[1:]:
+        gtp = d.get("move")
+        if not gtp or gtp == "pass" or gtp == best_gtp:
+            continue
+        if d.get("visits", 0) < min_visits:
+            continue
+        loss = d.get("relativePointsLost", d.get("pointsLost"))
+        if loss is None or loss > max_loss + eps:
+            continue
+        hp = hp_of(gtp)
+        if hp >= min_hp - eps:
+            ok.append((gtp, max(0.0, loss), hp))
+    if not ok:
+        return None
+    return min(ok, key=lambda t: (-t[2], t[1], t[0]))
 
 
 def enigma9_gamble_window(depth, until_move):
@@ -3294,6 +3578,63 @@ class Enigma9Strategy(AIStrategy):
     def _opening_fast(self):
         """この手番を速く打つか（spec 2026-12-20-enigma-opening-fast-design.md）。基底は False＝OFF（ビット同一）。難解＋19路だけが上書きする。"""
         return False
+
+    def _surplus_reserve(self):
+        """余剰リードの罠を打つ際に残すリードの下限（目）。難解＋13路は 6.0、19路は 10.0。"""
+        return ENIGMA_REPORT_SURPLUS_RESERVE
+
+    def _target_accuracy(self):
+        """終局レポート accuracy の目標値（0=OFF）。基底は 0＝ビット同一。難解＋13/19路だけが上書きする。"""
+        return 0
+
+    def _surplus_trap_max_loss(self):
+        """余剰リード時に許可する自然な強い罠の最大損（目・0=OFF）。基底は 0.0＝ビット同一。難解＋13/19路だけが上書きする。"""
+        return 0.0
+
+    def _forced_hp_guard(self):
+        """無条件で替えを見送る最善手 humanPolicy の上限。基底は ENIGMA9_NATURAL_FORCED_HP (0.70)。"""
+        return ENIGMA9_NATURAL_FORCED_HP
+
+    def _report_lowering_active(self):
+        """レポート引き下げ機能が 1 つ以上 ON か。基底は False＝ビット同一。難解＋13/19路だけが上書きする。"""
+        return False
+
+    def _try_report_fallback(
+        self, entries, best_gtp, *, lead, target, in_yose, min_wr,
+        surplus_trap_max_loss, forced_hp_guard, need_acc_drop, min_own_hp, player, probes,
+        cap=None, aim_jigo=False,
+    ):
+        """`enigma_report_fallback_pick` を呼び、該当手があれば (Move, 理由) を返す。無ければ None。"""
+        pick = enigma_report_fallback_pick(
+            entries, best_gtp, lead=lead, target=target, in_yose=in_yose, min_wr=min_wr,
+            surplus_max_loss=surplus_trap_max_loss, forced_hp_guard=forced_hp_guard,
+            need_acc_drop=need_acc_drop, min_own_hp=min_own_hp, cap=cap, aim_jigo=aim_jigo,
+            surplus_reserve=self._surplus_reserve(),
+        )
+        if pick is None:
+            return None
+        best_entry = next((c for c in entries if c["gtp"] == best_gtp), None)
+        best_e_txt = "n/a" if best_entry is None else f"{best_entry['e']:.2f}"
+        best_hp_txt = "n/a" if best_entry is None else f"{(best_entry.get('own_hp') or 0.0):.3f}"
+        wr_txt = "n/a" if pick.get("wr_after") is None else f"{pick['wr_after']:.1%}"
+        la_txt = "n/a" if pick.get("lead_after") is None else f"{pick['lead_after']:+.2f}"
+        self._log(
+            f"Report fallback: played {pick['gtp']} (vloss={pick['loss']:.2f}, la={la_txt}, "
+            f"E={pick['e']:.2f} vs best {best_e_txt}, find_hp={pick['find']:.3f}, "
+            f"own_hp={(pick.get('own_hp') or 0.0):.3f} vs best {best_hp_txt}, "
+            f"wr={wr_txt}, need_acc_drop={need_acc_drop}) instead of {best_gtp}"
+        )
+        self._start_ponder(pick["gtp"], (probes or {}).get(pick["gtp"]), player)
+        delta_e = 0.0 if best_entry is None else pick["e"] - best_entry["e"]
+        self.ring_decision = {
+            "kind": "natural", "phase": "report", "delta_e": delta_e, "trap": delta_e >= TRAP_MIN_DELTA_E,
+        }
+        return (
+            Move.from_gtp(pick["gtp"], player=player),
+            f"{self.LABEL}: natural trap fallback {pick['gtp']} (verified loss {pick['loss']:.2f}, "
+            f"expected punish {pick['e']:.2f} vs best {best_e_txt}, reply findability {pick['find']:.1%}, "
+            f"9d policy {(pick.get('own_hp') or 0.0):.1%}) instead of {best_gtp}.",
+        )
 
     def _opening_natural_move(self, move, player):
         """序盤の 9段委譲が KataGo 最善手を選んだ手番で、ほぼ同じ価値の自然な手を返す（無ければ None＝委譲の手のまま）。
@@ -3826,6 +4167,24 @@ class Enigma9Strategy(AIStrategy):
                     f"{self.LABEL}: game is over (pass loses {pass_loss:.2f}, a 9d would pass), passing.",
                 )
             finish_loss = enigma9_terminal_move(top_gtp, cands)
+            if self._report_lowering_active() and (finish_loss is None or top_gtp == cands[0]["move"]):
+                root_lead = (self.cn.analysis.get("root") or {}).get("scoreLead")
+                term_lead = None if root_lead is None else root_lead * (1 if player == "B" else -1)
+                tswap = enigma_terminal_swap(
+                    cands, player, stage_hp["humanPolicy"], self.game.board_size, term_lead,
+                    forced_hp_guard=self._forced_hp_guard(),
+                )
+                if tswap is not None:
+                    sw_gtp, sw_loss, sw_hp = tswap
+                    self._log(
+                        f"Terminal swap: played {sw_gtp} (loss {sw_loss:.2f}, own_hp={sw_hp:.1%}, "
+                        f"lead={'n/a' if term_lead is None else f'{term_lead:+.1f}'}) instead of {cands[0]['move']}"
+                    )
+                    return (
+                        Move.from_gtp(sw_gtp, player=player),
+                        f"{self.LABEL}: terminal natural swap {sw_gtp} (loss {sw_loss:.2f}, 9d policy {sw_hp:.1%}) "
+                        f"instead of {cands[0]['move']}.",
+                    )
             if finish_loss is not None:
                 self._log(
                     f"Terminal: pass loses {pass_loss:.2f}, humanSL prefers {top_gtp} {top_hp:.1%} over pass "
@@ -3856,6 +4215,9 @@ class Enigma9Strategy(AIStrategy):
 
     def _generate_move(self) -> Tuple[Move, str]:
         self._cancel_ponder()  # 前手番の先読みの残骸を最初に打ち切る
+        self._turn_parent_hp = None
+        self._turn_probe_cache = {}
+        self._deficit_entries = []
         # 盤面監視の輪に「罠」と出すための記録（board-watch spec 追記15）。着手ノードの `ai_decision` に写る
         # （`generate_ai_move`）。記録だけで、解析条件・採用判断には一切使わない。自己対局ハーネスが読む
         # `last_decision_info`（一致率ひかえめの判定情報）とは別の属性＝ハーネスの集計を変えない
@@ -4013,6 +4375,7 @@ class Enigma9Strategy(AIStrategy):
         # enigma9_spending_plan の docstring）。lead は通常解析 root の scoreLead
         # （クエリ0本。budget の閾値判定に wRN=0.04 の root ノイズは十分小さい）
         cost_weight = 1.0
+        lead_now = None
         if not in_yose:
             root_info = self.cn.analysis.get("root") or {}
             root_lead = root_info.get("scoreLead")
@@ -4110,6 +4473,29 @@ class Enigma9Strategy(AIStrategy):
         # 捨て身の罠・劣勢演出の罠のすべてに効き、最善手は落とさない。0 = OFF＝ビット同一。判定は候補を選んだ後・
         # 子局面を読む前（spec 2026-12-20-enigma-floor-first-design.md）
         min_own_hp = float(self._setting("min_own_hp") or 0.0)
+        report_active = self._report_lowering_active()
+        target_acc = self._target_accuracy() if report_active else 0
+        surplus_trap_max_loss = self._surplus_trap_max_loss() if report_active else 0.0
+        forced_hp_guard = self._forced_hp_guard() if report_active else ENIGMA9_NATURAL_FORCED_HP
+        live_rep = None
+        need_acc_drop = False
+        if report_active:
+            live_rep = enigma_live_report(self.cn.nodes_from_root, player)
+            if target_acc > 0:
+                need_acc_drop = live_rep is None or live_rep["accuracy"] > target_acc
+            elif surplus_trap_max_loss > 0:
+                need_acc_drop = True
+            if live_rep is not None:
+                self._log(
+                    f"Report: moves={live_rep['moves']} top1={live_rep['top1_rate']:.1%} "
+                    f"acc={live_rep['accuracy']:.1f} (target={target_acc or 'OFF'}) "
+                    f"wt_loss={live_rep['wt_loss']:.2f} need_acc_drop={need_acc_drop}"
+                )
+            else:
+                self._log(
+                    f"Report: moves=0 (target={target_acc or 'OFF'}) need_acc_drop={need_acc_drop}"
+                )
+        lead_here = yose_lead if in_yose else lead_now
         if loc_stddev > 0:
             anchor_txt = ", ".join(
                 f"{'last' if i == 0 and last_coords is not None else 'best'}({Move(a, player=player).gtp()})"
@@ -4124,13 +4510,42 @@ class Enigma9Strategy(AIStrategy):
         candidates, n_searched = parity9_build_candidates(
             cands, player=player, min_visits=ENIGMA9_POOL_MIN_VISITS
         )
+        stage_hp = None
+        own_hp_of = None
+        injected = []
+        probes = {}
+        if report_active:
+            # レポート引き下げ ON 時のみ: 親 humanSL を先に取得（同手番の deficit キャッシュを再利用）し、
+            # 自然さの床を shortlist / over_pick_fn より前に掛けて空き枠を補充・0 visit の 9段候補も注入する。
+            if self._turn_parent_hp is not None and "humanPolicy" in self._turn_parent_hp:
+                stage_hp = self._turn_parent_hp
+            else:
+                _, stage_hp = self._probe_children([], player, parent_hp=True)
+            if not stage_hp or "humanPolicy" not in stage_hp:
+                self._log("HumanSL unavailable -> best move")
+                return self._best_move(f"{self.LABEL}: humanSL unavailable, playing best move.")
+            own_hp_of = enigma9_hp_lookup(stage_hp["humanPolicy"], self.game.board_size)
+            if min_own_hp > 0:
+                kept_cands = []
+                n_prefilter_drop = 0
+                for c in candidates:
+                    hp = own_hp_of(c["gtp"])
+                    if c["gtp"] != best_gtp and hp < min_own_hp:
+                        n_prefilter_drop += 1
+                    else:
+                        kept_cands.append(c)
+                if n_prefilter_drop:
+                    self._log(
+                        f"Prefilter: dropped {n_prefilter_drop} candidates below own_hp floor {min_own_hp:.3f}"
+                    )
+                candidates = kept_cands
         pool = enigma9_admissible(candidates, best_gtp, cap, min_wr)
         n_trusted = sum(1 for c in pool if c.get("visits", 0) >= ENIGMA9_TRUSTED_VISITS)
         self._log(
             f"Pool: cap={cap:.2f} min_wr={min_wr:.0%} admissible={len(pool)} "
             f"(trusted={n_trusted}, of {len(candidates)}, searched>={ENIGMA9_POOL_MIN_VISITS}: {n_searched})"
         )
-        if not pool and over_win is None:
+        if not pool and over_win is None and not report_active:
             swap = None if in_yose else self._deficit_swap(best_gtp, player)
             return swap or self._best_move(
                 f"{self.LABEL}: no admissible deviation (cap {cap:.2f}), playing best move."
@@ -4173,7 +4588,39 @@ class Enigma9Strategy(AIStrategy):
                 f"{[(c['gtp'], round(c['loss'], 2)) for c in over_picks]}"
             )
 
-        if not pool and not over_picks:
+        if report_active:
+            existing_gtps = {c["gtp"] for c in shortlist} | {c["gtp"] for c in over_picks} | {best_gtp}
+            injected = enigma_inject_human_candidates(
+                existing_gtps, best_gtp, own_hp_of, self.game.board_size
+            )
+            if injected:
+                self._log(
+                    f"Inject: +{len(injected)} 9d candidates {[c['gtp'] for c in injected]}"
+                )
+
+        if not pool and not over_picks and not injected:
+            if report_active and self._deficit_entries:
+                fb_entries = [
+                    {
+                        **dc,
+                        "lead_after": dc.get("lead_after", dc.get("lead")),
+                        "prox": dc.get(
+                            "prox",
+                            enigma9_locality(Move.from_gtp(dc["gtp"]).coords, anchors, loc_stddev)
+                            if dc["gtp"] != "pass" else 0.0,
+                        ),
+                    }
+                    for dc in self._deficit_entries
+                ]
+                rf = self._try_report_fallback(
+                    fb_entries, best_gtp, lead=lead_here, target=target, in_yose=in_yose,
+                    min_wr=min_wr, surplus_trap_max_loss=surplus_trap_max_loss,
+                    forced_hp_guard=forced_hp_guard, need_acc_drop=need_acc_drop,
+                    min_own_hp=min_own_hp, player=player, probes=self._turn_probe_cache,
+                    cap=cap, aim_jigo=aim_jigo,
+                )
+                if rf is not None:
+                    return rf
             swap = None if in_yose else self._deficit_swap(best_gtp, player)
             return swap or self._best_move(
                 f"{self.LABEL}: no admissible deviation (cap {cap:.2f}), playing best move."
@@ -4184,9 +4631,14 @@ class Enigma9Strategy(AIStrategy):
         # root NN の出力で visits に依存しない以上まるごと無駄（詳細は
         # _probe_children の docstring）。判定に使う値は不変
         best_cand = next((c for c in candidates if c["gtp"] == best_gtp), None)
-        probe_items = ([best_cand] if best_cand else []) + shortlist + over_picks
-        probes = {}
-        if min_own_hp > 0:
+        probe_items = ([best_cand] if best_cand else []) + shortlist + over_picks + injected
+        if report_active:
+            missing_gtps = [c["gtp"] for c in probe_items if c["gtp"] not in self._turn_probe_cache]
+            if missing_gtps:
+                new_probes, _ = self._probe_children(missing_gtps, player)
+                self._turn_probe_cache.update(new_probes)
+            probes = self._turn_probe_cache
+        elif min_own_hp > 0:
             # 自然さの床が ON なら親 humanSL を先に取り、床で落ちると決まっている候補の子局面は読まない。落とす手は
             # 読んだ後に落としていたときと同じ＝空いた枠に別の候補を入れない（入れると選ぶ手が変わる）
             _, stage_hp = self._probe_children([], player, parent_hp=True)
@@ -4195,8 +4647,9 @@ class Enigma9Strategy(AIStrategy):
         if not stage_hp or "humanPolicy" not in stage_hp:
             self._log("HumanSL unavailable -> best move")
             return self._best_move(f"{self.LABEL}: humanSL unavailable, playing best move.")
-        own_hp_of = enigma9_hp_lookup(stage_hp["humanPolicy"], self.game.board_size)
-        if min_own_hp > 0:
+        if own_hp_of is None:
+            own_hp_of = enigma9_hp_lookup(stage_hp["humanPolicy"], self.game.board_size)
+        if min_own_hp > 0 and not report_active:
             kept = []
             for c in probe_items:
                 own_hp = own_hp_of(c["gtp"])
@@ -4220,6 +4673,8 @@ class Enigma9Strategy(AIStrategy):
 
         scored = []
         over_scored = []  # 捨て身の罠: 検証済み損失が cap を超えた候補（窓が開いている手番だけ）
+        verified_all = []  # レポート引き下げ出口用: cap 超え〜surplus_trap_max_loss の検証済み候補も保持
+        verified_cap = max(cap, over_win[1] if over_win is not None else 0.0, surplus_trap_max_loss)
         # 劣勢演出の罠の追加プローブは罠の候補にだけ回す（検証済み損失が cap の内側でも通常の net 比較・賭け罠
         # には参加させない）＝資格のある罠が無い手番の選択は OFF と同じ候補集合で決まる
         under_extra = {c["gtp"] for c in over_picks} if under_on else set()
@@ -4236,15 +4691,20 @@ class Enigma9Strategy(AIStrategy):
             vloss = best_lead_after - lead_after
             own_hp = own_hp_of(c["gtp"])
             over_route = False
+            over_cap_drop = False
             if c["gtp"] != best_gtp:
                 if vloss > cap:
                     if over_win is None or vloss > over_win[1]:
-                        self._log(
-                            f"Drop {c['gtp']}: verified loss {vloss:.2f} > cap {cap:.2f} "
-                            f"(raw {c['loss']:.2f}, v{c.get('visits', 0)})"
-                        )
-                        continue
-                    over_route = True  # 捨て身の罠の候補。勝率フロアは見ない（意図して 50% を割る手）
+                        if report_active and vloss <= verified_cap:
+                            over_cap_drop = True
+                        else:
+                            self._log(
+                                f"Drop {c['gtp']}: verified loss {vloss:.2f} > cap {cap:.2f} "
+                                f"(raw {c['loss']:.2f}, v{c.get('visits', 0)})"
+                            )
+                            continue
+                    else:
+                        over_route = True  # 捨て身の罠の候補。勝率フロアは見ない（意図して 50% を割る手）
                 elif wr_after is not None and wr_after < min_wr:
                     if not under_on:
                         self._log(
@@ -4261,13 +4721,28 @@ class Enigma9Strategy(AIStrategy):
             hp_of = enigma9_hp_lookup(hp_child["humanPolicy"], self.game.board_size)
             e_punish, coverage = enigma9_expected_punish(replies, hp_of)
             findability = enigma9_reply_findability(replies, hp_of)
+            prox = enigma9_locality(Move.from_gtp(c["gtp"]).coords, anchors, loc_stddev)
+            if over_cap_drop:
+                verified_all.append(
+                    {**c, "loss": vloss, "raw_loss": c["loss"], "lead_after": lead_after, "wr_after": wr_after,
+                     "e": e_punish, "cov": coverage, "find": findability, "own_hp": own_hp,
+                     "reply": best_reply, "prox": prox}
+                )
+                self._log(
+                    f"Reserve {c['gtp']}: vloss={vloss:.2f} > cap {cap:.2f} (la={lead_after:+.2f}, "
+                    f"E={e_punish:.2f}, find_hp={findability:.3f}, own_hp={own_hp:.3f})"
+                )
+                continue
             if over_route:
                 e_fooled, p_fooled = enigma9_fooled_punish(replies, hp_of)
-                over_scored.append(
-                    {**c, "loss": vloss, "raw_loss": c["loss"], "lead_after": lead_after, "wr_after": wr_after,
-                     "e": e_punish, "e_fooled": e_fooled, "p_fooled": p_fooled, "find": findability,
-                     "reply": best_reply}
-                )
+                over_entry = {
+                    **c, "loss": vloss, "raw_loss": c["loss"], "lead_after": lead_after, "wr_after": wr_after,
+                    "e": e_punish, "e_fooled": e_fooled, "p_fooled": p_fooled, "find": findability,
+                    "own_hp": own_hp, "reply": best_reply, "prox": prox,
+                }
+                over_scored.append(over_entry)
+                if report_active:
+                    verified_all.append(over_entry)
                 wr_txt = "n/a" if wr_after is None else f"{wr_after:.1%}"
                 self._log(
                     f"Over {c['gtp']}: vloss={vloss:.2f} (raw {c['loss']:.2f}) la={lead_after:+.2f} wr={wr_txt} "
@@ -4275,24 +4750,28 @@ class Enigma9Strategy(AIStrategy):
                     f"reply={best_reply} own_hp={own_hp:.3f}"
                 )
                 continue
-            prox = enigma9_locality(Move.from_gtp(c["gtp"]).coords, anchors, loc_stddev)
+            entry_w_own = 0.0 if (report_active and c["gtp"] == best_gtp) else w_own
             net = enigma9_net_score(
-                vloss, e_punish, findability, own_hp, w_own=w_own, cost_weight=net_cost_weight,
+                vloss, e_punish, findability, own_hp, w_own=entry_w_own, cost_weight=net_cost_weight,
                 locality=prox,
             )
             entry = {**c, "loss": vloss, "raw_loss": c["loss"], "wr_after": wr_after,
                      "e": e_punish, "cov": coverage, "find": findability,
                      "own_hp": own_hp, "reply": best_reply, "net": net, "prox": prox}
+            if under_on or report_active:
+                entry.update(lead_after=lead_after)
             if under_on:
                 # 劣勢演出の罠は通常上限の内側の挑戦者も資格を見る（小差のリードでは帯が上限の内側に掛かる）
                 e_fooled, p_fooled = enigma9_fooled_punish(replies, hp_of)
-                entry.update(lead_after=lead_after, e_fooled=e_fooled, p_fooled=p_fooled)
+                entry.update(e_fooled=e_fooled, p_fooled=p_fooled)
             scored.append(entry)
+            if report_active:
+                verified_all.append(entry)
             wr_txt = "n/a" if wr_after is None else f"{wr_after:.1%}"
             self._log(
                 f"Score {c['gtp']}: vloss={vloss:.2f} (raw {c['loss']:.2f}) wr={wr_txt} "
                 f"E={e_punish:.2f} cov={coverage:.2f} find_hp={findability:.3f} "
-                f"own_hp={own_hp:.3f} (w_own={w_own:.1f}) prox={prox:.2f} reply={best_reply} net={net:.2f}"
+                f"own_hp={own_hp:.3f} (w_own={entry_w_own:.1f}) prox={prox:.2f} reply={best_reply} net={net:.2f}"
             )
 
         if over_win is not None:
@@ -4397,6 +4876,29 @@ class Enigma9Strategy(AIStrategy):
                     f"expected punish {near['e']:.2f} >= best {best_entry['e']:.2f}, reply findability "
                     f"{near['find']:.1%} <= best {best_entry['find']:.1%}, wr {wr_txt}) instead of {best_gtp}.",
                 )
+            if report_active:
+                seen_gtps = {c["gtp"] for c in verified_all}
+                fb_entries = list(verified_all)
+                for dc in self._deficit_entries:
+                    if dc["gtp"] not in seen_gtps:
+                        fb_entries.append({
+                            **dc,
+                            "lead_after": dc.get("lead_after", dc.get("lead")),
+                            "prox": dc.get(
+                                "prox",
+                                enigma9_locality(Move.from_gtp(dc["gtp"]).coords, anchors, loc_stddev)
+                                if dc["gtp"] != "pass" else 0.0,
+                            ),
+                        })
+                rf = self._try_report_fallback(
+                    fb_entries, best_gtp, lead=lead_here, target=target, in_yose=in_yose,
+                    min_wr=min_wr, surplus_trap_max_loss=surplus_trap_max_loss,
+                    forced_hp_guard=forced_hp_guard, need_acc_drop=need_acc_drop,
+                    min_own_hp=min_own_hp, player=player, probes=probes,
+                    cap=cap, aim_jigo=aim_jigo,
+                )
+                if rf is not None:
+                    return rf
             # ---- 自然な手への差し替え（難解＋ `mid_natural_loss` / `yose_natural_loss`・既定 0＝OFF）----
             # 最善手が罠でない（E が小さい）か、罠の質が落ちない相手がいる手番だけ、ほぼ損のない自然な手へ替える
             # （spec 2026-12-17-enigma-best-reduction-design.md §7）。損の上限 cap（ヨセは目標差を守る予算）と勝率フロアは
@@ -4604,7 +5106,8 @@ class EnigmaPlusMixin:
     def _filter_challengers(self, scored, best_gtp):
         floor = float(self._setting("min_delta_e") or 0.0)
         cheap = float(self._setting("cheap_loss") or 0.0)
-        kept, dropped = enigma9_delta_e_filter(scored, best_gtp, floor, cheap)
+        abs_trap_e = ENIGMA_REPORT_ABS_TRAP_E if self._report_lowering_active() else 0.0
+        kept, dropped = enigma9_delta_e_filter(scored, best_gtp, floor, cheap, abs_trap_e=abs_trap_e)
         best = next((c for c in scored if c["gtp"] == best_gtp), None)
         for c in dropped:
             self._log(
@@ -4645,11 +5148,36 @@ class EnigmaDeficitMixin(EnigmaPlusMixin):
 
     TRAPS_WHEN_BEHIND = True
     DEFICIT_MAX_LOSS = ENIGMA_DEFICIT_MAX_LOSS  # わざと打つ損な手の 1 手の上限（目）
+    SURPLUS_RESERVE = ENIGMA_REPORT_SURPLUS_RESERVE
     DEFICIT_DEFAULTS = {
         "opening_deficit_until_move": 0,  # 窓（手数未満で発動・0=OFF）
         "opening_deficit_stop": 3.0,      # ここまで負けたら、わざと損をするのをやめる（目）
         "opening_deficit_limit": 5.0,     # 1 手打った後に許す最大の劣勢（正しく応じられた場合・目）
     }
+    REPORT_DEFAULTS = {
+        "target_accuracy": 0,                      # 終局レポート accuracy の目標値（0=OFF）
+        "surplus_trap_max_loss": 0.0,              # 余剰リード時に許す自然な強い罠の最大損（目・0=OFF）
+        "forced_hp_guard": ENIGMA9_NATURAL_FORCED_HP,  # 無条件で替えを見送る最善手 humanPolicy 上限（0.7=従来）
+    }
+
+    def _surplus_reserve(self):
+        return self.SURPLUS_RESERVE
+
+    def _target_accuracy(self):
+        return int(self._setting("target_accuracy") or 0)
+
+    def _surplus_trap_max_loss(self):
+        return float(self._setting("surplus_trap_max_loss") or 0.0)
+
+    def _forced_hp_guard(self):
+        return float(self._setting("forced_hp_guard") or ENIGMA9_NATURAL_FORCED_HP)
+
+    def _report_lowering_active(self):
+        return (
+            self._target_accuracy() > 0
+            or self._surplus_trap_max_loss() > 0
+            or self._forced_hp_guard() > ENIGMA9_NATURAL_FORCED_HP + 1e-9
+        )
 
     def _opening_deficit_move(self, player):
         """序盤の劣勢: 窓の中で、9段も打つ損な手を返す（無ければ None＝従来の選択のまま）。spec 2026-12-19-enigma-opening-deficit-design.md。
@@ -4684,7 +5212,7 @@ class EnigmaDeficitMixin(EnigmaPlusMixin):
             return None
         size = self.game.board_size
         hp_of = enigma9_hp_lookup(stage_hp["humanPolicy"], size)
-        if hp_of(best_gtp) >= ENIGMA9_NATURAL_FORCED_HP:
+        if hp_of(best_gtp) >= self._forced_hp_guard():
             self._log(f"Deficit: none ({best_gtp} is a near-forced 9d move, hp={hp_of(best_gtp):.0%})")
             return None
         points = (Move((x, y), player=player).gtp() for x in range(size[0]) for y in range(size[1]))
@@ -4694,6 +5222,10 @@ class EnigmaDeficitMixin(EnigmaPlusMixin):
             self._log(f"Deficit: none (no other 9d move, {best_gtp} hp={hp_of(best_gtp):.0%})")
             return None
         probes, _ = self._probe_children([best_gtp] + natural, player)
+        report_active = self._report_lowering_active()
+        if report_active:
+            self._turn_parent_hp = stage_hp
+            self._turn_probe_cache.update(probes)
         opponent = "W" if player == "B" else "B"
         entries, best_lead = [], None
         for gtp in [best_gtp] + natural:
@@ -4710,13 +5242,18 @@ class EnigmaDeficitMixin(EnigmaPlusMixin):
             replies, _b = enigma9_reply_table(probe["clean"]["moveInfos"], opponent)
             reply_hp = enigma9_hp_lookup(human, size)
             e, _cov = enigma9_expected_punish(replies, reply_hp)
-            entries.append({
+            entry = {
                 "gtp": gtp, "loss": best_lead - lead_after, "lead": lead_after, "own_hp": hp_of(gtp),
                 "e": e, "find": enigma9_reply_findability(replies, reply_hp),
-            })
+            }
+            if report_active:
+                entry["wr_after"] = _wr
+            entries.append(entry)
         self._deficit_entries = entries
+        semi_forced = report_active and entries[0]["own_hp"] >= ENIGMA9_NATURAL_FORCED_HP - 1e-9
         pick, guarded = enigma_deficit_pick(
-            entries, best_gtp, float(self._setting("opening_deficit_limit")), self.DEFICIT_MAX_LOSS
+            entries, best_gtp, float(self._setting("opening_deficit_limit")), self.DEFICIT_MAX_LOSS,
+            semi_forced=semi_forced,
         )
         if guarded:
             self._log(
@@ -4786,8 +5323,12 @@ class Enigma13PlusStrategy(EnigmaDeficitMixin, Enigma13Strategy):
     KEY_PREFIX = "enigma13plus"
     LABEL = "Enigma13Plus"
     DEFICIT_MAX_LOSS = ENIGMA_DEFICIT_MAX_LOSS_13
+    SURPLUS_RESERVE = ENIGMA_REPORT_SURPLUS_RESERVE_13
     SETTING_DEFAULTS = {
-        **Enigma13Strategy.SETTING_DEFAULTS, **EnigmaPlusMixin.PLUS_DEFAULTS, **EnigmaDeficitMixin.DEFICIT_DEFAULTS
+        **Enigma13Strategy.SETTING_DEFAULTS,
+        **EnigmaPlusMixin.PLUS_DEFAULTS,
+        **EnigmaDeficitMixin.DEFICIT_DEFAULTS,
+        **EnigmaDeficitMixin.REPORT_DEFAULTS,
     }
 
 
@@ -4849,7 +5390,10 @@ class Enigma19PlusStrategy(EnigmaDeficitMixin, Enigma19Strategy):
     KEY_PREFIX = "enigma19plus"
     LABEL = "Enigma19Plus"
     SETTING_DEFAULTS = {
-        **Enigma19Strategy.SETTING_DEFAULTS, **EnigmaPlusMixin.PLUS_DEFAULTS, **EnigmaDeficitMixin.DEFICIT_DEFAULTS,
+        **Enigma19Strategy.SETTING_DEFAULTS,
+        **EnigmaPlusMixin.PLUS_DEFAULTS,
+        **EnigmaDeficitMixin.DEFICIT_DEFAULTS,
+        **EnigmaDeficitMixin.REPORT_DEFAULTS,
         "opening_fast_moves": 0,  # 最初の N 手を少ない探索で速く打つ（0=OFF）。spec 2026-12-20-enigma-opening-fast-design.md
     }
 

@@ -348,7 +348,10 @@
             "enigma13plus_winning_natural_loss": 2.0,
             "enigma13plus_opening_deficit_until_move": 0,
             "enigma13plus_opening_deficit_stop": 3.0,
-            "enigma13plus_opening_deficit_limit": 5.0
+            "enigma13plus_opening_deficit_limit": 5.0,
+            "enigma13plus_target_accuracy": 0,
+            "enigma13plus_surplus_trap_max_loss": 0.0,
+            "enigma13plus_forced_hp_guard": 0.7
         },
         "ai:enigma19": {
             "enigma19_max_loss": 2.0,
@@ -411,7 +414,10 @@
             "enigma19plus_opening_deficit_until_move": 0,
             "enigma19plus_opening_deficit_stop": 3.0,
             "enigma19plus_opening_deficit_limit": 5.0,
-            "enigma19plus_opening_fast_moves": 0
+            "enigma19plus_opening_fast_moves": 0,
+            "enigma19plus_target_accuracy": 0,
+            "enigma19plus_surplus_trap_max_loss": 0.0,
+            "enigma19plus_forced_hp_guard": 0.7
         },
         "ai:mimic13": {
             "mimic13_max_loss": 2.0,

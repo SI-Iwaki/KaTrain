@@ -247,6 +247,12 @@ _ENIGMA_DEFICIT_UNTIL_MOVE = [(0, "OFF"), (30, "30"), (40, "40"), (50, "50"), (6
 _ENIGMA_DEFICIT_UNTIL_MOVE_13 = [(0, "OFF"), (20, "20"), (30, "30"), (40, "40"), (50, "50"), (60, "60")]
 _ENIGMA_DEFICIT_STOP = [1.0, 2.0, 3.0, 4.0, 5.0, 8.0, 10.0, 15.0, 20.0, 25.0]
 _ENIGMA_DEFICIT_LIMIT = [2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 15.0, 20.0, 25.0]
+# 難解＋13/19路の終局レポート引き下げ（enigma{13,19}plus_target_accuracy / _surplus_trap_max_loss / _forced_hp_guard）。
+# 既定はすべて OFF / 従来値（0 / 0.0 / 0.7）＝従来とビット同一
+_ENIGMA_TARGET_ACCURACY = [(0, "OFF"), (45, "45"), (50, "50"), (55, "55"), (60, "60")]
+_ENIGMA_SURPLUS_TRAP_MAX_LOSS = [(0.0, "OFF"), (6.0, "6"), (8.0, "8"), (10.0, "10"), (12.0, "12"), (15.0, "15")]
+_ENIGMA_SURPLUS_TRAP_MAX_LOSS_13 = [(0.0, "OFF"), (4.0, "4"), (6.0, "6"), (8.0, "8"), (10.0, "10"), (12.0, "12")]
+_ENIGMA_FORCED_HP_GUARD = [(0.7, "70%"), (0.8, "80%"), (0.85, "85%"), (0.9, "90%")]
 
 # 韜晦（veil*_・spec 2026-09-23-veil-strategy-design.md）の候補値。支払い上限だけ盤サイズ別、他は3盤共通。
 # 目標一致率は 15〜50%（15% 未満へは払わない設計）。勝ちの安全条件（reserve・min_winrate）の既定は
@@ -556,6 +562,9 @@ AI_OPTION_VALUES = {
     "enigma13plus_opening_deficit_until_move": _ENIGMA_DEFICIT_UNTIL_MOVE_13,
     "enigma13plus_opening_deficit_stop": _ENIGMA_DEFICIT_STOP,
     "enigma13plus_opening_deficit_limit": _ENIGMA_DEFICIT_LIMIT,
+    "enigma13plus_target_accuracy": _ENIGMA_TARGET_ACCURACY,
+    "enigma13plus_surplus_trap_max_loss": _ENIGMA_SURPLUS_TRAP_MAX_LOSS_13,
+    "enigma13plus_forced_hp_guard": _ENIGMA_FORCED_HP_GUARD,
     # ===== Enigma19Strategy（19路専用・難解） =====
     # 悪手フィルタは13路と同じ NORMAL=5.6 だが、19路は挽回機会が多いぶん天井 4.0 まで開ける
     # （5.6=悪手フィルタまでは開けない＝「難解だが悪手ではない」帯に留める）
@@ -620,6 +629,9 @@ AI_OPTION_VALUES = {
     "enigma19plus_opening_deficit_stop": _ENIGMA_DEFICIT_STOP,
     "enigma19plus_opening_deficit_limit": _ENIGMA_DEFICIT_LIMIT,
     "enigma19plus_opening_fast_moves": [(0, "OFF")] + [(m, str(m)) for m in (6, 8, 10, 12, 16, 20, 30)],
+    "enigma19plus_target_accuracy": _ENIGMA_TARGET_ACCURACY,
+    "enigma19plus_surplus_trap_max_loss": _ENIGMA_SURPLUS_TRAP_MAX_LOSS,
+    "enigma19plus_forced_hp_guard": _ENIGMA_FORCED_HP_GUARD,
     # ===== Mimic13Strategy（13路専用・擬態）spec 2026-09-17-mimic13-strategy-design.md =====
     # 相手より低い一致率で勝つ。price = vloss − ΔE をリード連動の λ で買う
     "mimic13_max_loss": [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0],
@@ -923,6 +935,9 @@ AI_OPTION_ORDER = {
     "enigma13plus_opening_deficit_until_move": 33,
     "enigma13plus_opening_deficit_stop": 34,
     "enigma13plus_opening_deficit_limit": 35,
+    "enigma13plus_target_accuracy": 36,
+    "enigma13plus_surplus_trap_max_loss": 37,
+    "enigma13plus_forced_hp_guard": 38,
     "enigma19_max_loss": 0,
     "enigma19_large_lead_max_loss": 1,
     "enigma19_min_winrate": 2,
@@ -982,6 +997,9 @@ AI_OPTION_ORDER = {
     "enigma19plus_opening_deficit_stop": 34,
     "enigma19plus_opening_deficit_limit": 35,
     "enigma19plus_opening_fast_moves": 36,
+    "enigma19plus_target_accuracy": 37,
+    "enigma19plus_surplus_trap_max_loss": 38,
+    "enigma19plus_forced_hp_guard": 39,
     "mimic13_max_loss": 0,
     "mimic13_reserve": 1,
     "mimic13_spend_rate": 2,

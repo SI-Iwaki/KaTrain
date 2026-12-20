@@ -1,0 +1,88 @@
+== as played
+   20261220_020553 W 134 lead +103 own top1 46.3 top5 58.2 acc 54.2 | opp top1 16.4 top5 22.4 acc 34.6
+   20261220_022403 B 149 lead +77 own top1 44.0 top5 57.3 acc 40.7 | opp top1 25.7 top5 35.1 acc 31.0
+   20261220_042245 W 204 lead +221 own top1 31.4 top5 49.0 acc 45.0 | opp top1 12.7 top5 26.5 acc 23.7
+   20261220_145137 B 99 lead +85 own top1 42.0 top5 56.0 acc 65.9 | opp top1 14.3 top5 36.7 acc 32.0
+   20261220_145833 W 211 lead +105 own top1 34.9 top5 48.1 acc 52.1 | opp top1 12.4 top5 27.6 acc 39.3
+   20261220_183140 B 283 lead -12 own top1 40.1 top5 76.1 acc 82.1 | opp top1 33.3 top5 74.5 acc 88.3
+   20261220_185814 W 257 lead +90 own top1 32.6 top5 51.2 acc 57.3 | opp top1 16.4 top5 35.9 acc 46.6
+   20261221_003019 W 235 lead +212 own top1 41.5 top5 56.8 acc 55.5 | opp top1 12.8 top5 24.8 acc 34.2
+   20261221_005118 W 191 lead +165 own top1 27.1 top5 45.8 acc 46.2 | opp top1 15.8 top5 23.2 acc 27.7
+== all 9 games 885 turns
+  off   top1 36.6% acc 55.1 | E/turn 2.39 loss/turn 1.49 | off-best 561 E 2.36 find 0.21 hp 0.26 E>=2 245 find>=.5 79 hp<5% 132
+  off2  top1 36.5% acc 54.4 | E/turn 2.41 loss/turn 1.51 | off-best 562 E 2.41 find 0.21 hp 0.27 E>=2 247 find>=.5 80 hp<5% 123
+  lite  top1 30.8% acc 49.7 | E/turn 2.51 loss/turn 1.74 | off-best 612 E 2.57 find 0.19 hp 0.26 E>=2 282 find>=.5 81 hp<5% 144
+  on    top1 29.3% acc 46.6 | E/turn 2.51 loss/turn 1.89 | off-best 626 E 2.61 find 0.19 hp 0.25 E>=2 292 find>=.5 76 hp<5% 147
+  off2 -off top1 -0.1pt (-1.1, 0.7)  acc -0.7 (-2.1, 0.6) E/turn +0.03 [0.0, 1.0, 0.0, -0.9, 0.8, 1.0, 1.3, -3.0, -1.4]
+  lite -off top1 -5.4pt (-7.4, -3.3)  acc -4.9 (-7.2, -2.6) E/turn +0.11 [-6.0, -2.1, -6.8, -6.6, -4.7, -5.9, 1.3, -7.5, -10.6]
+  on   -off top1 -6.9pt (-9.0, -4.7)  acc -7.7 (-11.5, -4.1) E/turn +0.12 [-4.0, -3.1, -11.9, -7.5, -7.8, -3.9, -2.7, -10.4, -10.6]
+  on-lite top1 -1.5pt (-2.9, 0.1)
+== depth<110 9 games 490 turns
+  off   top1 30.6% acc 48.6 | E/turn 1.69 loss/turn 1.61 | off-best 340 E 1.73 find 0.29 hp 0.26 E>=2 112 find>=.5 68 hp<5% 60
+  off2  top1 30.6% acc 48.0 | E/turn 1.71 loss/turn 1.63 | off-best 340 E 1.76 find 0.28 hp 0.27 E>=2 113 find>=.5 69 hp<5% 54
+  lite  top1 28.0% acc 47.5 | E/turn 1.73 loss/turn 1.67 | off-best 353 E 1.80 find 0.26 hp 0.27 E>=2 117 find>=.5 70 hp<5% 57
+  on    top1 27.6% acc 46.2 | E/turn 1.72 loss/turn 1.72 | off-best 355 E 1.78 find 0.26 hp 0.26 E>=2 116 find>=.5 69 hp<5% 59
+  off2 -off top1 +0.0pt (-1.4, 1.4)  acc -0.8 (-2.4, 0.5) E/turn +0.01 [0.0, 1.8, -1.8, -1.8, 0.0, 3.6, 1.8, -3.6, 0.0]
+  lite -off top1 -2.7pt (-4.6, -0.8)  acc -1.6 (-3.3, 0.3) E/turn +0.04 [-6.0, 1.8, -3.6, -3.6, -1.8, -1.8, 1.8, -3.6, -7.3]
+  on   -off top1 -3.1pt (-4.8, -1.3)  acc -2.7 (-4.1, -1.3) E/turn +0.03 [-4.0, 0.0, -3.6, -5.5, -1.8, 1.8, -1.8, -5.5, -7.3]
+  on-lite top1 -0.4pt (-1.6, 1.0)
+== depth>=110 8 games 395 turns
+  off   top1 44.1% acc 61.7 | E/turn 3.25 loss/turn 1.33 | off-best 221 E 3.31 find 0.10 hp 0.26 E>=2 133 find>=.5 11 hp<5% 72
+  off2  top1 43.8% acc 61.2 | E/turn 3.29 loss/turn 1.36 | off-best 222 E 3.39 find 0.10 hp 0.28 E>=2 134 find>=.5 11 hp<5% 69
+  lite  top1 34.4% acc 51.9 | E/turn 3.47 loss/turn 1.83 | off-best 259 E 3.61 find 0.09 hp 0.25 E>=2 165 find>=.5 11 hp<5% 87
+  on    top1 31.4% acc 46.9 | E/turn 3.49 loss/turn 2.10 | off-best 271 E 3.71 find 0.08 hp 0.24 E>=2 176 find>=.5 7 hp<5% 88
+  off2 -off top1 -0.2pt (-1.1, 0.7)  acc -0.7 (-4.3, 2.9) E/turn +0.08 [0.0, 1.6, 0.0, 1.4, -2.1, 0.0, 0.0, -2.3]
+  lite -off top1 -10.2pt (-15.2, -6.1)  acc -9.6 (-14.3, -5.0) E/turn +0.23 [-7.3, -9.5, -9.8, -6.8, -10.6, 0.0, -25.0, -12.6]
+  on   -off top1 -13.7pt (-20.1, -9.0)  acc -13.7 (-23.3, -5.2) E/turn +0.22 [-7.3, -19.0, -9.8, -12.2, -10.6, -5.0, -33.3, -12.6]
+  on-lite top1 -3.5pt (-6.3, -1.0)
+== yose 4 games 91 turns
+  off   top1 53.8% acc 92.3 | E/turn 2.59 loss/turn 0.26 | off-best 42 E 2.10 find 0.11 hp 0.49 E>=2 16 find>=.5 2 hp<5% 5
+  off2  top1 49.5% acc 90.0 | E/turn 2.63 loss/turn 0.32 | off-best 46 E 2.11 find 0.10 hp 0.46 E>=2 16 find>=.5 2 hp<5% 8
+  lite  top1 45.1% acc 87.8 | E/turn 2.70 loss/turn 0.41 | off-best 50 E 2.32 find 0.11 hp 0.41 E>=2 20 find>=.5 2 hp<5% 9
+  on    top1 37.4% acc 66.2 | E/turn 2.76 loss/turn 1.03 | off-best 57 E 2.89 find 0.08 hp 0.40 E>=2 28 find>=.5 1 hp<5% 7
+  off2 -off top1 -2.6pt (-5.1, 0.0)  acc -1.2 (-4.0, 0.5) E/turn +0.04 [-3.8, 0.0, 0.0, -6.4]
+  lite -off top1 -7.4pt (-11.7, -2.9)  acc -3.4 (-5.3, -1.2) E/turn +0.08 [-11.5, -11.8, 0.0, -6.4]
+  on   -off top1 -14.7pt (-27.6, -3.2)  acc -15.0 (-34.1, -1.4) E/turn +0.15 [-34.6, -17.6, 0.0, -6.4]
+  on-lite top1 -7.2pt (-17.3, 0.0)
+== lead -999..0 5 games 162 turns
+  off   top1 42.0% acc 76.3 | E/turn 0.99 loss/turn 0.54 | off-best 94 E 1.20 find 0.22 hp 0.35 E>=2 17 find>=.5 16 hp<5% 23
+  off2  top1 41.4% acc 75.9 | E/turn 0.99 loss/turn 0.53 | off-best 95 E 1.18 find 0.23 hp 0.34 E>=2 16 find>=.5 18 hp<5% 23
+  lite  top1 32.7% acc 74.3 | E/turn 1.04 loss/turn 0.61 | off-best 109 E 1.23 find 0.20 hp 0.32 E>=2 17 find>=.5 20 hp<5% 25
+  on    top1 32.7% acc 74.5 | E/turn 1.03 loss/turn 0.60 | off-best 109 E 1.23 find 0.19 hp 0.32 E>=2 18 find>=.5 18 hp<5% 27
+== lead 0..6 8 games 137 turns
+  off   top1 21.2% acc 53.1 | E/turn 0.73 loss/turn 1.02 | off-best 108 E 0.77 find 0.36 hp 0.26 E>=2 14 find>=.5 27 hp<5% 15
+  off2  top1 21.9% acc 53.2 | E/turn 0.75 loss/turn 1.01 | off-best 107 E 0.81 find 0.35 hp 0.28 E>=2 15 find>=.5 26 hp<5% 14
+  lite  top1 20.4% acc 52.6 | E/turn 0.76 loss/turn 1.03 | off-best 109 E 0.82 find 0.33 hp 0.27 E>=2 15 find>=.5 25 hp<5% 16
+  on    top1 19.7% acc 52.4 | E/turn 0.76 loss/turn 1.05 | off-best 110 E 0.82 find 0.33 hp 0.26 E>=2 15 find>=.5 24 hp<5% 18
+== lead 6..10 8 games 48 turns
+  off   top1 33.3% acc 42.0 | E/turn 1.33 loss/turn 1.83 | off-best 32 E 1.60 find 0.25 hp 0.23 E>=2 8 find>=.5 4 hp<5% 3
+  off2  top1 31.2% acc 42.5 | E/turn 1.38 loss/turn 1.86 | off-best 33 E 1.62 find 0.25 hp 0.23 E>=2 9 find>=.5 4 hp<5% 4
+  lite  top1 29.2% acc 39.6 | E/turn 1.38 loss/turn 1.95 | off-best 34 E 1.61 find 0.25 hp 0.22 E>=2 10 find>=.5 4 hp<5% 3
+  on    top1 29.2% acc 39.7 | E/turn 1.43 loss/turn 1.99 | off-best 34 E 1.67 find 0.25 hp 0.21 E>=2 9 find>=.5 4 hp<5% 5
+== lead 10..20 7 games 63 turns
+  off   top1 34.9% acc 57.5 | E/turn 1.78 loss/turn 1.46 | off-best 41 E 1.67 find 0.37 hp 0.33 E>=2 12 find>=.5 14 hp<5% 5
+  off2  top1 33.3% acc 56.8 | E/turn 1.65 loss/turn 1.49 | off-best 42 E 1.54 find 0.37 hp 0.34 E>=2 10 find>=.5 15 hp<5% 4
+  lite  top1 31.7% acc 56.9 | E/turn 1.66 loss/turn 1.50 | off-best 43 E 1.54 find 0.37 hp 0.33 E>=2 11 find>=.5 15 hp<5% 4
+  on    top1 31.7% acc 56.6 | E/turn 1.63 loss/turn 1.51 | off-best 43 E 1.51 find 0.37 hp 0.33 E>=2 10 find>=.5 15 hp<5% 4
+== lead 20..50 8 games 161 turns
+  off   top1 37.9% acc 52.9 | E/turn 2.39 loss/turn 1.77 | off-best 100 E 2.52 find 0.19 hp 0.28 E>=2 56 find>=.5 12 hp<5% 17
+  off2  top1 36.6% acc 50.0 | E/turn 2.51 loss/turn 1.91 | off-best 102 E 2.69 find 0.18 hp 0.28 E>=2 60 find>=.5 12 hp<5% 19
+  lite  top1 34.8% acc 49.4 | E/turn 2.50 loss/turn 1.97 | off-best 105 E 2.67 find 0.17 hp 0.27 E>=2 60 find>=.5 12 hp<5% 19
+  on    top1 33.5% acc 49.6 | E/turn 2.50 loss/turn 1.95 | off-best 107 E 2.63 find 0.17 hp 0.28 E>=2 61 find>=.5 11 hp<5% 15
+== lead 50..999 8 games 314 turns
+  off   top1 40.8% acc 53.2 | E/turn 4.12 loss/turn 1.99 | off-best 186 E 4.06 find 0.10 hp 0.21 E>=2 138 find>=.5 6 hp<5% 69
+  off2  top1 41.7% acc 53.3 | E/turn 4.14 loss/turn 1.97 | off-best 183 E 4.16 find 0.09 hp 0.23 E>=2 137 find>=.5 5 hp<5% 59
+  lite  top1 32.5% acc 45.1 | E/turn 4.37 loss/turn 2.53 | off-best 212 E 4.46 find 0.08 hp 0.21 E>=2 169 find>=.5 5 hp<5% 77
+  on    top1 29.0% acc 39.4 | E/turn 4.38 loss/turn 2.96 | off-best 223 E 4.53 find 0.07 hp 0.20 E>=2 179 find>=.5 4 hp<5% 78
+played move == best (as played) 37.1% vs off arm 36.6%
+live acc<=50 share 0.35
+kinds {'off': {'other': 349, 'swap': 10, 'trap': 261, 'deficit': 203, 'natural': 62}, 'off2': {'other': 345, 'swap': 10, 'trap': 257, 'deficit': 210, 'natural': 63}, 'lite': {'other': 295, 'trap': 298, 'deficit': 214, 'fallback': 30, 'underdog': 1, 'natural': 42, 'swap': 5}, 'on': {'other': 284, 'trap': 298, 'deficit': 218, 'underdog': 1, 'natural': 28, 'fallback': 52, 'swap': 4}}
+best->other Counter({'trap': 43, 'fallback': 25, 'deficit': 3, 'natural': 2, 'swap': 1}) reverse Counter({'other': 9})
+  best->other 74 loss 0.00->4.65 | e 3.11->3.65 | find 0.14->0.10 | hp 0.38->0.18
+  other->other' 138 loss 2.36->2.69 | e 2.20->2.66 | find 0.23->0.18 | hp 0.16->0.15
+fallback n 52 lead med 75.075 loss 2.29 max 12.2 E 3.41->3.27 find 0.11->0.09 ratio<.7 9, of which best E>=1: 6
+fallback loss>2.5 n 20 min verified lead after 42.026 [('20261220_145137', 76, 43.9, 2.535, 42.026), ('20261221_005118', 82, 67.2, 7.224, 61.22), ('20261221_003019', 140, 120.1, 11.796, 109.557), ('20261221_003019', 200, 183.5, 3.79, 181.343), ('20261221_003019', 202, 202.2, 6.134, 197.232), ('20261221_003019', 210, 195.8, 9.138, 197.038), ('20261221_003019', 212, 199.4, 4.639, 206.443), ('20261221_003019', 216, 211.7, 5.7, 210.53), ('20261221_003019', 218, 210.0, 7.02, 204.954), ('20261221_003019', 220, 210.4, 8.457, 205.505), ('20261221_003019', 228, 215.2, 3.555, 212.752), ('20261221_003019', 230, 215.9, 6.348, 211.667), ('20261221_003019', 232, 215.6, 3.107, 212.765), ('20261220_185814', 224, 73.7, 2.965, 71.376), ('20261220_185814', 226, 75.1, 2.661, 72.875), ('20261220_185814', 228, 74.9, 3.456, 71.842), ('20261220_185814', 230, 76.6, 2.566, 74.287), ('20261220_020553', 119, 79.2, 4.262, 70.966), ('20261220_020553', 123, 86.6, 12.181, 70.676), ('20261220_020553', 125, 90.2, 3.869, 82.616)]
+terminal []
+ON verified lead turns from >=2 to <0: [('20261220_145137', 42, 3.15, -2.814, -2.814, 6.274, 'deficit'), ('20261220_145137', 44, 9.13, 3.651, -1.145, 10.322, 'underdog'), ('20261221_003019', 44, 3.47, -0.209, -0.209, 3.795, 'deficit'), ('20261220_042245', 33, 2.38, -0.368, -0.368, 2.771, 'deficit'), ('20261220_042245', 61, 6.39, -5.556, -5.556, 11.942, 'deficit'), ('20261220_022403', 32, 3.92, -1.914, -1.914, 5.802, 'deficit'), ('20261220_022403', 34, 4.08, -2.545, -2.545, 6.514, 'deficit'), ('20261220_022403', 36, 7.43, -1.675, -1.675, 8.619, 'deficit')]
+same for OFF: 7
+still best hp 259 {'<50': 36, '50-70': 14, '70-90': 46, '>=90': 163}
