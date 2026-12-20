@@ -1280,6 +1280,15 @@ msgstr "[13x13+] Winning swap: start lead (0 = off)"
 msgid "enigma13plus_winning_natural_loss"
 msgstr "[13x13+] Winning swap: max loss"
 
+msgid "enigma13plus_opening_deficit_until_move"
+msgstr "[13x13+] Opening deficit: until move (0 = off)"
+
+msgid "enigma13plus_opening_deficit_stop"
+msgstr "[13x13+] Opening deficit: stop when behind by"
+
+msgid "enigma13plus_opening_deficit_limit"
+msgstr "[13x13+] Opening deficit: max deficit after the move"
+
 msgid "ai:enigma19plus"
 msgstr "Enigma+ (19x19)"
 

@@ -127,3 +127,13 @@ OLD/NEW/TRAP と `20261220_0021_deficit-cap`・CAP/CAPTRAP。seed 3600〜3611・
 - 2 分岐: `deficit_swap_branch.py`（`deficit-swap-branch-20261220.txt` が全文）。最初の版で差し替えが働いた 34 手番すべて。約 17 分。受けにくさの条件（正しい受けの割合 25% 以下・E が最善手の 7 割以上）を足した最終の規則では 28 手番が残り、打つ手は同じ。spec §8.4 はその 28 手番の集計（全文 txt の表は 34 手番）。
 - 損 0.3 目未満の自然な手の条件の比較（自己対局 11 局）: 「E − 損 が最善手の E 以上」だけなら 0.73 回/局、「または最善手の E が 0.5 未満で、E の下がりが 0.2 目以内」を足して
   1.64 回/局（E 0.16 → 0.20・9段の割合 22 → 60%）。
+
+## 13路への対応（2026-12-20）
+
+結論と表は spec §9。どれも本体の `Enigma13PlusStrategy`（`EnigmaDeficitMixin`）を `depth_selfplay.py run --size 13` で走らせた。投了は 30 目差。
+
+- 在庫: `deficit-swap-stock-13-real-20261220.json`（実戦 11 局・4〜69 手目・上限なし・`deficit_swap_stock.py --size 13 --until 70`。12 局のうち 1 局は復元した棋譜が途中で不正になり除いた。復元した棋譜は `recon13/`）。
+- 窓とハンデ: seed 4000〜4011（窓 30/40/50 手）・4100〜4111（ハンデ 8 目）・4200〜4211（同 15 目）。このときの 1 手の上限は 15 目。全文 `deficit-depth-13-20261220.txt`（リードの帯ごとの勝ち数は `deficit_lead_at.py`）。
+- OFF/ON: seed 5000〜5023・24 対。全文 `deficit-ab-13-20261220.txt`（対の差は `deficit_paired.py`）。
+- 劣勢でも罠を続ける動きの前後: seed 5100〜5111・9段役へのハンデ 8 目・`best_behind=1` が旧動作。全文 `behind-handicap8-13-20261220.txt`。
+- 2 分岐: 上の自己対局のログ（`deficit_swap_from_logs.py`）と実戦 11 局から、差し替えが働いた手番をすべて。`deficit-swap-branch-13-20261220.json` / `.txt`。

@@ -1,6 +1,6 @@
-"""難解＋19路の「序盤の劣勢」（spec 2026-12-19-enigma-opening-deficit-design.md・KataGo/Kivy 不要）。
+"""難解＋13路・19路の「序盤の劣勢」（spec 2026-12-19-enigma-opening-deficit-design.md・KataGo/Kivy 不要）。
 
-窓の中で 9段も打つ損な手をわざと選ぶ。既定 OFF（追加クエリ 0 本）・19路だけ・歯止め＝最善手が 9段の本命
+窓の中で 9段も打つ損な手をわざと選ぶ。既定 OFF（追加クエリ 0 本）・9路には無い・歯止め＝最善手が 9段の本命
 （50% 以上）の手番では 15% 未満の手へ替えない。リードの多さでは止めない。
 """
 
@@ -14,6 +14,7 @@ import katrain.core.ai as ai_mod
 from katrain.core.ai import (
     Enigma9PlusStrategy,
     Enigma13PlusStrategy,
+    Enigma13Strategy,
     Enigma19PlusStrategy,
     Enigma19Strategy,
     enigma_deficit_pick,
@@ -52,6 +53,13 @@ class TestPick:
         assert self.pick(entry("C3", 0.3, 0.2))[0] == "C3"
         assert self.pick(entry("C3", 15.0, 0.2), limit=25.0)[0] == "C3"
         assert self.pick(entry("C3", 15.1, 0.2), limit=25.0)[0] is None
+
+    def test_max_loss_argument_lowers_the_cap(self):
+        """13路は 1 手の上限が 8 目（19路は 15 目）。"""
+        assert (Enigma13PlusStrategy.DEFICIT_MAX_LOSS, Enigma19PlusStrategy.DEFICIT_MAX_LOSS) == (8.0, 15.0)
+        for loss, want in ((8.0, "C3"), (8.1, None)):
+            c, _ = enigma_deficit_pick([self.BEST, entry("C3", loss, 0.2)], "Q16", 25.0, 8.0)
+            assert (c and c["gtp"]) == want
 
     def test_limit_is_the_lead_after_the_move(self):
         assert self.pick(entry("C3", 5.1, 0.2))[0] is None
@@ -123,6 +131,12 @@ class TestSwapPick:
         assert self.pick(entry("C3", 2.1, 0.2, e=3.0, find=0.1), lead=14.9) is None
         assert self.pick(entry("C3", 2.0, 0.2, e=3.0, find=0.1), lead=-5.0) == "C3"
 
+    def test_max_loss_argument_also_caps_the_winning_swap(self):
+        best = entry("Q16", 0.0, 0.30, e=4.0, find=0.05, best_lead=20.0)
+        for loss, want in ((8.0, "C3"), (8.1, None)):
+            c = enigma_deficit_swap_pick([best, entry("C3", loss, 0.2, e=3.0, find=0.1)], "Q16", 8.0)
+            assert (c and c["gtp"]) == want
+
     def test_the_move_must_be_natural(self):
         assert self.pick(entry("C3", 1.0, 0.09, e=5.0, find=0.1)) is None
         assert self.pick(entry("C3", 1.0, 0.14, e=5.0, find=0.1), best_hp=0.50) is None
@@ -142,18 +156,21 @@ class TestSwapPick:
 
 
 class TestSettings:
-    def test_only_19plus_has_the_keys_and_defaults_match_the_gui(self):
-        assert Enigma19PlusStrategy.DEFICIT_DEFAULTS == {
-            "opening_deficit_until_move": 0,
-            "opening_deficit_stop": 3.0,
-            "opening_deficit_limit": 5.0,
-        }
-        for k, v in Enigma19PlusStrategy.DEFICIT_DEFAULTS.items():
-            assert v in H._plain(AI_OPTION_VALUES[P + k]), k
-        assert not [k for k in AI_OPTION_VALUES if "opening_deficit" in k and not k.startswith(P)]
+    def test_13plus_and_19plus_have_the_keys_and_defaults_match_the_gui(self):
+        for cls in (Enigma13PlusStrategy, Enigma19PlusStrategy):
+            assert cls.DEFICIT_DEFAULTS == {
+                "opening_deficit_until_move": 0,
+                "opening_deficit_stop": 3.0,
+                "opening_deficit_limit": 5.0,
+            }
+            for k, v in cls.DEFICIT_DEFAULTS.items():
+                assert cls.SETTING_DEFAULTS[k] == v
+                assert v in H._plain(AI_OPTION_VALUES[f"{cls.KEY_PREFIX}_{k}"]), (cls.__name__, k)
+        keys = {k.split("_")[0] for k in AI_OPTION_VALUES if "opening_deficit" in k}
+        assert keys == {"enigma13plus", "enigma19plus"}
 
     def test_other_boards_and_the_base_never_fire(self):
-        for cls in (Enigma9PlusStrategy, Enigma13PlusStrategy, Enigma19Strategy):
+        for cls in (Enigma9PlusStrategy, Enigma13Strategy, Enigma19Strategy):
             assert H._stub(cls, ON)._opening_deficit_move("B") is None, cls.__name__
             assert H._stub(cls, ON)._deficit_swap("Q16", "B") is None, cls.__name__
 
@@ -178,11 +195,11 @@ def make(monkeypatch, settings, *, depth=20, lead=0.5, hp=HP, table=TABLE, cls=E
     game = types.SimpleNamespace(
         katrain=types.SimpleNamespace(log=lambda m, *a, **k: logs.append(str(m))),
         current_node=node,
-        board_size=(19, 19),
+        board_size=(cls.BOARD_LEN, cls.BOARD_LEN),
         board_watch_active=False,
     )
     s = cls(game, settings)
-    array = H._hp_array(19, hp)
+    array = H._hp_array(cls.BOARD_LEN, hp)
 
     def run_query(label, **kw):
         queries.append(label)
@@ -225,6 +242,17 @@ class TestHook:
     def test_limit_setting(self, monkeypatch):
         s, _logs, _q = make(monkeypatch, {**ON, P + "opening_deficit_limit": 1.0})
         assert s._opening_deficit_move("W")[0].gtp() == "D4"
+
+    def test_13plus_plays_smaller_losses_than_19plus(self, monkeypatch):
+        table = {"Q16": (0.5, 0.52, 0.2, 0.8), "C3": (-8.5, 0.05, 0.3, 0.7), "D4": (-0.5, 0.45, 0.1, 0.9)}
+        hp = {"Q16": 0.40, "C3": 0.20, "D4": 0.30}
+        table, hp = [{{"Q16": "K10"}.get(k, k): v for k, v in d.items()} for d in (table, hp)]  # 13路の盤に収める
+        for cls, want in ((Enigma13PlusStrategy, "D4"), (Enigma19PlusStrategy, "C3")):
+            p = cls.KEY_PREFIX + "_opening_deficit_"
+            settings = {p + "until_move": 50, p + "stop": 10.0, p + "limit": 10.0}
+            s, logs, _q = make(monkeypatch, settings, cls=cls, table=table, hp=hp)
+            s.cn.candidate_moves[0]["move"] = "K10"
+            assert s._opening_deficit_move("W")[0].gtp() == want, logs
 
     def test_near_forced_best_move_is_kept_without_probing(self, monkeypatch):
         s, logs, queries = make(monkeypatch, ON, hp={**HP, "Q16": 0.70})

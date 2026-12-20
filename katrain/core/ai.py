@@ -2107,12 +2107,13 @@ ENIGMA9_UNDERDOG_MIN_FOOLED_LEAD = 1.0     # 引っかかった場合に残る�
 ENIGMA9_UNDERDOG_MIN_DELTA_E = 0.5         # 罠とみなす E の上積み（目）。最善手のほうが大きい罠の手番では打たない
 ENIGMA9_UNDERDOG_CEILING_FACTOR = 1.0      # 1 手の損失の天井 = これ × large_lead_max_loss
 
-# 序盤の劣勢（難解＋19路 `opening_deficit_until_move`・既定 OFF。spec 2026-12-19-enigma-opening-deficit-design.md）: 窓の中で 9段も打つ
+# 序盤の劣勢（難解＋13/19路 `opening_deficit_until_move`・既定 OFF。spec 2026-12-19-enigma-opening-deficit-design.md）: 窓の中で 9段も打つ
 # 損な手をわざと選び、劣勢の碁を作る（深さは `opening_deficit_stop` / `_limit`）。罠だけだと相手が間違えてリードが戻り劣勢にならない（19路 9 局中 1 局）
 ENIGMA_DEFICIT_START = 4           # 窓の始まり（手数）。布石の最初の隅は損な自然な手が無い
 ENIGMA_DEFICIT_PROBES = 10         # 子局面で検証する候補数（9段 humanPolicy の高い順・最善手を除く）
 ENIGMA_DEFICIT_MIN_LOSS = 0.3      # 打つ手の損の下限と上限（検証済み・目）
 ENIGMA_DEFICIT_MAX_LOSS = 15.0
+ENIGMA_DEFICIT_MAX_LOSS_13 = 8.0    # 13路の上限（盤が小さく 1 目が重い。19路の 15 目を勝率の動きに合わせて縮めた）
 ENIGMA_DEFICIT_E_WEIGHT = 0.5      # 順位 = 損 + これ × E（相手の期待損失）。損を優先し、同じくらいなら受けにくい手
 ENIGMA_DEFICIT_BEST_TRAP_E = 2.0   # 最善手の E がこれ以上＝最善手が大きい罠の手番は見送る（中くらいの罠なら損な手を優先＝ユーザーの決定）
 ENIGMA_DEFICIT_MIN_HP = 0.10       # 打つ手に要る 9段 humanPolicy
@@ -2842,11 +2843,11 @@ def enigma9_natural_pick(scored, best_gtp, max_loss, min_hp, guard_trap=True, tr
     return max(ok, key=lambda c: (c["own_hp"], -c["loss"]))
 
 
-def enigma_deficit_pick(entries, best_gtp, limit):
-    """序盤の劣勢（難解＋19路 `opening_deficit_*`）で打つ手を選ぶ純関数。返り値 (pick | None, guarded)。
+def enigma_deficit_pick(entries, best_gtp, limit, max_loss=ENIGMA_DEFICIT_MAX_LOSS):
+    """序盤の劣勢（難解＋13/19路 `opening_deficit_*`）で打つ手を選ぶ純関数。返り値 (pick | None, guarded)。
 
     entries は子局面で検証済みの {"gtp", "loss", "lead"（正しく応じられた後のリード）, "own_hp", "e", "find"}（最善手を含む）。
-    資格は全部 AND: 損が [ENIGMA_DEFICIT_MIN_LOSS, ENIGMA_DEFICIT_MAX_LOSS]、lead >= −limit、9段 humanPolicy が
+    資格は全部 AND: 損が [ENIGMA_DEFICIT_MIN_LOSS, max_loss]、lead >= −limit、9段 humanPolicy が
     ENIGMA_DEFICIT_MIN_HP 以上（損に見合う難しい手なら、損 ENIGMA_DEFICIT_HARD_MAX_LOSS まで ENIGMA_DEFICIT_HARD_MIN_HP 以上）。最善手が 9段の本命
     （ENIGMA_DEFICIT_CLEAR_HP 以上）の手番では、ENIGMA_DEFICIT_CLEAR_MIN_HP 未満の手を外す（guarded に返す＝ログ用）。
     順位は 損 + ENIGMA_DEFICIT_E_WEIGHT × E の最大。最善手が大きい罠（E >= ENIGMA_DEFICIT_BEST_TRAP_E）なら (None, [])。
@@ -2868,7 +2869,7 @@ def enigma_deficit_pick(entries, best_gtp, limit):
     ok = [
         c for c in entries
         if c["gtp"] not in (best_gtp, "pass")
-        and ENIGMA_DEFICIT_MIN_LOSS - eps <= c["loss"] <= ENIGMA_DEFICIT_MAX_LOSS + eps
+        and ENIGMA_DEFICIT_MIN_LOSS - eps <= c["loss"] <= max_loss + eps
         and c["lead"] >= -limit - eps
         and (c["own_hp"] >= ENIGMA_DEFICIT_MIN_HP - eps or hard(c))
     ]
@@ -2879,8 +2880,8 @@ def enigma_deficit_pick(entries, best_gtp, limit):
     return max(ok, key=lambda c: c["loss"] + ENIGMA_DEFICIT_E_WEIGHT * c["e"], default=None), guarded
 
 
-def enigma_deficit_swap_pick(entries, best_gtp):
-    """最善手の差し替え（難解＋19路・序盤の劣勢の窓の中）で、最善手の代わりに打つ手を返す純関数（無ければ None）。
+def enigma_deficit_swap_pick(entries, best_gtp, max_loss=ENIGMA_DEFICIT_MAX_LOSS):
+    """最善手の差し替え（難解＋13/19路・序盤の劣勢の窓の中）で、最善手の代わりに打つ手を返す純関数（無ければ None）。
 
     entries は `enigma_deficit_pick` と同じ。9段 humanPolicy が ENIGMA_DEFICIT_MIN_HP 以上（最善手が 9段の本命なら
     ENIGMA_DEFICIT_CLEAR_MIN_HP 以上）の手のうち、次のどちらかを満たす手から、E − max(0, 損) が最大の手と
@@ -2889,7 +2890,7 @@ def enigma_deficit_swap_pick(entries, best_gtp):
         なら E が ENIGMA9_MIN_DELTA_E まで下がってもよい
       - 最善手もその手も大きい罠（E >= ENIGMA_DEFICIT_BEST_TRAP_E）で、受けにくさが残り（find <= ENIGMA_DEFICIT_SWAP_MAX_FIND・
         E が最善手の ENIGMA_DEFICIT_SWAP_E_RATIO 倍以上）、損 <= ENIGMA_DEFICIT_SWAP_LOSS（リードが
-        ENIGMA_DEFICIT_SWAP_WINNING_LEAD 以上なら ENIGMA_DEFICIT_SWAP_WINNING_LOSS）
+        ENIGMA_DEFICIT_SWAP_WINNING_LEAD 以上なら ENIGMA_DEFICIT_SWAP_WINNING_LOSS と max_loss の小さい方）
     最善手が 9段のほぼ必ず打つ手（ENIGMA9_NATURAL_FORCED_HP 以上）なら替えない。境界は inclusive。
     """
     eps = 1e-9
@@ -2898,7 +2899,7 @@ def enigma_deficit_swap_pick(entries, best_gtp):
         return None
     trap_e = max(ENIGMA_DEFICIT_BEST_TRAP_E, ENIGMA_DEFICIT_SWAP_E_RATIO * best["e"]) - eps
     winning = best["lead"] >= ENIGMA_DEFICIT_SWAP_WINNING_LEAD - eps
-    trap_loss = ENIGMA_DEFICIT_SWAP_WINNING_LOSS if winning else ENIGMA_DEFICIT_SWAP_LOSS
+    trap_loss = min(ENIGMA_DEFICIT_SWAP_WINNING_LOSS, max_loss) if winning else ENIGMA_DEFICIT_SWAP_LOSS
     min_hp = ENIGMA_DEFICIT_CLEAR_MIN_HP if best["own_hp"] >= ENIGMA_DEFICIT_CLEAR_HP - eps else ENIGMA_DEFICIT_MIN_HP
 
     def free(c):
@@ -3277,11 +3278,11 @@ class Enigma9Strategy(AIStrategy):
         return 0.0, 0.0
 
     def _opening_deficit_move(self, player):
-        """序盤の劣勢（spec 2026-12-19-enigma-opening-deficit-design.md）で打つ手。基底は None＝OFF（ビット同一）。難解＋19路だけが上書きする。"""
+        """序盤の劣勢（spec 2026-12-19-enigma-opening-deficit-design.md）で打つ手。基底は None＝OFF（ビット同一）。難解＋13/19路だけが上書きする。"""
         return None
 
     def _deficit_swap(self, best_gtp, player):
-        """最善手の差し替え（同 spec §8）。結局最善手を打つ手番で呼ばれる。基底は None＝OFF（ビット同一）。難解＋19路だけが上書きする。"""
+        """最善手の差し替え（同 spec §8）。結局最善手を打つ手番で呼ばれる。基底は None＝OFF（ビット同一）。難解＋13/19路だけが上書きする。"""
         return None
 
     def _opening_natural_move(self, move, player):
@@ -3863,7 +3864,7 @@ class Enigma9Strategy(AIStrategy):
             )
             return self._best_move(f"{self.LABEL}: not a {side}x{side} board, playing best move.")
 
-        # ---- ゲート1の次: 序盤の劣勢（難解＋19路 `opening_deficit_until_move`・既定 0=OFF・spec 2026-12-19-enigma-opening-deficit-design.md）----
+        # ---- ゲート1の次: 序盤の劣勢（難解＋13/19路 `opening_deficit_until_move`・既定 0=OFF・spec 2026-12-19-enigma-opening-deficit-design.md）----
         # 9段委譲より前＝委譲の窓の中でも 4 手目から働く。打つ手が無ければ従来の流れ（委譲・罠・net 比較）へ落ちる
         deficit = self._opening_deficit_move(player)
         if deficit is not None:
@@ -4613,90 +4614,19 @@ class EnigmaPlusMixin:
         return float(self._setting("winning_natural_lead") or 0.0), float(self._setting("winning_natural_loss") or 0.0)
 
 
-@register_strategy(AI_ENIGMA_9_PLUS)
-class Enigma9PlusStrategy(EnigmaPlusMixin, Enigma9Strategy):
-    """9路専用「難解＋」＝難解（9路）＋ `EnigmaPlusMixin`（罠探索の拡張・ΔE 床）。既定値は 13路の実測から
-    置いたものを流用（9路は未校正。spec 追記12-3）。sticky ヨセフラグは `game._enigma9plus_endgame`。"""
+class EnigmaDeficitMixin(EnigmaPlusMixin):
+    """難解＋のうち「序盤の劣勢」を持つ盤（13/19路）の共通部分。spec 2026-12-19-enigma-opening-deficit-design.md。
 
-    KEY_PREFIX = "enigma9plus"
-    LABEL = "Enigma9Plus"
-    SETTING_DEFAULTS = {**Enigma9Strategy.SETTING_DEFAULTS, **EnigmaPlusMixin.PLUS_DEFAULTS}
-
-
-@register_strategy(AI_ENIGMA_13_PLUS)
-class Enigma13PlusStrategy(EnigmaPlusMixin, Enigma13Strategy):
-    """13路専用「難解＋」＝難解（13路）＋ `EnigmaPlusMixin`（罠探索の拡張・ΔE 床）。設計と実測は spec 追記12〜12-3。
-    sticky ヨセフラグは `game._enigma13plus_endgame`。"""
-
-    KEY_PREFIX = "enigma13plus"
-    LABEL = "Enigma13Plus"
-    SETTING_DEFAULTS = {**Enigma13Strategy.SETTING_DEFAULTS, **EnigmaPlusMixin.PLUS_DEFAULTS}
-
-@register_strategy(AI_ENIGMA_19)
-class Enigma19Strategy(Enigma9Strategy):
-    """19路専用「難解」戦略(Enigma9Strategy の盤サイズ・設定キー・既定値差し替え版)。
-
-    選択パイプライン(二段の漏斗 → 子局面プローブの同深さ検証 → net 比較)・
-    勝勢時の消費モード・ヨセの余剰予算・フェイルセーフはすべて 9/13 路版と共通。
-    差分は既定値だけ:
-
-    - max_loss 2.0(GUI 候補値の天井 4.0): 悪手フィルタは 13 路と同じ NORMAL=5.6 だが、
-      19 路は盤が広く対局も長い(〜250手)ぶん1手の損失の挽回機会が多いので、
-      13 路(1.5/天井3.0)から一段だけ広げる。5.6(悪手フィルタ)までは開けない=
-      「難解だが悪手ではない」帯に留める
-    - large_lead_max_loss 8.0: jigo の 13/19 路既定(`jigo_large_lead_max_loss`)と同値
-    - endgame_move 150 / unsettled_max 36: 19 路の対局長へのスケール。150 は
-      jigo の 19 路ヨセ委譲既定(`jigo_endgame_move`)・deception phase3 開始と同じ
-      手数で、盤点数比(361 ≒ 13路の 2.1 倍)とも整合する。未確定点は
-      ≒ 361 点の 10%。ヨセ判定は手数 AND 未確定点なので、手数側が早めでも
-      未確定点条件が早すぎる切替を防ぐのは 9/13 路と同じ
+    劣勢でも罠と外しを続け（`TRAPS_WHEN_BEHIND`）、窓の中では 9段も打つ損な手をわざと選ぶ（`opening_deficit_*`・既定 OFF）。
     """
 
-    BOARD_LEN = 19
-    KEY_PREFIX = "enigma19"
-    LABEL = "Enigma19"
-    SETTING_DEFAULTS = {
-        "max_loss": 2.0,
-        "large_lead_max_loss": 8.0,
-        "min_winrate": 0.3,
-        "net_margin": 0.0,
-        "endgame_move": 150,
-        "unsettled_max": 36,
-        "target_score": 2.0,
-        "aim_jigo": False,
-        "opening_humanstyle_moves": 20,   # 序盤 N 手を HumanStyle 9段で打つ（0=OFF）
-        "locality_stddev": ENIGMA9_LOCALITY_STDDEV,   # 局所性 σ（0=OFF）。spec 2026-08-25-enigma-locality-design.md
-        "locality_slack": ENIGMA9_LOCALITY_SLACK,    # 同点帯の幅（目相当）
-        "gamble_until_move": 0,          # 序盤の賭け罠の窓（手数未満で発動・0=OFF）。spec 2026-09-17-enigma-gamble-design.md
-        "gamble_min_winrate": 0.35,      # 賭け罠: 正しく応じられた場合の勝率の下限
-        "gamble_min_delta_e": 0.5,       # 賭け罠: 罠とみなす E の上積み（目）
-        "overdraft_deficit": 0.0,            # 捨て身の罠: 最大ビハインド（目・0=OFF）。spec 2026-09-18-enigma-overdraft-design.md
-        "overdraft_answered_max": 0.0,       # 捨て身の罠: 応じられた後のリードの上限（0=必ずマイナス・99=目標差未満）
-        "overdraft_min_fooled_lead": 2.0,    # 捨て身の罠: 引っかかった場合に残るリードの下限（目）
-        "overdraft_probes": 6,               # 捨て身の罠: 追加プローブ数
-        "underdog_until_move": 0,            # 劣勢演出の罠の窓（手数未満で発動・0=OFF）。spec 2026-11-17-enigma-underdog-design.md
-        "underdog_deficit": 2.0,             # 劣勢演出の罠: 応じられた場合の最大ビハインド（目）
-        "underdog_probes": 6,                # 劣勢演出の罠: 追加プローブ数
-        "min_own_hp": 0.0,                   # 自然さの床: 外す先に要る 9段 humanPolicy の下限（0=OFF）。spec 2026-12-17-enigma-natural-floor-design.md
-    }
-
-
-@register_strategy(AI_ENIGMA_19_PLUS)
-class Enigma19PlusStrategy(EnigmaPlusMixin, Enigma19Strategy):
-    """19路専用「難解＋」＝難解（19路）＋ `EnigmaPlusMixin`（罠探索の拡張・ΔE 床）。既定値は 13路の実測から
-    置いたものを流用（19路は監視対局のログが無く未計測。候補プールが最も大きい盤なので安い順 7 手の偏りは
-    最も強いはず＝spec 追記12-3）。sticky ヨセフラグは `game._enigma19plus_endgame`。"""
-
-    KEY_PREFIX = "enigma19plus"
-    LABEL = "Enigma19Plus"
     TRAPS_WHEN_BEHIND = True
-    # 19路だけのオプション: 序盤の劣勢（spec 2026-12-19-enigma-opening-deficit-design.md）
+    DEFICIT_MAX_LOSS = ENIGMA_DEFICIT_MAX_LOSS  # わざと打つ損な手の 1 手の上限（目）
     DEFICIT_DEFAULTS = {
         "opening_deficit_until_move": 0,  # 窓（手数未満で発動・0=OFF）
         "opening_deficit_stop": 3.0,      # ここまで負けたら、わざと損をするのをやめる（目）
         "opening_deficit_limit": 5.0,     # 1 手打った後に許す最大の劣勢（正しく応じられた場合・目）
     }
-    SETTING_DEFAULTS = {**Enigma19Strategy.SETTING_DEFAULTS, **EnigmaPlusMixin.PLUS_DEFAULTS, **DEFICIT_DEFAULTS}
 
     def _opening_deficit_move(self, player):
         """序盤の劣勢: 窓の中で、9段も打つ損な手を返す（無ければ None＝従来の選択のまま）。spec 2026-12-19-enigma-opening-deficit-design.md。
@@ -4762,7 +4692,9 @@ class Enigma19PlusStrategy(EnigmaPlusMixin, Enigma19Strategy):
                 "e": e, "find": enigma9_reply_findability(replies, reply_hp),
             })
         self._deficit_entries = entries
-        pick, guarded = enigma_deficit_pick(entries, best_gtp, float(self._setting("opening_deficit_limit")))
+        pick, guarded = enigma_deficit_pick(
+            entries, best_gtp, float(self._setting("opening_deficit_limit")), self.DEFICIT_MAX_LOSS
+        )
         if guarded:
             self._log(
                 f"Deficit: guard dropped {[(c['gtp'], round(c['own_hp'], 3)) for c in guarded]} "
@@ -4793,7 +4725,7 @@ class Enigma19PlusStrategy(EnigmaPlusMixin, Enigma19Strategy):
         候補は同じ手番の `_opening_deficit_move` が子局面で検証したもの＝窓の中だけで働き、追加クエリは 0 本。
         """
         entries = self._deficit_entries
-        pick = enigma_deficit_swap_pick(entries, best_gtp)
+        pick = enigma_deficit_swap_pick(entries, best_gtp, self.DEFICIT_MAX_LOSS)
         if pick is None:
             return None
         best = next(c for c in entries if c["gtp"] == best_gtp)
@@ -4811,6 +4743,91 @@ class Enigma19PlusStrategy(EnigmaPlusMixin, Enigma19Strategy):
             f"{self.LABEL}: equally hard natural move {pick['gtp']} (verified loss {pick['loss']:.2f}, expected punish {pick['e']:.2f} vs "
             f"best {best['e']:.2f}, 9d policy {pick['own_hp']:.1%}) instead of {best_gtp}.",
         )
+
+
+@register_strategy(AI_ENIGMA_9_PLUS)
+class Enigma9PlusStrategy(EnigmaPlusMixin, Enigma9Strategy):
+    """9路専用「難解＋」＝難解（9路）＋ `EnigmaPlusMixin`（罠探索の拡張・ΔE 床）。既定値は 13路の実測から
+    置いたものを流用（9路は未校正。spec 追記12-3）。sticky ヨセフラグは `game._enigma9plus_endgame`。"""
+
+    KEY_PREFIX = "enigma9plus"
+    LABEL = "Enigma9Plus"
+    SETTING_DEFAULTS = {**Enigma9Strategy.SETTING_DEFAULTS, **EnigmaPlusMixin.PLUS_DEFAULTS}
+
+
+@register_strategy(AI_ENIGMA_13_PLUS)
+class Enigma13PlusStrategy(EnigmaDeficitMixin, Enigma13Strategy):
+    """13路専用「難解＋」＝難解（13路）＋ `EnigmaPlusMixin`（罠探索の拡張・ΔE 床）。設計と実測は spec 追記12〜12-3。
+    `EnigmaDeficitMixin`（序盤の劣勢・劣勢でも罠を続ける）は 2026-12-20 に追加。sticky ヨセフラグは `game._enigma13plus_endgame`。"""
+
+    KEY_PREFIX = "enigma13plus"
+    LABEL = "Enigma13Plus"
+    DEFICIT_MAX_LOSS = ENIGMA_DEFICIT_MAX_LOSS_13
+    SETTING_DEFAULTS = {
+        **Enigma13Strategy.SETTING_DEFAULTS, **EnigmaPlusMixin.PLUS_DEFAULTS, **EnigmaDeficitMixin.DEFICIT_DEFAULTS
+    }
+
+
+@register_strategy(AI_ENIGMA_19)
+class Enigma19Strategy(Enigma9Strategy):
+    """19路専用「難解」戦略(Enigma9Strategy の盤サイズ・設定キー・既定値差し替え版)。
+
+    選択パイプライン(二段の漏斗 → 子局面プローブの同深さ検証 → net 比較)・
+    勝勢時の消費モード・ヨセの余剰予算・フェイルセーフはすべて 9/13 路版と共通。
+    差分は既定値だけ:
+
+    - max_loss 2.0(GUI 候補値の天井 4.0): 悪手フィルタは 13 路と同じ NORMAL=5.6 だが、
+      19 路は盤が広く対局も長い(〜250手)ぶん1手の損失の挽回機会が多いので、
+      13 路(1.5/天井3.0)から一段だけ広げる。5.6(悪手フィルタ)までは開けない=
+      「難解だが悪手ではない」帯に留める
+    - large_lead_max_loss 8.0: jigo の 13/19 路既定(`jigo_large_lead_max_loss`)と同値
+    - endgame_move 150 / unsettled_max 36: 19 路の対局長へのスケール。150 は
+      jigo の 19 路ヨセ委譲既定(`jigo_endgame_move`)・deception phase3 開始と同じ
+      手数で、盤点数比(361 ≒ 13路の 2.1 倍)とも整合する。未確定点は
+      ≒ 361 点の 10%。ヨセ判定は手数 AND 未確定点なので、手数側が早めでも
+      未確定点条件が早すぎる切替を防ぐのは 9/13 路と同じ
+    """
+
+    BOARD_LEN = 19
+    KEY_PREFIX = "enigma19"
+    LABEL = "Enigma19"
+    SETTING_DEFAULTS = {
+        "max_loss": 2.0,
+        "large_lead_max_loss": 8.0,
+        "min_winrate": 0.3,
+        "net_margin": 0.0,
+        "endgame_move": 150,
+        "unsettled_max": 36,
+        "target_score": 2.0,
+        "aim_jigo": False,
+        "opening_humanstyle_moves": 20,   # 序盤 N 手を HumanStyle 9段で打つ（0=OFF）
+        "locality_stddev": ENIGMA9_LOCALITY_STDDEV,   # 局所性 σ（0=OFF）。spec 2026-08-25-enigma-locality-design.md
+        "locality_slack": ENIGMA9_LOCALITY_SLACK,    # 同点帯の幅（目相当）
+        "gamble_until_move": 0,          # 序盤の賭け罠の窓（手数未満で発動・0=OFF）。spec 2026-09-17-enigma-gamble-design.md
+        "gamble_min_winrate": 0.35,      # 賭け罠: 正しく応じられた場合の勝率の下限
+        "gamble_min_delta_e": 0.5,       # 賭け罠: 罠とみなす E の上積み（目）
+        "overdraft_deficit": 0.0,            # 捨て身の罠: 最大ビハインド（目・0=OFF）。spec 2026-09-18-enigma-overdraft-design.md
+        "overdraft_answered_max": 0.0,       # 捨て身の罠: 応じられた後のリードの上限（0=必ずマイナス・99=目標差未満）
+        "overdraft_min_fooled_lead": 2.0,    # 捨て身の罠: 引っかかった場合に残るリードの下限（目）
+        "overdraft_probes": 6,               # 捨て身の罠: 追加プローブ数
+        "underdog_until_move": 0,            # 劣勢演出の罠の窓（手数未満で発動・0=OFF）。spec 2026-11-17-enigma-underdog-design.md
+        "underdog_deficit": 2.0,             # 劣勢演出の罠: 応じられた場合の最大ビハインド（目）
+        "underdog_probes": 6,                # 劣勢演出の罠: 追加プローブ数
+        "min_own_hp": 0.0,                   # 自然さの床: 外す先に要る 9段 humanPolicy の下限（0=OFF）。spec 2026-12-17-enigma-natural-floor-design.md
+    }
+
+
+@register_strategy(AI_ENIGMA_19_PLUS)
+class Enigma19PlusStrategy(EnigmaDeficitMixin, Enigma19Strategy):
+    """19路専用「難解＋」＝難解（19路）＋ `EnigmaPlusMixin`（罠探索の拡張・ΔE 床）。既定値は 13路の実測から
+    置いたものを流用（19路は監視対局のログが無く未計測。候補プールが最も大きい盤なので安い順 7 手の偏りは
+    最も強いはず＝spec 追記12-3）。sticky ヨセフラグは `game._enigma19plus_endgame`。"""
+
+    KEY_PREFIX = "enigma19plus"
+    LABEL = "Enigma19Plus"
+    SETTING_DEFAULTS = {
+        **Enigma19Strategy.SETTING_DEFAULTS, **EnigmaPlusMixin.PLUS_DEFAULTS, **EnigmaDeficitMixin.DEFICIT_DEFAULTS
+    }
 
 
 # ===== 「擬態」戦略 ai:mimic13（13路）の純関数群 =====

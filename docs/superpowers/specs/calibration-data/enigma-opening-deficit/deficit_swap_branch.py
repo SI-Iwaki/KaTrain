@@ -3,9 +3,9 @@
     PYTHONPATH=. python deficit_swap_branch.py --out OUT.json --sgf-dirs DIR[,DIR] STOCK.json [STOCK.json ...]
     python deficit_swap_branch.py --report OUT.json
 
-STOCK.json は deficit_swap_stock.py の出力。差し替えが働く手番をすべて（選別なし）使い、最善手と差し替えた手のそれぞれから
+STOCK.json は deficit_swap_stock.py か deficit_swap_from_logs.py の出力。差し替えが働く手番をすべて（選別なし）使い、最善手と差し替えた手のそれぞれから
 「相手の KataGo 最善応手 → 今の本体」を 4 手番つづける。打った手の E（相手の損の見込み）は、どの経路の手も同じ子局面の検証で測る。
-両方の分岐とも差し替えは ON。実戦中の KaTrain と同時に走らせないこと。標準出力は ASCII のみ。
+両方の分岐とも差し替えは ON。13路は --size 13（STOCK を作ったときと同じ --set KEY=VAL を付ける。KEY は接頭辞なし）。実戦中の KaTrain と同時に走らせないこと。標準出力は ASCII のみ。
 """
 
 import argparse
@@ -51,30 +51,34 @@ def main():
     ap.add_argument("--sgf-dirs", default="")
     ap.add_argument("--out")
     ap.add_argument("--report")
+    ap.add_argument("--size", type=int, default=19)
+    ap.add_argument("--set", action="append", default=[], metavar="KEY=VAL")
     a = ap.parse_args()
     if a.report:
         return report(json.load(open(a.report, encoding="utf-8")))
     from katrain.core.ai import (STRATEGY_REGISTRY, enigma9_expected_punish, enigma9_hp_lookup, enigma9_reply_findability,
                                  enigma9_reply_table, enigma_deficit_swap_pick)
-    from katrain.core.constants import AI_ENIGMA_19_PLUS, DATA_FOLDER
+    from katrain.core.constants import AI_ENIGMA_13_PLUS, AI_ENIGMA_19_PLUS, DATA_FOLDER
     from katrain.core.engine import KataGoEngine
     from katrain.core.sgf_parser import Move
     from katrain_debug.katrain_stub import KaTrainStub
     from katrain_debug.runner import DebugGame, load_sgf_to_move
 
-    pos = []
+    strategy = {13: AI_ENIGMA_13_PLUS, 19: AI_ENIGMA_19_PLUS}[a.size]
+    max_loss, pos = STRATEGY_REGISTRY[strategy].DEFICIT_MAX_LOSS, []
     for f in a.stock:
         for r in json.load(open(f, encoding="utf-8")):
             # 差し替えは「結局最善手を打つ出口」でだけ働く（9段委譲・9段のほぼ必ず打つ手は対象外）
             if not r["entries"] or r["forced"] or not (r["kind"] == "swap" or (r["move"] == r["best"] and r["kind"] in ("best", "other"))):
                 continue
-            c = enigma_deficit_swap_pick(r["entries"], r["best"])
+            c = enigma_deficit_swap_pick(r["entries"], r["best"], max_loss)
             if c:
                 pos.append({"game": r["game"], "depth": r["depth"], "lead": r["lead"], "best": r["best"], "swap": c["gtp"], "vloss": c["loss"],
                             "e": c["e"], "find": c["find"], "hp": c["own_hp"], "best_e": r["entries"][0]["e"], "best_hp": r["entries"][0]["own_hp"]})
     print(f"positions: {len(pos)}")
     stub = KaTrainStub(os.path.expanduser(os.path.join(DATA_FOLDER, "config.json")), debug_level=1, quiet=True)
-    settings = dict(stub.config(f"ai/{AI_ENIGMA_19_PLUS}") or {})
+    settings = dict(stub.config(f"ai/{strategy}") or {})
+    settings.update({f"enigma{a.size}plus_{k}": float(v) for k, v in (x.split("=") for x in a.set)})
     engine, rows = KataGoEngine(stub, stub.config("engine")), []
 
     def wait(node):
@@ -105,7 +109,7 @@ def main():
                     reply = cur.candidate_moves[0]["move"]
                     nxt = game.play(Move.from_gtp(reply, player=cur.next_player))
                     wait(nxt)
-                    s = STRATEGY_REGISTRY[AI_ENIGMA_19_PLUS](game, settings)
+                    s = STRATEGY_REGISTRY[strategy](game, settings)
                     move, _ = s.generate_move()
                     if move.is_pass or reply == "pass":
                         break

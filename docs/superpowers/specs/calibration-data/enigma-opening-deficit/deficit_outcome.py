@@ -38,7 +38,7 @@ for arm in arms:
         print(f"  {k[1]} {g['rank']} {g['ai_color']} {g['result']:4s} n={g['n_moves']:3d} min wr {o['minwr']*100:4.0f}% @{wr['depth']:3d} | lead@75 {f(o['l75'])} @100 {f(o['l100'])} final {o['final']:+6.1f} | min after {a.until} {o['late']:+5.1f} | last <+3 @{o['safe']:3d} | top1 {100*o['top_open']:.0f}/{100*o['top_late']:.0f}/{100*o['top']:.0f}")
     for grp in ["all"] + sorted({g["rank"] for g in games.values()}):
         ks = [k for k in out if k[0] == arm and grp in ("all", games[k]["rank"])]
-        mean = lambda key: st.mean(out[k][key] for k in ks if out[k][key] is not None)
+        mean = lambda key: st.mean([out[k][key] for k in ks if out[k][key] is not None] or [float("nan")])  # 13路は 100 手前に終わる局が多い
         mm = [out[k]["minwr"] for k in ks]
         print(f"  {grp:8s} n={len(ks)} min wr mean {100*st.mean(mm):.0f}% worst {100*min(mm):.0f}% <40% {sum(x<.4 for x in mm)} <30% {sum(x<.3 for x in mm)} <20% {sum(x<.2 for x in mm)} | lead@75 {mean('l75'):+.1f} @100 {mean('l100'):+.1f} final min {min(out[k]['final'] for k in ks):+.1f} | after: <=-2 {sum(out[k]['late']<=-2 for k in ks)} worst {min(out[k]['late'] for k in ks):+.1f} | last<+3 median {st.median(out[k]['safe'] for k in ks)} max {max(out[k]['safe'] for k in ks)} | top1 open/late/all {100*mean('top_open'):.1f}/{100*mean('top_late'):.1f}/{100*mean('top'):.1f}")
 for arm in arms[1:]:

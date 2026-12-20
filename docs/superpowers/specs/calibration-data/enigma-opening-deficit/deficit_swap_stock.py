@@ -3,7 +3,9 @@
     PYTHONPATH=. python deficit_swap_stock.py --out FILE.json SGF:COLOR [SGF:COLOR ...]
     python deficit_swap_stock.py --report FILE.json        # 保存した結果の再集計（KataGo 不要）
 
-窓（4〜109 手目）の AI の全手番で、今の本体（ユーザーの config のまま）を 1 回走らせ、子局面で検証した候補 `_deficit_entries` と
+13路は --size 13 --until 50 を付ける（--set KEY=VAL で難解＋の設定を上書き。KEY は接頭辞なし）。
+
+窓（19路は 4〜109 手目）の AI の全手番で、今の本体（ユーザーの config のまま）を 1 回走らせ、子局面で検証した候補 `_deficit_entries` と
 選んだ手を残す。局面は棋譜のまま＝差し替えた後の展開は入らない。実戦中の KaTrain と同時に走らせないこと。標準出力は ASCII のみ。
 """
 
@@ -48,17 +50,22 @@ def main():
     ap.add_argument("games", nargs="*")
     ap.add_argument("--out")
     ap.add_argument("--report")
+    ap.add_argument("--size", type=int, default=19)
+    ap.add_argument("--until", type=int, default=110)
+    ap.add_argument("--set", action="append", default=[], metavar="KEY=VAL")
     a = ap.parse_args()
     if a.report:
         return report(json.load(open(a.report, encoding="utf-8")))
     from katrain.core.ai import STRATEGY_REGISTRY
-    from katrain.core.constants import AI_ENIGMA_19_PLUS, DATA_FOLDER
+    from katrain.core.constants import AI_ENIGMA_13_PLUS, AI_ENIGMA_19_PLUS, DATA_FOLDER
     from katrain.core.engine import KataGoEngine
     from katrain_debug.katrain_stub import KaTrainStub
     from katrain_debug.runner import DebugGame, load_sgf_to_move
 
     stub = KaTrainStub(os.path.expanduser(os.path.join(DATA_FOLDER, "config.json")), debug_level=1, quiet=True)
-    settings = dict(stub.config(f"ai/{AI_ENIGMA_19_PLUS}") or {})
+    strategy = {13: AI_ENIGMA_13_PLUS, 19: AI_ENIGMA_19_PLUS}[a.size]
+    settings = dict(stub.config(f"ai/{strategy}") or {})
+    settings.update({f"enigma{a.size}plus_{k}": float(v) for k, v in (x.split("=") for x in a.set)})
     print({k: v for k, v in settings.items() if "deficit" in k or "winning" in k})
     engine, rows = KataGoEngine(stub, stub.config("engine")), []
     try:
@@ -70,7 +77,7 @@ def main():
                 root = root.parent
             game = DebugGame(katrain=stub, engine=engine, move_tree=root)
             stub.game, t0, n0 = game, time.time(), len(rows)
-            while node.children and node.depth < 110:
+            while node.children and node.depth < a.until:
                 if node.depth >= 4 and node.next_player == color:
                     game.set_current_node(node)
                     node.analyze(engine)
@@ -81,7 +88,7 @@ def main():
                         if time.time() - t > 120:
                             raise SystemExit("analysis timeout")
                     del stub.logs[:]
-                    s = STRATEGY_REGISTRY[AI_ENIGMA_19_PLUS](game, settings)
+                    s = STRATEGY_REGISTRY[strategy](game, settings)
                     move, _ = s.generate_move()
                     text = "\n".join(str(m) for m, _l in stub.logs)
                     forced = re.search(r"Deficit: none \(\S+ is a near-forced 9d move, hp=(\d+)%", text)

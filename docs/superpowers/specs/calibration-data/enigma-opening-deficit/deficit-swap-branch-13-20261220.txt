@@ -1,0 +1,56 @@
+[1/35] U30_4001_W d27 lead +1 B6 hp 0.50 E 0.3 -> E6 hp 0.43 loss -0.1 E 0.2 | best: 0.3 =0.4 0.6 1.4 | swap: 0.4 0.8 =0.1 2.5
+[2/35] U30_4008_B d22 lead +0 E9 hp 0.04 E 0.6 -> G9 hp 0.93 loss +0.2 E 1.2 | best: 0.0 0.2 =1.1 =0.0 | swap: 0.0 =0.4 0.1 0.2
+[3/35] U30_4010_B d18 lead +0 L6 hp 0.28 E 0.2 -> K6 hp 0.69 loss +0.3 E 0.1 | best: 0.2 0.3 =0.3 0.2 | swap: 0.3 2.4 2.8 0.0
+[4/35] U40_4000_B d20 lead +1 H3 hp 0.03 E 0.4 -> D3 hp 0.39 loss +0.1 E 0.7 | best: 0.9 0.5 =0.5 1.2 | swap: 0.7 0.4 0.7 0.8
+[5/35] U40_4007_W d37 lead +9 G12 hp 0.40 E 2.5 -> G10 hp 0.32 loss +1.9 E 2.3 | best: 2.2 =1.9 1.3 =2.1 | swap: 1.6 =2.5 =2.5 =1.6
+[6/35] U40_4010_B d28 lead +1 C7 hp 0.01 E 0.2 -> K3 hp 0.98 loss +0.2 E 0.2 | best: 0.5 =0.5 1.2 0.8 | swap: 0.8 =0.1 0.1 =0.8
+[7/35] U50_4005_W d43 lead -7 C4 hp 0.00 E 1.3 -> J7 hp 0.33 loss -1.3 E 0.4 | best: =1.1 =1.0 =1.4 5.1 | swap: =0.5 2.8 1.3 =2.0
+[8/35] U50_4006_B d18 lead -0 C6 hp 0.01 E 0.1 -> L3 hp 0.11 loss -0.0 E 0.3 | best: 0.3 0.6 0.6 =0.2 | swap: =0.1 0.1 0.1 0.5
+[9/35] U50_4006_B d28 lead -0 K5 hp 0.47 E 0.3 -> L2 hp 0.52 loss +0.1 E 0.1 | best: 0.0 0.0 0.9 1.3 | swap: 0.0 0.2 =0.4 0.3
+[10/35] U50_4006_B d34 lead -1 B4 hp 0.15 E 0.4 -> D6 hp 0.83 loss +0.0 E 0.3 | best: =0.1 0.0 1.5 0.0 | swap: 0.0 1.6 4.0 0.0
+[11/35] U50_4006_B d46 lead -4 G3 hp 0.12 E 3.2 -> G5 hp 0.12 loss +0.4 E 2.5 | best: =2.4 6.4 =1.5 0.9 | swap: =3.7 2.7 3.0 =2.4
+[12/35] U50_4007_W d23 lead +0 C4 hp 0.03 E 0.1 -> E9 hp 0.39 loss +0.1 E 0.0 | best: 0.0 0.6 0.2 0.1 | swap: 0.4 =0.0 =0.3 =0.1
+[13/35] U50_4009_W d25 lead +2 D4 hp 0.01 E 0.3 -> C9 hp 0.83 loss +0.2 E 0.3 | best: 1.2 =0.0 =0.3 =0.0 | swap: 0.6 0.8 1.8 1.4
+[14/35] U50_4009_W d47 lead +33 K7 hp 0.04 E 7.9 -> H9 hp 0.91 loss +7.6 E 7.1 | best: =4.9 =7.9 =4.8 4.7 | swap: 1.5 4.4 6.2 3.0
+[15/35] U50_4102_B d46 lead -6 G8 hp 0.01 E 2.7 -> H8 hp 0.72 loss +0.9 E 2.8 | best: =2.9 1.9 2.8 =0.0 | swap: 0.1 =0.3 =1.0 1.3
+[16/35] U50_4110_B d22 lead -6 M9 hp 0.09 E 0.3 -> K4 hp 0.43 loss +0.1 E 0.4 | best: =0.3 =0.2 0.1 2.2 | swap: 0.1 0.0 1.2 0.8
+[17/35] U50_4200_B d34 lead -8 A10 hp 0.03 E 0.4 -> B11 hp 0.96 loss -0.3 E 0.1 | best: =0.9 1.1 1.0 =1.4 | swap: =0.8 0.9 1.1 2.3
+[18/35] U50_4200_B d42 lead -6 L8 hp 0.09 E 0.3 -> J3 hp 0.84 loss +0.3 E 0.4 | best: =0.5 1.3 =0.8 =1.4 | swap: 0.1 1.1 0.9 =0.4
+[19/35] ON_5001_W d21 lead +0 J8 hp 0.67 E 0.1 -> K8 hp 0.30 loss +0.2 E 0.2 | best: 0.3 0.9 =0.5 3.9 | swap: 0.7 0.3 1.1 1.2
+[20/35] ON_5001_W d29 lead -1 E10 hp 0.05 E 0.2 -> E11 hp 0.63 loss +0.1 E 0.2 | best: =0.2 0.3 0.0 0.4 | swap: 0.7 =1.1 0.9 1.9
+[21/35] ON_5004_B d30 lead -1 C11 hp 0.03 E 0.1 -> M4 hp 0.95 loss +0.0 E 0.0 | best: =0.0 0.6 0.4 0.5 | swap: 0.1 =0.0 0.0 0.5
+[22/35] ON_5004_B d44 lead -1 E10 hp 0.04 E 0.1 -> C5 hp 0.67 loss +0.2 E 0.5 | best: 0.4 0.0 1.4 =0.2 | swap: 0.6 =0.5 =0.5 =0.4
+[23/35] ON_5005_W d27 lead +1 K12 hp 0.15 E 0.0 -> K8 hp 0.76 loss +0.0 E 0.0 | best: =0.0 =0.9 0.6 0.0 | swap: 0.3 =0.0 1.4 1.4
+[24/35] ON_5005_W d49 lead +5 A3 hp 0.04 E 0.4 -> B2 hp 0.90 loss -0.6 E 0.4 | best: 2.8 =0.6 =0.7 =0.9 | swap: =2.6 =1.2 =2.1 =1.4
+[25/35] ON_5011_W d29 lead +1 H11 hp 0.51 E 0.3 -> K5 hp 0.20 loss +0.2 E 0.4 | best: 0.0 0.7 0.1 =1.3 | swap: 0.0 =0.4 0.0 1.2
+[26/35] ON_5014_B d20 lead -1 K3 hp 0.11 E 0.0 -> L7 hp 0.61 loss +0.0 E 0.2 | best: =0.0 0.5 0.8 1.0 | swap: 0.3 0.5 =0.0 1.0
+[27/35] ON_5015_W d21 lead +3 C9 hp 0.39 E 0.0 -> D6 hp 0.59 loss +0.0 E 0.2 | best: 2.0 0.0 0.0 0.8 | swap: 1.2 0.8 0.5 0.5
+[28/35] ON_5019_W d35 lead +1 D10 hp 0.09 E 0.3 -> B11 hp 0.85 loss -0.0 E 0.7 | best: 0.0 0.1 =0.9 1.5 | swap: 0.1 =1.8 1.4 =1.5
+[29/35] ON_5020_B d18 lead -1 B10 hp 0.54 E 0.1 -> D9 hp 0.43 loss +0.2 E 0.2 | best: =0.4 0.1 0.3 3.2 | swap: 0.5 2.0 =0.0 2.4
+[30/35] ON_5020_B d46 lead -4 K4 hp 0.31 E 3.0 -> K5 hp 0.20 loss +1.2 E 3.6 | best: 0.6 1.4 =0.5 0.9 | swap: 0.8 =1.1 2.5 =2.8
+[1/5] game_20261213_164307 d47 lead +21 H9 hp 0.42 E 5.0 -> J3 hp 0.16 loss -1.8 E 3.7 | best: =5.9 3.0 =4.3 =3.8 | swap: 5.3 5.7 =4.8 2.8
+[2/5] game_20261217_005637 d32 lead +3 L5 hp 0.60 E 0.0 -> G6 hp 0.19 loss +0.3 E 0.1 | best: =0.4 =0.2 1.2 =0.6 | swap: 0.2 0.4 0.0 0.8
+[3/5] game_20261217_195834 d29 lead +8 K11 hp 0.22 E 1.4 -> M5 hp 0.73 loss -1.0 E 0.6 | best: 0.9 3.0 0.2 =1.3 | swap: 3.1 1.3 1.2 =0.5
+[4/5] game_20261217_195834 d31 lead +8 K11 hp 0.50 E 2.2 -> M5 hp 0.26 loss -1.1 E 1.4 | best: 0.8 2.5 0.1 =0.9 | swap: 2.8 1.3 0.0 1.2
+[5/5] game_20261218_235424 d46 lead +5 E2 hp 0.03 E 0.6 -> M11 hp 0.88 loss -0.1 E 0.7 | best: =1.8 =1.3 2.0 2.9 | swap: 0.4 3.1 =2.2 =0.0
+
+all: 35 positions / 25 games. swap: loss +0.26, E 0.93 vs best 1.01
+  next 4 turns best moves played  best  1.54 swap  1.17 diff -0.37 [-0.82,+0.08]
+  next 4 turns sum of E           best  4.52 swap  4.65 diff +0.13 [-0.66,+0.93]
+  next 4 turns moves with E>=1    best  1.43 swap  1.71 diff +0.29 [-0.13,+0.70]
+  next 4 turns moves with E>=2    best  0.66 swap  0.83 diff +0.17 [-0.11,+0.46]
+  lead after 4 turns (n=35): diff -1.08 [-2.32,+0.16]
+
+free: 30 positions / 23 games. swap: loss -0.10, E 0.47 vs best 0.53
+  next 4 turns best moves played  best  1.47 swap  1.07 diff -0.40 [-0.88,+0.08]
+  next 4 turns sum of E           best  3.54 swap  3.93 diff +0.38 [-0.28,+1.04]
+  next 4 turns moves with E>=1    best  1.17 swap  1.47 diff +0.30 [-0.14,+0.74]
+  next 4 turns moves with E>=2    best  0.43 swap  0.60 diff +0.17 [-0.07,+0.40]
+  lead after 4 turns (n=30): diff -0.69 [-1.97,+0.58]
+
+big trap: 5 positions / 5 games. swap: loss +2.41, E 3.67 vs best 3.85
+  next 4 turns best moves played  best  2.00 swap  1.80 diff -0.20 [-1.64,+1.24]
+  next 4 turns sum of E           best 10.40 swap  9.02 diff -1.38 [-5.40,+2.64]
+  next 4 turns moves with E>=1    best  3.00 swap  3.20 diff +0.20 [-1.10,+1.50]
+  next 4 turns moves with E>=2    best  2.00 swap  2.20 diff +0.20 [-1.37,+1.77]
+  lead after 4 turns (n=5): diff -3.43 [-7.27,+0.41]

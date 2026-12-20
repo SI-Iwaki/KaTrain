@@ -1,8 +1,8 @@
 # tests/test_ai_enigma_behind.py
-"""難解＋19路は劣勢でも罠と外しを続ける（`TRAPS_WHEN_BEHIND`・ユーザーの決定 2026-12-19・KataGo/Kivy 不要）。
+"""難解＋13路・19路は劣勢でも罠と外しを続ける（`TRAPS_WHEN_BEHIND`・ユーザーの決定 2026-12-19・KataGo/Kivy 不要）。
 
 従来は勝率が `min_winrate` を割った劣勢（19路の序盤で約 3 目）と、負けているヨセで、外し候補が全部落ちて最善手だけに
-なっていた。19路の難解＋だけが変わり、ほかの盤と基底の難解は従来どおり。
+なっていた。13路と19路の難解＋だけが変わり（13路は 2026-12-20）、9路と基底の難解は従来どおり。
 """
 
 import importlib.util
@@ -57,14 +57,14 @@ def make(monkeypatch, cls=Enigma19PlusStrategy, *, winrate=0.10, lead=-6.0, yose
     return s, logs
 
 
-def test_only_19plus_changes():
+def test_only_13plus_and_19plus_change():
     on = {c.__name__ for c in STRATEGY_REGISTRY.values() if getattr(c, "TRAPS_WHEN_BEHIND", False)}
-    assert on == {"Enigma19PlusStrategy"}
+    assert on == {"Enigma13PlusStrategy", "Enigma19PlusStrategy"}
 
 
 class TestFloor:
     @pytest.mark.parametrize(
-        "cls", [Enigma9Strategy, Enigma9PlusStrategy, Enigma13Strategy, Enigma13PlusStrategy, Enigma19Strategy]
+        "cls", [Enigma9Strategy, Enigma9PlusStrategy, Enigma13Strategy, Enigma19Strategy]
     )
     def test_others_keep_the_floor(self, cls):
         s = H._stub(cls, {f"{cls.KEY_PREFIX}_min_winrate": 0.3})
@@ -86,8 +86,9 @@ class TestFloor:
 
 
 class TestBehind:
-    def test_keeps_trapping_when_the_winrate_is_below_the_floor(self, monkeypatch):
-        s, logs = make(monkeypatch)
+    @pytest.mark.parametrize("cls", [Enigma13PlusStrategy, Enigma19PlusStrategy])
+    def test_keeps_trapping_when_the_winrate_is_below_the_floor(self, monkeypatch, cls):
+        s, logs = make(monkeypatch, cls)
         assert s.generate_move()[0].gtp() == "C3"
         assert any("min_wr=0%" in m for m in logs)
 
@@ -112,8 +113,9 @@ class TestBehind:
 
 
 class TestYose:
-    def test_behind_keeps_trapping(self, monkeypatch):
-        s, logs = make(monkeypatch, yose=True)
+    @pytest.mark.parametrize("cls", [Enigma13PlusStrategy, Enigma19PlusStrategy])
+    def test_behind_keeps_trapping(self, monkeypatch, cls):
+        s, logs = make(monkeypatch, cls, yose=True)
         assert s.generate_move()[0].gtp() == "C3"
         assert any("Endgame budget: lead=-6.00 target=2.0 cap=5.00" in m for m in logs)
 

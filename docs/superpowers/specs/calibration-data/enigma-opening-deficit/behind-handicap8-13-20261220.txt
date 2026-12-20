@@ -1,0 +1,72 @@
+# 13x13: traps while behind. OLD = best move only while behind (best_behind=1), NEW = keeps trapping; opening deficit OFF in both; komi handicap 8 vs rank_9d, 12 pairs; experiments/selfplay/20261220_0758_13-behind-handicap8
+
+== NEW (experiments/selfplay/20261220_0758_13-behind-handicap8)
+  5100 rank_9d  B win  double_pass n=119 deepest   -8.6 @  3 (wr  0%, min wr  0%) | turns<=-2.5 21 | last behind @ 61 | final  +28.2
+  5101 rank_9d  W win  opp_resign  n= 75 deepest   -8.1 @ 30 (wr  4%, min wr  1%) | turns<=-2.5 18 | last behind @ 36 | final  +36.2
+  5102 rank_9d  B win  opp_resign  n= 90 deepest   -9.6 @ 21 (wr  1%, min wr  0%) | turns<=-2.5 17 | last behind @ 37 | final  +34.4
+  5103 rank_9d  W win  opp_resign  n=109 deepest   -7.6 @  2 (wr  1%, min wr  1%) | turns<=-2.5 29 | last behind @ 80 | final  +42.4
+  5104 rank_9d  B win  opp_resign  n= 54 deepest   -8.7 @  5 (wr  0%, min wr  0%) | turns<=-2.5 16 | last behind @ 39 | final  +30.2
+  5105 rank_9d  W win  double_pass n=114 deepest   -8.0 @ 14 (wr  1%, min wr  1%) | turns<=-2.5 18 | last behind @ 44 | final  +19.9
+  5106 rank_9d  B win  opp_resign  n= 52 deepest  -10.3 @ 17 (wr  0%, min wr  0%) | turns<=-2.5 18 | last behind @ 35 | final  +36.2
+  5107 rank_9d  W win  opp_resign  n= 65 deepest  -10.2 @ 36 (wr  2%, min wr  1%) | turns<=-2.5 21 | last behind @ 46 | final  +39.7
+  5108 rank_9d  B win  opp_resign  n= 86 deepest  -12.6 @ 19 (wr  0%, min wr  0%) | turns<=-2.5 24 | last behind @ 51 | final  +37.2
+  5109 rank_9d  W win  double_pass n=162 deepest  -13.3 @ 32 (wr  2%, min wr  0%) | turns<=-2.5 22 | last behind @ 52 | final  +19.8
+  5110 rank_9d  B win  opp_resign  n= 98 deepest   -9.3 @ 17 (wr  0%, min wr  0%) | turns<=-2.5 28 | last behind @ 63 | final  +36.4
+  5111 rank_9d  W jigo double_pass n=172 deepest   -8.2 @ 20 (wr  1%, min wr  0%) | turns<=-2.5 52 | last behind @172 | final   -0.0
+  deepest <=   0: 12/12 games -> {'win': 11, 'jigo': 1}  min final -0.0
+  deepest <=  -3: 12/12 games -> {'win': 11, 'jigo': 1}  min final -0.0
+  deepest <=  -5: 12/12 games -> {'win': 11, 'jigo': 1}  min final -0.0
+  deepest <=  -8: 11/12 games -> {'win': 10, 'jigo': 1}  min final -0.0
+  deepest <= -10:  4/12 games -> {'win': 4}  min final +19.8
+
+== OLD (experiments/selfplay/20261220_0758_13-behind-handicap8)
+  5100 rank_9d  B win  opp_resign  n= 72 deepest   -8.7 @  5 (wr  0%, min wr  0%) | turns<=-2.5 24 | last behind @ 53 | final  +48.4
+  5101 rank_9d  W win  double_pass n=144 deepest   -7.8 @ 24 (wr  1%, min wr  1%) | turns<=-2.5 22 | last behind @ 52 | final   +5.9
+  5102 rank_9d  B win  opp_resign  n=120 deepest   -9.0 @  9 (wr  0%, min wr  0%) | turns<=-2.5 17 | last behind @ 35 | final  +36.8
+  5103 rank_9d  W win  opp_resign  n= 87 deepest   -7.6 @  2 (wr  1%, min wr  1%) | turns<=-2.5 20 | last behind @ 42 | final  +40.9
+  5104 rank_9d  B win  double_pass n=152 deepest   -8.7 @  5 (wr  0%, min wr  0%) | turns<=-2.5 18 | last behind @ 47 | final   +7.6
+  5105 rank_9d  W win  opp_resign  n= 93 deepest   -8.8 @ 20 (wr  1%, min wr  1%) | turns<=-2.5 24 | last behind @ 56 | final  +32.7
+  5106 rank_9d  B win  double_pass n=133 deepest  -11.1 @ 19 (wr  0%, min wr  0%) | turns<=-2.5 37 | last behind @ 87 | final   +2.0
+  5107 rank_9d  W win  double_pass n=159 deepest   -7.6 @ 12 (wr  1%, min wr  1%) | turns<=-2.5 12 | last behind @ 28 | final  +19.7
+  5108 rank_9d  B win  opp_resign  n=110 deepest   -9.0 @  7 (wr  0%, min wr  0%) | turns<=-2.5 15 | last behind @ 37 | final  +30.5
+  5109 rank_9d  W win  double_pass n=107 deepest   -7.6 @  2 (wr  1%, min wr  1%) | turns<=-2.5 19 | last behind @ 38 | final   +2.0
+  5110 rank_9d  B win  opp_resign  n=118 deepest   -9.1 @ 15 (wr  1%, min wr  0%) | turns<=-2.5 20 | last behind @ 61 | final  +60.0
+  5111 rank_9d  W win  opp_resign  n= 99 deepest   -8.4 @ 30 (wr  1%, min wr  1%) | turns<=-2.5 24 | last behind @ 48 | final  +38.8
+  deepest <=   0: 12/12 games -> {'win': 12}  min final +2.0
+  deepest <=  -3: 12/12 games -> {'win': 12}  min final +2.0
+  deepest <=  -5: 12/12 games -> {'win': 12}  min final +2.0
+  deepest <=  -8:  8/12 games -> {'win': 8}  min final +2.0
+  deepest <= -10:  1/12 games -> {'win': 1}  min final +2.0
+
+== best-move rate / own loss / opponent loss by lead band (turns with depth > 12)
+  NEW   (-inf,-10] top1  53.8% loss 0.28 n=13
+  NEW   (-10,-5] top1  63.6% loss 0.15 n=129
+  NEW   (-5,-2.5] top1  75.7% loss 0.37 n=70
+  NEW   (-2.5,0] top1  61.8% loss 0.28 n=55
+  NEW   (0,5] top1  75.9% loss 0.21 n=54
+  NEW   (5,15] top1  54.5% loss 0.66 n=88
+  NEW   (15,inf] top1  42.2% loss 0.59 n=116
+  OLD   (-inf,-10] top1 100.0% loss 0.00 n=3
+  OLD   (-10,-5] top1  83.2% loss 0.07 n=101
+  OLD   (-5,-2.5] top1  97.4% loss 0.08 n=76
+  OLD   (-2.5,0] top1  89.7% loss 0.18 n=39
+  OLD   (0,5] top1  72.8% loss 0.17 n=136
+  OLD   (5,15] top1  50.3% loss 0.70 n=175
+  OLD   (15,inf] top1  59.1% loss 0.17 n=93
+
+# paired differences
+OLD Counter({('rank_9d', 'win'): 12})
+NEW Counter({('rank_9d', 'win'): 11, ('rank_9d', 'jigo'): 1})
+match% all                         OLD  67.35  NEW  57.85  diff -9.50 [-17.17,-1.84] n=12
+match% 4-50                        OLD  78.26  NEW  59.06  diff -19.20 [-26.43,-11.98] n=12
+match% 50+                         OLD  61.93  NEW  61.34  diff -0.59 [-12.86,+11.68] n=12
+opp match%                         OLD  32.80  NEW  33.50  diff +0.70 [-4.17,+5.57] n=12
+own loss/move 4-50                 OLD   0.10  NEW   0.22  diff +0.12 [+0.03,+0.21] n=12
+own loss/move 50+                  OLD   0.46  NEW   0.85  diff +0.39 [-0.11,+0.88] n=12
+opp loss/move 4-50                 OLD   0.54  NEW   0.78  diff +0.24 [-0.09,+0.57] n=12
+opp loss/move 50+                  OLD   1.46  NEW   2.77  diff +1.31 [-0.65,+3.28] n=12
+own moves loss>=3 /game            OLD   1.42  NEW   1.17  diff -0.25 [-1.36,+0.86] n=12
+own moves loss>=5 /game            OLD   0.50  NEW   0.50  diff +0.00 [-0.54,+0.54] n=12
+min lead <=50                      OLD  -8.62  NEW  -9.55  diff -0.92 [-2.04,+0.20] n=12
+lead at 50                         OLD   3.20  NEW   5.61  diff +2.42 [-5.65,+10.48] n=12
+strategy s max                     OLD   2.15  NEW   1.37  diff -0.77 [-1.31,-0.24] n=12

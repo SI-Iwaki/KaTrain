@@ -1,0 +1,184 @@
+# 13x13: U30/U40/U50 = until 30/40/50, stop/limit 99, max loss per move 15 (20261220_0504_13-deficit-window), then komi handicap 8 and 15 vs rank_9d
+
+== U30 (experiments/selfplay/20261220_0504_13-deficit-window)
+  4000 rank_5d  B win  double_pass n=127 deepest   -1.0 @ 23 (wr 33%, min wr 33%) | turns<=-2.5  0 | last behind @ 33 | final   +7.6
+  4001 rank_5d  W win  double_pass n=129 deepest   +0.2 @  8 (wr 54%, min wr 54%) | turns<=-2.5  0 | last behind @  0 | final  +17.1
+  4002 rank_9d  B win  double_pass n=139 deepest   -8.1 @ 33 (wr  1%, min wr  1%) | turns<=-2.5 12 | last behind @ 47 | final   +4.0
+  4003 rank_9d  W win  opp_resign  n= 91 deepest  -10.0 @ 22 (wr  1%, min wr  1%) | turns<=-2.5 19 | last behind @ 62 | final  +38.7
+  4004 rank_5d  B win  opp_resign  n=140 deepest   -0.5 @  5 (wr 38%, min wr 38%) | turns<=-2.5  0 | last behind @ 13 | final  +30.2
+  4005 rank_5d  W win  opp_resign  n= 89 deepest   -5.6 @ 32 (wr  4%, min wr  4%) | turns<=-2.5 16 | last behind @ 66 | final  +34.1
+  4006 rank_9d  B win  opp_resign  n=100 deepest   -3.8 @ 27 (wr  8%, min wr  8%) | turns<=-2.5 11 | last behind @ 51 | final  +34.6
+  4007 rank_9d  W win  opp_resign  n= 87 deepest   -4.5 @ 30 (wr  6%, min wr  6%) | turns<=-2.5  1 | last behind @ 30 | final  +42.5
+  4008 rank_5d  B win  opp_resign  n= 58 deepest   -0.6 @  7 (wr 39%, min wr 39%) | turns<=-2.5  0 | last behind @  9 | final  +30.8
+  4009 rank_5d  W win  opp_resign  n= 71 deepest   -8.5 @ 30 (wr  1%, min wr  1%) | turns<=-2.5  7 | last behind @ 42 | final  +35.6
+  4010 rank_9d  B win  opp_resign  n=134 deepest   -0.4 @ 27 (wr 40%, min wr 40%) | turns<=-2.5  0 | last behind @ 31 | final  +31.8
+  4011 rank_9d  W win  double_pass n=157 deepest   -9.8 @ 30 (wr  2%, min wr  1%) | turns<=-2.5  5 | last behind @ 42 | final  +23.5
+  deepest <=   0: 11/12 games -> {'win': 11}  min final +4.0
+  deepest <=  -3:  7/12 games -> {'win': 7}  min final +4.0
+  deepest <=  -5:  5/12 games -> {'win': 5}  min final +4.0
+  deepest <=  -8:  4/12 games -> {'win': 4}  min final +4.0
+
+== U40 (experiments/selfplay/20261220_0504_13-deficit-window)
+  4000 rank_5d  B win  double_pass n=123 deepest   -0.9 @ 13 (wr 34%, min wr 32%) | turns<=-2.5  0 | last behind @ 15 | final   +7.8
+  4001 rank_5d  W win  double_pass n=118 deepest   -1.1 @ 36 (wr 36%, min wr 36%) | turns<=-2.5  0 | last behind @ 42 | final  +12.0
+  4002 rank_9d  B win  opp_resign  n= 84 deepest   -3.9 @ 43 (wr  9%, min wr  8%) | turns<=-2.5  4 | last behind @ 51 | final  +36.9
+  4003 rank_9d  W win  double_pass n=159 deepest  -10.2 @ 38 (wr  1%, min wr  1%) | turns<=-2.5 27 | last behind @100 | final  +24.0
+  4004 rank_5d  B win  opp_resign  n= 92 deepest  -13.2 @ 41 (wr  1%, min wr  1%) | turns<=-2.5 11 | last behind @ 51 | final  +35.2
+  4005 rank_5d  W win  opp_resign  n= 89 deepest   -7.2 @ 52 (wr 10%, min wr  5%) | turns<=-2.5  8 | last behind @ 58 | final  +36.4
+  4006 rank_9d  B win  opp_resign  n= 74 deepest   -8.7 @ 27 (wr  5%, min wr  5%) | turns<=-2.5  1 | last behind @ 27 | final  +31.1
+  4007 rank_9d  W win  opp_resign  n= 91 deepest   +0.4 @ 16 (wr 57%, min wr 57%) | turns<=-2.5  0 | last behind @  0 | final  +30.4
+  4008 rank_5d  B loss double_pass n=149 deepest  -12.6 @ 47 (wr  0%, min wr  0%) | turns<=-2.5 61 | last behind @149 | final   -5.8
+  4009 rank_5d  W win  opp_resign  n= 77 deepest   +0.4 @  2 (wr 60%, min wr 60%) | turns<=-2.5  0 | last behind @  0 | final  +37.2
+  4010 rank_9d  B win  opp_resign  n= 66 deepest   -0.5 @  5 (wr 40%, min wr 40%) | turns<=-2.5  0 | last behind @ 43 | final  +33.9
+  4011 rank_9d  W win  opp_resign  n= 77 deepest  -17.9 @ 40 (wr  0%, min wr  0%) | turns<=-2.5 17 | last behind @ 60 | final  +30.7
+  deepest <=   0: 10/12 games -> {'win': 9, 'loss': 1}  min final -5.8
+  deepest <=  -3:  7/12 games -> {'win': 6, 'loss': 1}  min final -5.8
+  deepest <=  -5:  6/12 games -> {'win': 5, 'loss': 1}  min final -5.8
+  deepest <=  -8:  5/12 games -> {'win': 4, 'loss': 1}  min final -5.8
+  deepest <= -10:  4/12 games -> {'win': 3, 'loss': 1}  min final -5.8
+  deepest <= -15:  1/12 games -> {'win': 1}  min final +30.7
+
+== U50 (experiments/selfplay/20261220_0504_13-deficit-window)
+  4000 rank_5d  B win  opp_resign  n= 82 deepest   -0.5 @  5 (wr 40%, min wr 40%) | turns<=-2.5  0 | last behind @ 29 | final  +34.1
+  4001 rank_5d  W win  double_pass n=149 deepest   -7.7 @ 28 (wr  2%, min wr  2%) | turns<=-2.5  9 | last behind @ 46 | final  +15.7
+  4002 rank_9d  B win  opp_resign  n= 84 deepest  -12.0 @ 41 (wr  7%, min wr  7%) | turns<=-2.5  6 | last behind @ 49 | final  +44.2
+  4003 rank_9d  W win  opp_resign  n= 99 deepest  -16.2 @ 52 (wr  1%, min wr  1%) | turns<=-2.5 13 | last behind @ 76 | final  +52.6
+  4004 rank_5d  B win  opp_resign  n= 82 deepest   -0.8 @  9 (wr 37%, min wr 37%) | turns<=-2.5  0 | last behind @ 45 | final  +31.8
+  4005 rank_5d  W win  opp_resign  n= 69 deepest   -6.1 @ 44 (wr  6%, min wr  5%) | turns<=-2.5  5 | last behind @ 48 | final  +32.8
+  4006 rank_9d  B win  opp_resign  n= 86 deepest   -7.2 @ 41 (wr  7%, min wr  3%) | turns<=-2.5  9 | last behind @ 69 | final  +51.6
+  4007 rank_9d  W win  double_pass n=130 deepest   -8.7 @ 44 (wr  2%, min wr  2%) | turns<=-2.5  5 | last behind @ 46 | final   +9.9
+  4008 rank_5d  B win  opp_resign  n=132 deepest  -10.9 @ 35 (wr  0%, min wr  0%) | turns<=-2.5 14 | last behind @ 81 | final  +56.0
+  4009 rank_5d  W win  opp_resign  n= 49 deepest   +0.4 @  2 (wr 60%, min wr 60%) | turns<=-2.5  0 | last behind @  0 | final  +35.5
+  4010 rank_9d  B win  opp_resign  n= 70 deepest   -2.4 @ 51 (wr 18%, min wr 18%) | turns<=-2.5  0 | last behind @ 55 | final  +30.4
+  4011 rank_9d  W win  double_pass n=160 deepest   -2.3 @ 26 (wr 19%, min wr 19%) | turns<=-2.5  0 | last behind @ 52 | final   +7.9
+  deepest <=   0: 11/12 games -> {'win': 11}  min final +7.9
+  deepest <=  -3:  7/12 games -> {'win': 7}  min final +9.9
+  deepest <=  -5:  7/12 games -> {'win': 7}  min final +9.9
+  deepest <=  -8:  4/12 games -> {'win': 4}  min final +9.9
+  deepest <= -10:  3/12 games -> {'win': 3}  min final +44.2
+  deepest <= -15:  1/12 games -> {'win': 1}  min final +52.6
+
+== U50 (experiments/selfplay/20261220_0551_13-deficit-handicap8)
+  4100 rank_9d  B loss double_pass n=134 deepest  -18.5 @ 43 (wr  0%, min wr  0%) | turns<=-2.5 67 | last behind @133 | final  -13.9
+  4101 rank_9d  W win  opp_resign  n=101 deepest  -10.8 @ 38 (wr  1%, min wr  0%) | turns<=-2.5 25 | last behind @ 72 | final  +34.7
+  4102 rank_9d  B win  opp_resign  n= 94 deepest  -12.2 @ 23 (wr  0%, min wr  0%) | turns<=-2.5 28 | last behind @ 71 | final  +30.3
+  4103 rank_9d  W win  opp_resign  n=105 deepest  -15.9 @ 50 (wr  0%, min wr  0%) | turns<=-2.5 51 | last behind @102 | final  +30.2
+  4104 rank_9d  B win  double_pass n=141 deepest  -13.6 @ 33 (wr  0%, min wr  0%) | turns<=-2.5 35 | last behind @ 73 | final  +22.1
+  4105 rank_9d  W loss double_pass n=135 deepest  -16.2 @ 38 (wr  0%, min wr  0%) | turns<=-2.5 67 | last behind @134 | final   -5.7
+  4106 rank_9d  B loss double_pass n=128 deepest  -11.1 @ 23 (wr  0%, min wr  0%) | turns<=-2.5 39 | last behind @127 | final   -2.0
+  4107 rank_9d  W win  opp_resign  n=113 deepest  -31.4 @ 74 (wr 12%, min wr  1%) | turns<=-2.5 45 | last behind @ 98 | final  +56.1
+  4108 rank_9d  B win  opp_resign  n= 66 deepest   -8.7 @  3 (wr  0%, min wr  0%) | turns<=-2.5 13 | last behind @ 47 | final  +39.6
+  4109 rank_9d  W loss double_pass n=137 deepest  -62.3 @ 52 (wr  0%, min wr  0%) | turns<=-2.5 68 | last behind @136 | final  -52.4
+  4110 rank_9d  B win  double_pass n=134 deepest   -9.3 @ 53 (wr  9%, min wr  0%) | turns<=-2.5 26 | last behind @ 61 | final  +15.1
+  4111 rank_9d  W loss double_pass n=129 deepest  -21.8 @ 88 (wr  1%, min wr  0%) | turns<=-2.5 64 | last behind @128 | final   -9.6
+  deepest <=   0: 12/12 games -> {'loss': 5, 'win': 7}  min final -52.4
+  deepest <=  -3: 12/12 games -> {'loss': 5, 'win': 7}  min final -52.4
+  deepest <=  -5: 12/12 games -> {'loss': 5, 'win': 7}  min final -52.4
+  deepest <=  -8: 12/12 games -> {'loss': 5, 'win': 7}  min final -52.4
+  deepest <= -10: 10/12 games -> {'loss': 5, 'win': 5}  min final -52.4
+  deepest <= -15:  6/12 games -> {'loss': 4, 'win': 2}  min final -52.4
+  deepest <= -20:  3/12 games -> {'win': 1, 'loss': 2}  min final -52.4
+
+== U50 (experiments/selfplay/20261220_0622_13-deficit-handicap15)
+  4200 rank_9d  B win  opp_resign  n=122 deepest  -20.4 @ 25 (wr  0%, min wr  0%) | turns<=-2.5 40 | last behind @ 85 | final  +61.9
+  4201 rank_9d  W loss double_pass n=152 deepest  -20.1 @ 48 (wr  0%, min wr  0%) | turns<=-2.5 46 | last behind @152 | final   -1.1
+  4202 rank_9d  B win  opp_resign  n= 62 deepest  -15.3 @  3 (wr  0%, min wr  0%) | turns<=-2.5 23 | last behind @ 51 | final  +36.6
+  4203 rank_9d  W loss double_pass n=139 deepest  -35.5 @ 52 (wr  0%, min wr  0%) | turns<=-2.5 69 | last behind @138 | final  -26.9
+  4204 rank_9d  B loss double_pass n=141 deepest  -25.7 @ 51 (wr  0%, min wr  0%) | turns<=-2.5 71 | last behind @141 | final   -6.8
+  4205 rank_9d  W loss double_pass n=148 deepest  -20.3 @ 18 (wr  0%, min wr  0%) | turns<=-2.5 74 | last behind @148 | final   -4.6
+  4206 rank_9d  B win  double_pass n=131 deepest  -17.3 @ 37 (wr  0%, min wr  0%) | turns<=-2.5 34 | last behind @ 67 | final  +10.6
+  4207 rank_9d  W win  opp_resign  n= 87 deepest  -14.9 @  8 (wr  0%, min wr  0%) | turns<=-2.5 19 | last behind @ 42 | final  +40.6
+  4208 rank_9d  B loss double_pass n=122 deepest  -25.9 @ 37 (wr  0%, min wr  0%) | turns<=-2.5 61 | last behind @121 | final  -15.1
+  4209 rank_9d  W loss double_pass n=120 deepest  -35.1 @ 58 (wr  1%, min wr  0%) | turns<=-2.5 60 | last behind @120 | final  -22.9
+  4210 rank_9d  B win  opp_resign  n=118 deepest  -25.1 @ 39 (wr  0%, min wr  0%) | turns<=-2.5 29 | last behind @ 57 | final  +33.6
+  4211 rank_9d  W loss double_pass n=155 deepest  -21.8 @ 48 (wr  0%, min wr  0%) | turns<=-2.5 77 | last behind @154 | final   -8.8
+  deepest <=   0: 12/12 games -> {'win': 5, 'loss': 7}  min final -26.9
+  deepest <=  -3: 12/12 games -> {'win': 5, 'loss': 7}  min final -26.9
+  deepest <=  -5: 12/12 games -> {'win': 5, 'loss': 7}  min final -26.9
+  deepest <=  -8: 12/12 games -> {'win': 5, 'loss': 7}  min final -26.9
+  deepest <= -10: 12/12 games -> {'win': 5, 'loss': 7}  min final -26.9
+  deepest <= -15: 11/12 games -> {'win': 4, 'loss': 7}  min final -26.9
+  deepest <= -20:  9/12 games -> {'win': 2, 'loss': 7}  min final -26.9
+
+== best-move rate / own loss / opponent loss by lead band (turns with depth > 12)
+  U30   (-10,-5] top1  61.5% loss 0.60 n=26
+  U30   (-5,-2.5] top1  51.1% loss 0.65 n=45
+  U30   (-2.5,0] top1  45.8% loss 0.48 n=59
+  U30   (0,5] top1  57.7% loss 0.31 n=149
+  U30   (5,15] top1  52.8% loss 1.03 n=125
+  U30   (15,inf] top1  57.9% loss 0.47 n=183
+  U40   (-inf,-10] top1  33.3% loss 0.68 n=18
+  U40   (-10,-5] top1  48.2% loss 0.39 n=83
+  U40   (-5,-2.5] top1  50.0% loss 1.01 n=28
+  U40   (-2.5,0] top1  48.4% loss 0.79 n=62
+  U40   (0,5] top1  51.9% loss 0.78 n=104
+  U40   (5,15] top1  52.5% loss 0.78 n=141
+  U40   (15,inf] top1  54.4% loss 1.14 n=90
+  U50   (-inf,-10] top1  29.4% loss 1.00 n=17
+  U50   (-10,-5] top1  50.0% loss 0.90 n=20
+  U50   (-5,-2.5] top1  37.5% loss 1.60 n=24
+  U50   (-2.5,0] top1  36.8% loss 1.04 n=87
+  U50   (0,5] top1  43.8% loss 0.72 n=144
+  U50   (5,15] top1  59.0% loss 0.64 n=139
+  U50   (15,inf] top1  49.5% loss 1.44 n=91
+  U50   (-inf,-10] top1  44.9% loss 0.64 n=225
+  U50   (-10,-5] top1  42.4% loss 0.76 n=170
+  U50   (-5,-2.5] top1  54.1% loss 0.87 n=61
+  U50   (-2.5,0] top1  56.4% loss 0.87 n=55
+  U50   (0,5] top1  67.7% loss 1.07 n=31
+  U50   (5,15] top1  58.5% loss 0.50 n=41
+  U50   (15,inf] top1  52.9% loss 0.14 n=51
+  U50   (-inf,-10] top1  41.5% loss 0.75 n=378
+  U50   (-10,-5] top1  61.1% loss 0.33 n=108
+  U50   (-5,-2.5] top1  53.3% loss 0.19 n=45
+  U50   (-2.5,0] top1  51.4% loss 0.09 n=35
+  U50   (0,5] top1  79.3% loss 0.70 n=29
+  U50   (5,15] top1  64.8% loss 0.13 n=54
+  U50   (15,inf] top1  70.4% loss 0.75 n=27
+
+# lead before the AI turn nearest to move 30/40/50 -> wins (all 60 games)
+lead at move 30
+  [-99,-20) n=4 win=0
+  [-20,-15) n=2 win=0
+  [-15,-12) n=5 win=3
+  [-12,-8) n=12 win=9
+  [-8,-5) n=5 win=5
+  [-5,-2) n=7 win=5
+  [-2,99) n=25 win=25
+lead at move 40
+  [-99,-20) n=5 win=1
+  [-20,-15) n=7 win=2
+  [-15,-12) n=2 win=1
+  [-12,-8) n=9 win=6
+  [-8,-5) n=6 win=6
+  [-5,-2) n=6 win=6
+  [-2,99) n=25 win=25
+lead at move 50
+  [-99,-20) n=6 win=0
+  [-20,-15) n=4 win=2
+  [-15,-12) n=3 win=1
+  [-12,-8) n=5 win=2
+  [-8,-5) n=8 win=8
+  [-5,-2) n=4 win=4
+  [-2,99) n=30 win=30
+
+# paid moves per game
+61220_0504_13-deficit-window U30 games 12 picks/g 5.9 mean 1.21 ge3/5/8/10 per g [0.42, 0.08, 0.0, 0.0] max 6.5 hp med 0.23 swap/g 0.25
+61220_0504_13-deficit-window U40 games 12 picks/g 8.1 mean 1.85 ge3/5/8/10 per g [1.58, 0.42, 0.17, 0.08] max 12.4 hp med 0.20 swap/g 0.25
+    lead -1.0->-13.2 loss 12.4 E 5.9 find 0.26 hp 0.26 | best hp 0.67 E 0.2
+    lead +2.1->-5.9 loss 9.9 E 1.3 find 0.73 hp 0.32 | best hp 0.61 E 1.8
+61220_0504_13-deficit-window U50 games 12 picks/g 11.1 mean 2.12 ge3/5/8/10 per g [2.5, 1.17, 0.25, 0.25] max 12.0 hp med 0.19 swap/g 0.67
+    lead -2.2->-13.2 loss 12.0 E 3.4 find 0.47 hp 0.32 | best hp 0.34 E 1.5
+    lead -0.1->-10.7 loss 11.1 E 2.7 find 0.57 hp 0.36 | best hp 0.49 E 0.3
+    lead -14.3->-21.1 loss 10.4 E 6.5 find 0.18 hp 0.13 | best hp 0.01 E 2.0
+20_0551_13-deficit-handicap8 U50 games 12 picks/g 12.8 mean 2.47 ge3/5/8/10 per g [3.5, 1.5, 0.5, 0.25] max 12.5 hp med 0.20 swap/g 0.17
+    lead -2.7->-13.5 loss 12.5 E 6.5 find 0.01 hp 0.11 | best hp 0.21 E 0.3
+    lead -3.1->-14.7 loss 11.2 E 6.3 find 0.01 hp 0.73 | best hp 0.06 E 0.5
+    lead +0.9->-9.5 loss 10.8 E 3.9 find 0.48 hp 0.18 | best hp 0.40 E 1.8
+    lead -6.1->-15.7 loss 9.8 E 4.8 find 0.36 hp 0.11 | best hp 0.29 E 0.8
+    lead -5.8->-15.1 loss 9.3 E 6.7 find 0.14 hp 0.17 | best hp 0.42 E 0.7
+    lead +2.5->-6.2 loss 8.7 E 2.1 find 0.16 hp 0.21 | best hp 0.27 E 0.9
+0_0622_13-deficit-handicap15 U50 games 12 picks/g 13.7 mean 2.24 ge3/5/8/10 per g [3.17, 1.5, 0.25, 0.25] max 13.5 hp med 0.22 swap/g 0.17
+    lead -20.5->-33.8 loss 13.5 E 5.3 find 0.30 hp 0.15 | best hp 0.12 E 1.2
+    lead +4.7->-7.1 loss 11.9 E 3.6 find 0.49 hp 0.12 | best hp 0.10 E 0.2
+    lead -12.7->-23.3 loss 10.5 E 0.3 find 0.96 hp 0.14 | best hp 0.39 E 0.4
