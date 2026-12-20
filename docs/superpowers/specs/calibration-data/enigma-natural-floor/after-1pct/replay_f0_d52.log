@@ -1,0 +1,51 @@
+[Enigma19PlusStrategy] Regular analysis completed
+[Enigma19PlusStrategy] Spend: lead=10.70 budget=8.70 cap=8.70 cost_weight=0.92
+[Enigma19PlusStrategy] Locality: anchors=[last(M13), best(L14)] stddev=4.0 slack=0.30
+[Enigma19PlusStrategy] Pool: cap=8.70 min_wr=25% admissible=3 (trusted=3, of 163, searched>=1: 163)
+[Enigma19PlusStrategy] Underdog: window lead=10.70 cap=8.70 over_cap=13.70 ceiling=14.00 probes +12 [('P10', 9.31), ('R10', 11.68), ('Q9', 12.6), ('G8', 13.0), ('O6', 13.12), ('F9', 13.21), ('J11', 13.31), ('J5', 13.38), ('J12', 13.6), ('P15', 13.96), ('F14', 14.47), ('L17', 15.17)]
+[Enigma19PlusStrategy] Score L14: vloss=0.00 (raw 0.00) wr=98.4% E=0.81 cov=1.00 find_hp=0.726 own_hp=0.991 (w_own=1.0) prox=1.00 reply=L16 net=0.81
+[Enigma19PlusStrategy] Score P9: vloss=4.54 (raw 0.33) wr=92.4% E=5.93 cov=0.98 find_hp=0.007 own_hp=0.001 (w_own=1.0) prox=0.46 reply=O16 net=3.19
+[Enigma19PlusStrategy] Score H18: vloss=3.74 (raw 1.93) wr=93.6% E=3.82 cov=0.99 find_hp=0.051 own_hp=0.001 (w_own=1.0) prox=0.46 reply=L14 net=1.63
+[Enigma19PlusStrategy] Score F18: vloss=3.68 (raw 2.03) wr=93.5% E=3.89 cov=1.00 find_hp=0.056 own_hp=0.003 (w_own=1.0) prox=0.28 reply=L14 net=1.56
+[Enigma19PlusStrategy] Over P10: vloss=8.24 (raw 9.31) la=+3.48 wr=81.3% E=0.91 Ef=2.71 p_fooled=33% find_hp=0.664 reply=P9 own_hp=0.000
+[Enigma19PlusStrategy] Over R10: vloss=11.50 (raw 11.68) la=+0.21 wr=53.7% E=1.94 Ef=2.26 p_fooled=84% find_hp=0.151 reply=O16 own_hp=0.000
+[Enigma19PlusStrategy] Over Q9: vloss=12.92 (raw 12.60) la=-1.21 wr=38.0% E=1.28 Ef=3.13 p_fooled=37% find_hp=0.428 reply=O16 own_hp=0.000
+[Enigma19PlusStrategy] Over G8: vloss=13.14 (raw 13.00) la=-1.42 wr=35.3% E=0.02 Ef=1.13 p_fooled=2% find_hp=0.870 reply=L14 own_hp=0.000
+[Enigma19PlusStrategy] Drop O6: verified loss 14.24 > cap 8.70 (raw 13.12, v1)
+[Enigma19PlusStrategy] Over F9: vloss=13.32 (raw 13.21) la=-1.60 wr=33.0% E=0.18 Ef=2.17 p_fooled=8% find_hp=0.868 reply=L14 own_hp=0.000
+[Enigma19PlusStrategy] Over J11: vloss=13.59 (raw 13.31) la=-1.87 wr=31.7% E=0.53 Ef=3.31 p_fooled=16% find_hp=0.746 reply=L14 own_hp=0.000
+[Enigma19PlusStrategy] Over J5: vloss=13.65 (raw 13.38) la=-1.94 wr=30.8% E=0.07 Ef=1.38 p_fooled=5% find_hp=0.815 reply=L14 own_hp=0.000
+[Enigma19PlusStrategy] Over J12: vloss=13.52 (raw 13.60) la=-1.80 wr=32.0% E=0.05 Ef=1.47 p_fooled=4% find_hp=0.736 reply=L14 own_hp=0.000
+[Enigma19PlusStrategy] Drop P15: verified loss 15.06 > cap 8.70 (raw 13.96, v1)
+[Enigma19PlusStrategy] Over F14: vloss=13.98 (raw 14.47) la=-2.27 wr=27.1% E=0.17 Ef=2.30 p_fooled=7% find_hp=0.687 reply=L14 own_hp=0.000
+[Enigma19PlusStrategy] Drop L17: verified loss 14.44 > cap 8.70 (raw 15.17, v1)
+[Enigma19PlusStrategy] Underdog: band=[-3.0, 0.0) fooled>=1.0 scored=12 qualifiers=[]
+[Enigma19PlusStrategy] Band: 1 within slack 0.30 of top net -> nearest P9 (prox 0.46, net 3.19)
+[Enigma19PlusStrategy] Deviate: played P9 (net=3.19, vloss=4.54, E=5.93, find_hp=0.007, prox=0.46, wr=92.4%) instead of L14
+[Enigma19PlusStrategy] 着手決定に 2.3 秒
+[Enigma19PlusStrategy] Regular analysis completed
+[Enigma19PlusStrategy] Spend: lead=10.70 budget=8.70 cap=8.70 cost_weight=0.92
+[Enigma19PlusStrategy] Locality: anchors=[last(M13), best(L14)] stddev=4.0 slack=0.30
+[Enigma19PlusStrategy] Pool: cap=8.70 min_wr=25% admissible=3 (trusted=3, of 163, searched>=1: 163)
+[Enigma19PlusStrategy] Underdog: window lead=10.70 cap=8.70 over_cap=13.70 ceiling=14.00 probes +12 [('P10', 9.31), ('R10', 11.68), ('Q9', 12.6), ('G8', 13.0), ('O6', 13.12), ('F9', 13.21), ('J11', 13.31), ('J5', 13.38), ('J12', 13.6), ('P15', 13.96), ('F14', 14.47), ('L17', 15.17)]
+[Enigma19PlusStrategy] Score L14: vloss=0.00 (raw 0.00) wr=98.4% E=0.81 cov=1.00 find_hp=0.726 own_hp=0.991 (w_own=1.0) prox=1.00 reply=L16 net=0.81
+[Enigma19PlusStrategy] Score P9: vloss=4.54 (raw 0.33) wr=92.4% E=5.93 cov=0.98 find_hp=0.007 own_hp=0.001 (w_own=1.0) prox=0.46 reply=O16 net=3.19
+[Enigma19PlusStrategy] Score H18: vloss=3.74 (raw 1.93) wr=93.6% E=3.82 cov=0.99 find_hp=0.051 own_hp=0.001 (w_own=1.0) prox=0.46 reply=L14 net=1.63
+[Enigma19PlusStrategy] Score F18: vloss=3.68 (raw 2.03) wr=93.5% E=3.89 cov=1.00 find_hp=0.056 own_hp=0.003 (w_own=1.0) prox=0.28 reply=L14 net=1.56
+[Enigma19PlusStrategy] Over P10: vloss=8.24 (raw 9.31) la=+3.48 wr=81.3% E=0.91 Ef=2.71 p_fooled=33% find_hp=0.664 reply=P9 own_hp=0.000
+[Enigma19PlusStrategy] Over R10: vloss=11.50 (raw 11.68) la=+0.21 wr=53.7% E=1.94 Ef=2.26 p_fooled=84% find_hp=0.151 reply=O16 own_hp=0.000
+[Enigma19PlusStrategy] Over Q9: vloss=12.92 (raw 12.60) la=-1.21 wr=38.0% E=1.28 Ef=3.13 p_fooled=37% find_hp=0.428 reply=O16 own_hp=0.000
+[Enigma19PlusStrategy] Over G8: vloss=13.14 (raw 13.00) la=-1.42 wr=35.3% E=0.02 Ef=1.13 p_fooled=2% find_hp=0.870 reply=L14 own_hp=0.000
+[Enigma19PlusStrategy] Drop O6: verified loss 14.24 > cap 8.70 (raw 13.12, v1)
+[Enigma19PlusStrategy] Over F9: vloss=13.32 (raw 13.21) la=-1.60 wr=33.0% E=0.18 Ef=2.17 p_fooled=8% find_hp=0.868 reply=L14 own_hp=0.000
+[Enigma19PlusStrategy] Over J11: vloss=13.59 (raw 13.31) la=-1.87 wr=31.7% E=0.53 Ef=3.31 p_fooled=16% find_hp=0.746 reply=L14 own_hp=0.000
+[Enigma19PlusStrategy] Over J5: vloss=13.65 (raw 13.38) la=-1.94 wr=30.8% E=0.07 Ef=1.38 p_fooled=5% find_hp=0.815 reply=L14 own_hp=0.000
+[Enigma19PlusStrategy] Over J12: vloss=13.52 (raw 13.60) la=-1.80 wr=32.0% E=0.05 Ef=1.47 p_fooled=4% find_hp=0.736 reply=L14 own_hp=0.000
+[Enigma19PlusStrategy] Drop P15: verified loss 15.06 > cap 8.70 (raw 13.96, v1)
+[Enigma19PlusStrategy] Over F14: vloss=13.98 (raw 14.47) la=-2.27 wr=27.1% E=0.17 Ef=2.30 p_fooled=7% find_hp=0.687 reply=L14 own_hp=0.000
+[Enigma19PlusStrategy] Drop L17: verified loss 14.44 > cap 8.70 (raw 15.17, v1)
+[Enigma19PlusStrategy] Underdog: band=[-3.0, 0.0) fooled>=1.0 scored=12 qualifiers=[]
+[Enigma19PlusStrategy] Band: 1 within slack 0.30 of top net -> nearest P9 (prox 0.46, net 3.19)
+[Enigma19PlusStrategy] Deviate: played P9 (net=3.19, vloss=4.54, E=5.93, find_hp=0.007, prox=0.46, wr=92.4%) instead of L14
+[Enigma19PlusStrategy] 着手決定に 2.3 秒
+Move: P9
