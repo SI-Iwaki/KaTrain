@@ -172,6 +172,8 @@ class TestRegistration:
         assert {k: plus[k] for k in base.SETTING_DEFAULTS} == base.SETTING_DEFAULTS
         # 13路と19路だけ「序盤の劣勢」の 3 項目を持つ（test_ai_enigma_opening_deficit.py）
         extra = {**EnigmaPlusMixin.PLUS_DEFAULTS, **getattr(cls, "DEFICIT_DEFAULTS", {})}
+        if cls.BOARD_LEN == 19:
+            extra["opening_fast_moves"] = 0  # 「序盤を速く打つ」は 19路だけ（test_ai_enigma_opening_fast.py）
         assert {k: plus[k] for k in plus if k not in base.SETTING_DEFAULTS} == extra
 
     def test_plus_default_values(self):

@@ -10,6 +10,7 @@ from typing import Dict, List, Optional, Union
 from kivy.clock import Clock
 
 from katrain.core.constants import (
+    AI_ENIGMA_19_PLUS,
     AI_TSUMEGO,
     OUTPUT_DEBUG,
     OUTPUT_EXTRA_DEBUG,
@@ -29,6 +30,7 @@ from katrain.core.constants import (
     PRIORITY_EQUALIZE,
     PRIORITY_DEFAULT,
     PRIORITY_BOARD_WATCH_PREFETCH,
+    PRIORITY_OPENING_BACKFILL,
     PRIORITY_REGION_PREFETCH,
     PRIORITY_TSUMEGO_SPECULATION,
     PRIORITY_EXTRA_AI_QUERY,
@@ -37,6 +39,7 @@ from katrain.core.engine import KataGoEngine
 from katrain.core.game_node import GameNode
 from katrain.core.lang import i18n, rank_label
 from katrain.core.move_difficulty import RING_HP_PROFILE, RING_HP_VISITS
+from katrain.core.opening_fast import OPENING_FAST_IDLE_SECONDS, opening_fast_window
 from katrain.core.sgf_parser import SGF, Move
 from katrain.core.utils import var_to_grid, weighted_selection_without_replacement
 
@@ -498,6 +501,11 @@ class Game(BaseGame):
         self.board_watch_probe_warm = False
         self._board_watch_prefetch_nodes = []
         self._early_speculation_nodes = []  # 前倒し投機（段階3）の使い捨て子ノード（terminate 用）
+        self._opening_fast_nodes = []  # 「序盤を速く打つ」で通常解析を減らした局面（あとで補充する）
+        if not analyze_fast and not self.root.children and self._opening_fast_applies(self.root):
+            # 盤面監視が相手の初手を置き石として取り込んだ局＝最初の局面がもう AI の手番
+            analyze_fast = True
+            self._opening_fast_nodes.append(self.root)
 
         threading.Thread(
             target=lambda: self.analyze_all_nodes(analyze_fast=analyze_fast, even_if_present=False),
@@ -624,13 +632,77 @@ class Game(BaseGame):
                 self._maybe_region_prefetch(played_node)
                 self._maybe_early_speculation(played_node)
             else:
+                opening_fast = self._opening_fast_applies(played_node)
+                if opening_fast and played_node not in self._opening_fast_nodes:
+                    self._opening_fast_nodes.append(played_node)
                 played_node.analyze(
                     self.engines[played_node.next_player],
-                    analyze_fast=self._enigma_ponder_defers_own_analysis(move),
+                    analyze_fast=opening_fast or self._enigma_ponder_defers_own_analysis(move),
                 )
                 self._maybe_ring_hp_prefetch(played_node)
                 self._maybe_board_watch_prefetch(played_node)
+                self._maybe_opening_backfill(played_node)
         return played_node
+
+    def _opening_fast_applies(self, node):
+        """この局面の通常解析を fast_visits に減らすか（難解＋19路の「序盤を速く打つ」・opening_fast.py）。
+
+        AI は通常解析が終わるまで着手を考え始めない（`__main__._do_update_state`）ので、ここが着手時間の前半になる。
+        発火は 次番が難解＋19路の AI × 相手が人間 × リージョンなし × 窓の中 のときだけ（既定 OFF）。
+        減らした局面は `_maybe_opening_backfill` があとで通常の探索数に戻す。
+        """
+        players_info = getattr(self.katrain, "players_info", None)
+        if not players_info or self.region_of_interest:
+            return False
+        try:
+            ai, opponent = players_info[node.next_player], players_info[node.player]
+            if ai.player_type != PLAYER_AI or ai.player_subtype != AI_ENIGMA_19_PLUS:
+                return False
+            if opponent.player_type != PLAYER_HUMAN:
+                return False
+        except (KeyError, AttributeError):
+            return False
+        settings = self.katrain.config(f"ai/{AI_ENIGMA_19_PLUS}") or {}
+        return opening_fast_window(
+            settings.get("enigma19plus_opening_fast_moves"),
+            settings.get("enigma19plus_opening_humanstyle_moves"),
+            self.board_size,
+            node.depth,
+            len(node.root.placements),
+        )
+
+    def _maybe_opening_backfill(self, node):
+        """「序盤を速く打つ」で減らした通常解析を、相手が考えている間に通常の探索数へ戻す（終局レポート・検討用）。"""
+        players_info = getattr(self.katrain, "players_info", None)
+        if not getattr(self, "_opening_fast_nodes", None) or not players_info:
+            return
+        if players_info[node.next_player].player_type != PLAYER_HUMAN and not self.end_result:
+            return  # AI の手番＝このあと着手の解析にエンジンを使う（相手のパスで終局したときは空いている）
+        threading.Thread(target=self._opening_backfill_worker, args=(node,), daemon=True).start()
+
+    def _opening_backfill_worker(self, node):
+        """エンジンが空いたら 1 局面ずつ補充する。相手が打ったら打ち切り、残りは次の AI の着手後にやり直す。"""
+        engine = self.engines[node.next_player]
+        while self._opening_fast_nodes and self._wait_engine_idle(engine, node):
+            fast_node = self._opening_fast_nodes[0]
+            fast_node.analyze(engine, priority=PRIORITY_OPENING_BACKFILL)
+            if not self._wait_engine_idle(engine, node):
+                engine.terminate_queries(only_for_node=fast_node)
+                return
+            self._opening_fast_nodes.remove(fast_node)
+
+    def _wait_engine_idle(self, engine, node):
+        """エンジンが OPENING_FAST_IDLE_SECONDS 続けて空くのを待つ。その前に局面か対局が変わったら False。"""
+        idle_since = None
+        while self.current_node is node and getattr(self.katrain, "game", self) is self:
+            if not engine.is_idle():
+                idle_since = None
+            elif idle_since is None:
+                idle_since = time.time()
+            elif time.time() - idle_since >= OPENING_FAST_IDLE_SECONDS:
+                return True
+            time.sleep(0.02)
+        return False
 
     def _maybe_ring_hp_prefetch(self, node):
         """盤面監視の輪の難易度（board-watch spec 追記11）用に、AI が打つ局面の humanSL 9段を先回りで1本撃つ。
@@ -948,7 +1020,9 @@ class Game(BaseGame):
                 child = sim.play(Move.from_gtp(reply_gtp, player=node.next_player), ignore_ko=True)
             except IllegalMoveException:
                 continue
-            child.analyze(engine, priority=PRIORITY_BOARD_WATCH_PREFETCH)
+            child.analyze(
+                engine, priority=PRIORITY_BOARD_WATCH_PREFETCH, analyze_fast=self._opening_fast_applies(child)
+            )
             if getattr(self, "board_watch_probe_warm", False):
                 # 難解モードがヨセで撃つ判定クエリ（Probe）と同条件で1本。条件がずれると
                 # 温まらないので `Enigma9Strategy._generate_move` の `_run_query("Probe", ...)`

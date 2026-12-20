@@ -1403,6 +1403,9 @@ msgstr "[19x19+] Opening deficit: stop when behind by"
 msgid "enigma19plus_opening_deficit_limit"
 msgstr "[19x19+] Opening deficit: max deficit after the move"
 
+msgid "enigma19plus_opening_fast_moves"
+msgstr "[19x19+] Fast opening moves (0 = OFF)"
+
 msgid "ai:mimic13"
 msgstr "Mimic (13x13)"
 

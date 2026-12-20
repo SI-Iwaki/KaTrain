@@ -32,6 +32,8 @@ PRIORITY_ENIGMA_PONDER = -50
 # 盤面監視の応手先読み（NN キャッシュ温め）。実クエリ（新規ノード解析 1000）より下に置き、
 # 相手の着手が入ったら terminate される（board_watch spec 追記4）
 PRIORITY_BOARD_WATCH_PREFETCH = -50
+# 「序盤を速く打つ」で探索を減らした局面の補充（エンジンが空いている間だけ・opening_fast.py）
+PRIORITY_OPENING_BACKFILL = -60
 PRIORITY_TSUMEGO_SPECULATION = 500  # 手番内投機（温め）: 実クエリ(10_000)・新規ノード解析(1000)より下
 PRIORITY_ALTERNATIVES = 100  # extra analysis, live interaction
 PRIORITY_EQUALIZE = 100
@@ -617,6 +619,7 @@ AI_OPTION_VALUES = {
     "enigma19plus_opening_deficit_until_move": _ENIGMA_DEFICIT_UNTIL_MOVE,
     "enigma19plus_opening_deficit_stop": _ENIGMA_DEFICIT_STOP,
     "enigma19plus_opening_deficit_limit": _ENIGMA_DEFICIT_LIMIT,
+    "enigma19plus_opening_fast_moves": [(0, "OFF")] + [(m, str(m)) for m in (6, 8, 10, 12, 16, 20, 30)],
     # ===== Mimic13Strategy（13路専用・擬態）spec 2026-09-17-mimic13-strategy-design.md =====
     # 相手より低い一致率で勝つ。price = vloss − ΔE をリード連動の λ で買う
     "mimic13_max_loss": [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0],
@@ -978,6 +981,7 @@ AI_OPTION_ORDER = {
     "enigma19plus_opening_deficit_until_move": 33,
     "enigma19plus_opening_deficit_stop": 34,
     "enigma19plus_opening_deficit_limit": 35,
+    "enigma19plus_opening_fast_moves": 36,
     "mimic13_max_loss": 0,
     "mimic13_reserve": 1,
     "mimic13_spend_rate": 2,

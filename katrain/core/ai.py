@@ -31,6 +31,12 @@ from katrain.core.game import (
     region_analysis_extra_settings,
 )
 from katrain.core.move_candidates import TRAP_MIN_DELTA_E
+from katrain.core.opening_fast import (
+    OPENING_FAST_CHILD_VISITS,
+    OPENING_FAST_CLEAN_VISITS,
+    OPENING_FAST_HP_VISITS,
+    opening_fast_window,
+)
 from katrain.core.utils import var_to_grid, weighted_selection_without_replacement, evaluation_class
 
 # Decorator pattern for adding classes to the registry
@@ -3285,6 +3291,10 @@ class Enigma9Strategy(AIStrategy):
         """最善手の差し替え（同 spec §8）。結局最善手を打つ手番で呼ばれる。基底は None＝OFF（ビット同一）。難解＋13/19路だけが上書きする。"""
         return None
 
+    def _opening_fast(self):
+        """この手番を速く打つか（spec 2026-12-20-enigma-opening-fast-design.md）。基底は False＝OFF（ビット同一）。難解＋19路だけが上書きする。"""
+        return False
+
     def _opening_natural_move(self, move, player):
         """序盤の 9段委譲が KataGo 最善手を選んだ手番で、ほぼ同じ価値の自然な手を返す（無ければ None＝委譲の手のまま）。
 
@@ -3431,6 +3441,7 @@ class Enigma9Strategy(AIStrategy):
         （実測 2026-08-11・13路: 逐次 0.05〜0.27 秒 → 実質 0。spec 追記3）。
         """
         engine = self.game.engines[self.cn.player]
+        child_visits = OPENING_FAST_CHILD_VISITS if self._opening_fast() else ENIGMA9_CHILD_VISITS
         results = {}
         expected = 0
 
@@ -3471,7 +3482,7 @@ class Enigma9Strategy(AIStrategy):
                 (gtp, "clean"),
                 next_move=mv,
                 include_policy=False,
-                visits=ENIGMA9_CHILD_VISITS,
+                visits=child_visits,
                 extra_settings={"ignorePreRootHistory": False},
             )
             start(
@@ -3882,6 +3893,8 @@ class Enigma9Strategy(AIStrategy):
         if enigma9_opening_handoff(self.cn.depth, opening_moves):
             self._log(f"Opening handoff: move={self.cn.depth} < thr={int(opening_moves)} -> HumanStyle rank_9d")
             delegate = HumanStyleStrategy(self.game, {"human_kyu_rank": -8, "modern_style": True})
+            if self._opening_fast():
+                delegate.stage_visits = (OPENING_FAST_HP_VISITS, OPENING_FAST_CLEAN_VISITS)
             move, thoughts = delegate.generate_move()
             # 難解＋の自然な手への差し替え（`opening_natural_loss`・既定 OFF）。委譲の手が最善手のときだけ
             natural = self._opening_natural_move(move, player)
@@ -4826,8 +4839,16 @@ class Enigma19PlusStrategy(EnigmaDeficitMixin, Enigma19Strategy):
     KEY_PREFIX = "enigma19plus"
     LABEL = "Enigma19Plus"
     SETTING_DEFAULTS = {
-        **Enigma19Strategy.SETTING_DEFAULTS, **EnigmaPlusMixin.PLUS_DEFAULTS, **EnigmaDeficitMixin.DEFICIT_DEFAULTS
+        **Enigma19Strategy.SETTING_DEFAULTS, **EnigmaPlusMixin.PLUS_DEFAULTS, **EnigmaDeficitMixin.DEFICIT_DEFAULTS,
+        "opening_fast_moves": 0,  # 最初の N 手を少ない探索で速く打つ（0=OFF）。spec 2026-12-20-enigma-opening-fast-design.md
     }
+
+    def _opening_fast(self):
+        fast_moves = self._setting("opening_fast_moves")
+        return bool(fast_moves) and opening_fast_window(
+            fast_moves, self._setting("opening_humanstyle_moves"), self.game.board_size, self.cn.depth,
+            len(self.cn.root.placements),
+        )
 
 
 # ===== 「擬態」戦略 ai:mimic13（13路）の純関数群 =====
@@ -11816,6 +11837,9 @@ def _select_star_target(target_stars, human_policy, board_size):
 @register_strategy(AI_PRO)
 class HumanStyleStrategy(AIStrategy):
     """Strategy that imitates human play at various skill levels"""
+
+    # (Stage1, Stage2) の探索数。None＝どちらも config の max_visits（従来）。難解＋19路の「序盤を速く打つ」だけが入れる
+    stage_visits = None
     
     def __init__(self, game: Game, ai_settings: Dict):
         super().__init__(game, ai_settings)
@@ -11882,12 +11906,15 @@ class HumanStyleStrategy(AIStrategy):
         self.game.katrain.log(f"[HumanStyleStrategy] Using engine for player {self.cn.player}", OUTPUT_DEBUG)
         
         self.game.katrain.log(f"[HumanStyleStrategy] Requesting analysis with human profile settings", OUTPUT_DEBUG)
+        hp_visits, clean_visits = self.stage_visits or (None, None)
         engine.request_analysis(
             self.cn,
             callback=set_analysis,
             error_callback=set_error,
             priority=PRIORITY_EXTRA_AI_QUERY,
             include_policy=True,
+            visits=hp_visits,
+            ownership=False if self.stage_visits else None,
             extra_settings=override_settings
         )
         self.game.katrain.log(f"[HumanStyleStrategy] Analysis request sent, waiting for results", OUTPUT_DEBUG)
@@ -11955,6 +11982,7 @@ class HumanStyleStrategy(AIStrategy):
             error_callback=set_clean_error,
             priority=PRIORITY_EXTRA_AI_QUERY,
             include_policy=False,
+            visits=clean_visits,
             extra_settings=clean_override_settings
         )
 
@@ -11992,7 +12020,8 @@ class HumanStyleStrategy(AIStrategy):
                 OUTPUT_DEBUG
             )
         else:
-            move_infos = analysis.get("moveInfos", [])
+            # Stage1 を浅くした手番は、その moveInfos が損の判定に使えないので通常解析の候補を使う
+            move_infos = self.cn.candidate_moves if self.stage_visits else analysis.get("moveInfos", [])
             self.game.katrain.log(
                 f"[HumanStyleStrategy] Clean query failed, falling back to biased moveInfos ({len(move_infos)} moves)",
                 OUTPUT_DEBUG

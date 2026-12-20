@@ -1091,6 +1091,9 @@ msgstr "[19路＋] 序盤の劣勢: 止める劣勢（目）"
 msgid "enigma19plus_opening_deficit_limit"
 msgstr "[19路＋] 序盤の劣勢: 許す最大の劣勢（目）"
 
+msgid "enigma19plus_opening_fast_moves"
+msgstr "[19路＋] 序盤を速く打つ手数（0=OFF）"
+
 msgid "ai:mimic13"
 msgstr "擬態（13路）"
 
@@ -2633,6 +2636,10 @@ msgstr ""
 msgid "aiopt:enigma*_opening_deficit_limit"
 msgstr ""
 "序盤の劣勢: 許す最大の劣勢（目）\nわざと損をする手を打った後、相手が正しく応じた場合の劣勢をこの目数までに抑えます。その後の打ち合いで、わずかに超えることはあります。上げるほど 1 手で大きく損をする手も選ばれます。{p}_opening_deficit_until_move が OFF なら使いません。"
+
+msgid "aiopt:enigma*_opening_fast_moves"
+msgstr ""
+"序盤を速く打つ手数\nOFF 以外にすると、対局の最初のこの手数まで（両者の手を合わせて数えます）、AI の探索を減らして着手を速くします。働くのは 9段に任せている手番（{p}_opening_humanstyle_moves）だけです。打つ手の損は計測では変わりませんでしたが、最善手と一致する手が 1 局に約 0.5 手増える見込みです。減らした解析は、AI の着手後にエンジンが空いたとき（たいていは対局中、遅くとも AI の最後の着手の後）に元の探索数へ戻します。"
 
 msgid "aiopt:enigma*_min_delta_e"
 msgstr ""

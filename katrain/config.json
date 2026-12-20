@@ -410,7 +410,8 @@
             "enigma19plus_winning_natural_loss": 2.0,
             "enigma19plus_opening_deficit_until_move": 0,
             "enigma19plus_opening_deficit_stop": 3.0,
-            "enigma19plus_opening_deficit_limit": 5.0
+            "enigma19plus_opening_deficit_limit": 5.0,
+            "enigma19plus_opening_fast_moves": 0
         },
         "ai:mimic13": {
             "mimic13_max_loss": 2.0,
