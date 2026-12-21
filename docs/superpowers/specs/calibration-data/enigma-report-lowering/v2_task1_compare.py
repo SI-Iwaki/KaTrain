@@ -128,3 +128,12 @@ for a in ("o_on", "n_on"):
     d = [p for p in sel if destroys(met(p, a), arm(p, a)[0]["met"].get(arm(p, a)[0]["best"]))]
     d1 = [p for p in d if (arm(p, a)[0]["met"].get(arm(p, a)[0]["best"]) or {}).get("e", 0) >= 1]
     print("%s fallback+natural swaps %d, trap-destroying %d (best E>=1: %d)" % (a, len(sel), len(d), len(d1)))
+    mb = [(met(p, a) or {}, arm(p, a)[0]["met"].get(arm(p, a)[0]["best"]) or {}) for p in sel]
+    easy = sum(1 for m, b in mb if m.get("find", 0) > 0.5 + 1e-9)
+    easy_t = sum(1 for m, b in mb if m.get("find", 0) > 0.5 + 1e-9 and b.get("e", 0) >= 0.5)
+    d13 = sum(1 for m, b in mb if b.get("e", 0) >= 0.5 and m.get("e", 0) < 0.5 * min(b["e"], 2.5) - 1e-9)
+    band = [sum(1 for m, b in mb if lo < m.get("find", 0) <= hi) for lo, hi in ((-1, 0.25), (0.25, 0.5), (0.5, 9))]
+    avg = lambda k, w: (sum(x[w].get(k, 0) for x in mb) / len(mb)) if mb else float("nan")
+    print("    find>0.5 (easy) %d (best E>=0.5: %d) | find <=.25/.25-.5/>.5 = %d/%d/%d | E<0.5*min(bestE,2.5) %d"
+          " | pick E %.2f find %.2f loss %.2f vs best E %.2f find %.2f"
+          % (easy, easy_t, *band, d13, avg("e", 0), avg("find", 0), avg("loss", 0), avg("e", 1), avg("find", 1)))
