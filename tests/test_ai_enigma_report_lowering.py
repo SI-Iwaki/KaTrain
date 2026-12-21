@@ -17,6 +17,8 @@ from katrain.core.ai import (
     ENIGMA_REPORT_EASY_FIND,
     ENIGMA_REPORT_SURPLUS_E_RATIO,
     ENIGMA_REPORT_SURPLUS_RESERVE_13,
+    ENIGMA_REPORT_TRAP_KEEP,
+    ENIGMA_REPORT_TRAP_KEEP_13,
     ENIGMA_REPORT_TERMINAL_MIN_VISITS,
     Enigma9PlusStrategy,
     Enigma13PlusStrategy,
@@ -710,7 +712,7 @@ class TestV2Wiring:
         assert not any("Score D16" in m for m in logs)  # 通常の net 比較には入らない
         assert any("Report fallback: played D16" in m for m in logs)
 
-    def _winning_setup(self, with_keeper):
+    def _winning_setup(self, with_keeper, keeper_punish=4.0):
         root = GameNode(properties={"SZ": 19, "RU": "japanese", "KM": 6.5})
         node = root.play(Move.from_gtp("D4", player="W"))
         node.analysis["root"] = {"scoreLead": 28.0, "winrate": 0.99}
@@ -733,14 +735,14 @@ class TestV2Wiring:
                 elif g == "C3":
                     res[g] = _child(27.0, 0.99, 0.0, child_hp)  # 自然だが罠でない手
                 elif g == "K10":
-                    res[g] = _child(26.5, 0.99, 4.0, child_hp)  # 同じくらい受けにくい罠
+                    res[g] = _child(26.5, 0.99, keeper_punish, child_hp)  # 同じくらい受けにくい罠（既定）
                 else:
                     res[g] = _child(0.0, 0.5, 4.5, child_hp)
             return res, ({"humanPolicy": parent_vec} if parent_hp else None)
 
         return node, fake_probe
 
-    def _winning_strat(self, node, fake_probe, logs, report_on):
+    def _winning_strat(self, node, fake_probe, logs, report_on, cls=Enigma19PlusStrategy):
         settings = {
             **self.BASE,
             "enigma19plus_winning_natural_lead": 10.0,
@@ -750,7 +752,7 @@ class TestV2Wiring:
         }
         if report_on:
             settings["enigma19plus_target_accuracy"] = 50  # 余剰リードの罠は OFF（出口は E ~4 の最善手で見送る）
-        return _prep(Enigma19PlusStrategy(_fake_game(node, logs), settings), fake_probe)
+        return _prep(cls(_fake_game(node, logs), settings), fake_probe)
 
     def test_winning_natural_does_not_destroy_trap_when_report_active(self):
         node, fake_probe = self._winning_setup(with_keeper=False)
@@ -772,3 +774,124 @@ class TestV2Wiring:
         mv, _ = self._winning_strat(node, fake_probe, logs, report_on=False).generate_move()
         assert mv.gtp() == "C3"
         assert any("Natural: played C3" in m for m in logs)
+
+
+class TestTrapKeep13:
+    """13路だけ「罠を壊さない」条件を緩める（2026-12-21・要求 E に天井 1.25・受けやすい手の禁止は維持・勝勢の差し替えの絶対救済）。"""
+
+    def test_class_attributes(self):
+        assert Enigma13PlusStrategy.TRAP_KEEP is ENIGMA_REPORT_TRAP_KEEP_13
+        assert Enigma19PlusStrategy.TRAP_KEEP is ENIGMA_REPORT_TRAP_KEEP
+
+    def test_keep_trap_13_rescues_hard_moves_next_to_huge_trap(self):
+        # 実戦の例（13路・劣勢演出 50 手の比較）: 最善手 K7 は E 7.99。19路の条件（0.7 倍＝5.59）では A3 も落ちる
+        best = _entry("K7", 0.0, 7.99, 0.00, 0.30)
+        a3 = _entry("A3", 0.5, 5.35, 0.03, 0.20)
+        h3 = _entry("H3", 0.5, 2.04, 0.01, 0.20)
+        m5 = _entry("M5", 0.8, 0.95, 0.01, 0.20)   # E < 1.25 だが find 1% ＝絶対救済
+        mid = _entry("MID", 0.5, 1.30, 0.40, 0.20)  # E >= 1.25・find <= 0.45
+        easy = _entry("EASY", 0.5, 3.00, 0.60, 0.20)  # 受けやすい手は残さない
+        weak = _entry("WEAK", 0.5, 0.20, 0.10, 0.20)  # E < 0.30
+        half = _entry("HALF", 0.5, 1.30, 0.48, 0.20)  # find 0.45 超・絶対救済の 0.25 も超える
+        ents = [best, a3, h3, m5, mid, easy, weak, half]
+        got13 = [c["gtp"] for c in enigma_report_keep_trap(ents, "K7", ENIGMA_REPORT_TRAP_KEEP_13)]
+        assert got13 == ["K7", "A3", "H3", "M5", "MID"]
+        assert [c["gtp"] for c in enigma_report_keep_trap(ents, "K7")] == ["K7"]
+        # find の上限は最善手が受けやすくても 0.50 で頭打ち
+        best_easy = _entry("B", 0.0, 3.0, 0.70, 0.30)
+        alt = _entry("ALT", 0.5, 2.0, 0.55, 0.20)
+        assert [c["gtp"] for c in enigma_report_keep_trap([best_easy, alt], "B", ENIGMA_REPORT_TRAP_KEEP_13)] == ["B"]
+
+    def test_fallback_13_requires_at_most_1_25(self):
+        best = _entry("BEST", 0.0, 8.0, 0.00, 0.30, lead_after=30.0)
+        trap = _entry("TRAP", 3.0, 1.30, 0.10, 0.20, lead_after=27.0)
+        kw = dict(lead=30.0, surplus_max_loss=8.0, forced_hp_guard=0.9, need_acc_drop=True,
+                  surplus_reserve=ENIGMA_REPORT_SURPLUS_RESERVE_13)
+        assert enigma_report_fallback_pick([best, trap], "BEST", **kw) is None
+        pick = enigma_report_fallback_pick([best, trap], "BEST", trap_keep=ENIGMA_REPORT_TRAP_KEEP_13, **kw)
+        assert pick is not None and pick["gtp"] == "TRAP"
+        low = _entry("TRAP", 3.0, 1.20, 0.10, 0.20, lead_after=27.0)
+        assert enigma_report_fallback_pick([best, low], "BEST", trap_keep=ENIGMA_REPORT_TRAP_KEEP_13, **kw) is None
+
+    def test_fallback_13_property_never_easy_and_keeps_capped_ratio(self):
+        rng = random.Random(1321)
+        n_picks = 0
+        for _ in range(1000):
+            lead = rng.uniform(-5.0, 60.0)
+            cap = rng.choice([None, 1.5, 3.0, 8.0])
+            best = _entry("BEST", 0.0, rng.choice([0.0, 0.3, rng.uniform(0.5, 8.0)]), rng.uniform(0.0, 0.9),
+                          rng.choice([0.02, 0.2, 0.5, 0.8]), lead_after=lead)
+            ents = [best]
+            for i in range(rng.randint(1, 6)):
+                loss = rng.uniform(0.0, 12.0)
+                ents.append(_entry(f"A{i}", loss, rng.uniform(0.0, 8.0), rng.uniform(0.0, 0.9), rng.uniform(0.0, 0.6),
+                                   lead_after=lead - loss, prox=rng.uniform(0.0, 1.0)))
+            pick = enigma_report_fallback_pick(
+                ents, "BEST", lead=lead, in_yose=rng.random() < 0.3, surplus_max_loss=rng.choice([0.0, 8.0]),
+                forced_hp_guard=0.9, need_acc_drop=rng.random() < 0.5, cap=cap,
+                surplus_reserve=ENIGMA_REPORT_SURPLUS_RESERVE_13, trap_keep=ENIGMA_REPORT_TRAP_KEEP_13,
+            )
+            if pick is None:
+                continue
+            n_picks += 1
+            assert pick["find"] <= max(0.5, best["find"]) + 1e-9
+            if best["e"] >= ENIGMA9_NATURAL_TRAP_E:
+                assert pick["e"] >= 0.5 * min(best["e"], 2.5) - 1e-9
+            else:
+                assert pick["e"] >= best["e"] - ENIGMA9_MIN_DELTA_E - 1e-9
+        assert n_picks >= 50
+
+    def test_default_profile_matches_19_rules(self):
+        # trap_keep を省いたときと既定の組を渡したときは同じ手を選ぶ（19路はビット同一）
+        rng = random.Random(7)
+        for _ in range(300):
+            lead = rng.uniform(0.0, 60.0)
+            best = _entry("BEST", 0.0, rng.uniform(0.0, 8.0), rng.uniform(0.0, 0.6), rng.choice([0.05, 0.3, 0.8]),
+                          lead_after=lead)
+            ents = [best] + [
+                _entry(f"A{i}", (l := rng.uniform(0, 12)), rng.uniform(0, 8), rng.uniform(0, 0.9), rng.uniform(0, 0.6),
+                       lead_after=lead - l)
+                for i in range(4)
+            ]
+            kw = dict(lead=lead, surplus_max_loss=12.0, forced_hp_guard=0.9, need_acc_drop=True, cap=3.0)
+            assert enigma_report_fallback_pick(ents, "BEST", **kw) == enigma_report_fallback_pick(
+                ents, "BEST", trap_keep=ENIGMA_REPORT_TRAP_KEEP, **kw
+            )
+            assert enigma_report_keep_trap(ents, "BEST") == enigma_report_keep_trap(ents, "BEST", ENIGMA_REPORT_TRAP_KEEP)
+
+    def test_trap_keep_reaches_both_call_sites(self):
+        # 盤の条件の組はクラス属性 TRAP_KEEP から勝勢の差し替えと出口の両方へ渡る（19路の盤に 13路の組を載せて確かめる）
+        class Keep13On19(Enigma19PlusStrategy):
+            TRAP_KEEP = ENIGMA_REPORT_TRAP_KEEP_13
+
+        w = TestV2Wiring()
+        for punish in (1.6, 0.45):  # E ~1.4（0.7 倍には届かず 1.25 以上）／E ~0.4（絶対救済: E >= 0.30・find 0.10）
+            node, fake_probe = w._winning_setup(with_keeper=True, keeper_punish=punish)
+            logs = []
+            mv, _ = w._winning_strat(node, fake_probe, logs, report_on=True).generate_move()
+            assert mv.gtp() != "K10", punish
+            node, fake_probe = w._winning_setup(with_keeper=True, keeper_punish=punish)
+            logs = []
+            mv, _ = w._winning_strat(node, fake_probe, logs, report_on=True, cls=Keep13On19).generate_move()
+            assert mv.gtp() == "K10", (punish, [m for m in logs if "Natural" in m or "fallback" in m])
+            assert any("Natural: played K10" in m for m in logs)
+        # 受けやすい手（C3 は罠でない）は 13路の組でも残らない
+        node, fake_probe = w._winning_setup(with_keeper=False)
+        logs = []
+        mv, _ = w._winning_strat(node, fake_probe, logs, report_on=True, cls=Keep13On19).generate_move()
+        assert mv.gtp() != "C3"
+
+    def test_trap_keep_reaches_fallback_call_site(self, monkeypatch):
+        import katrain.core.ai as ai_mod
+
+        seen = []
+        real = ai_mod.enigma_report_fallback_pick
+
+        def spy(*a, **k):
+            seen.append(k.get("trap_keep"))
+            return real(*a, **k)
+
+        monkeypatch.setattr(ai_mod, "enigma_report_fallback_pick", spy)
+        monkeypatch.setattr(Enigma19PlusStrategy, "TRAP_KEEP", ENIGMA_REPORT_TRAP_KEEP_13)
+        TestV2Wiring().test_surplus_picks_routed_to_verified_all_only_and_preserve_verified_cap()
+        assert seen and all(tk is ENIGMA_REPORT_TRAP_KEEP_13 for tk in seen)
