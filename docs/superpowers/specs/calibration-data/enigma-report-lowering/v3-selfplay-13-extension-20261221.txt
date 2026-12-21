@@ -1,0 +1,25 @@
+V3 5000 loss lead at 50: -6.5 | extended turns need_acc_drop {'True': 13} | from 50 to first lead<-3 (move 51): 
+V3 5001 win  lead at 50: -0.4 | extended turns need_acc_drop {'none': 2, 'True': 10} | from 50 to first lead<-3 (move None): underdog 13.2/2, deficit 12.8/6, fallback 8.0/8, trap 3.8/10, best 2.3/22
+V3 5002 win  lead at 50: 5.1 | extended turns need_acc_drop {'True': 12, 'none': 1} | from 50 to first lead<-3 (move 67): trap 16.6/3, deficit 3.9/1, best 0.8/4
+V3 5003 win  lead at 50: 3.8 | extended turns need_acc_drop {'False': 1, 'True': 11} | from 50 to first lead<-3 (move None): deficit 8.2/4, trap 5.7/16, fallback 2.9/6, best 0.3/20, terminal 0.0/1
+V3 5004 win  lead at 50: 14.7 | extended turns need_acc_drop {'True': 3, 'none': 8, 'False': 2} | from 50 to first lead<-3 (move None): deficit 30.7/8, fallback 26.3/15, trap 10.2/12, best 0.3/16
+V3 5005 loss lead at 50: -7.0 | extended turns need_acc_drop {'True': 12} | from 50 to first lead<-3 (move 52): 
+V3 5006 win  lead at 50: 5.9 | extended turns need_acc_drop {'False': 8, 'True': 1} | from 50 to first lead<-3 (move None): underdog 20.3/3, deficit 18.4/4, trap 1.8/1, best 0.4/4
+V3 5007 win  lead at 50: 2.6 | extended turns need_acc_drop {'True': 12} | from 50 to first lead<-3 (move 68): deficit 14.6/4, underdog 7.9/2, trap 3.6/1, best 0.5/1
+V3 5008 win  lead at 50: -0.9 | extended turns need_acc_drop {'True': 11, 'none': 1} | from 50 to first lead<-3 (move 57): near 6.6/3
+V3 5009 win  lead at 50: 7.6 | extended turns need_acc_drop {'True': 11, 'none': 1} | from 50 to first lead<-3 (move None): deficit 14.8/5, fallback 10.3/8, best 8.3/25, near 3.8/1, trap 3.4/9
+V3 5010 loss lead at 50: -10.5 | extended turns need_acc_drop {} | from 50 to first lead<-3 (move 51): 
+V3 5011 win  lead at 50: 9.7 | extended turns need_acc_drop {'True': 7, 'none': 5} | from 50 to first lead<-3 (move None): trap 25.9/9, deficit 22.3/8, underdog 11.0/1, best 1.7/6, fallback 0.8/2
+V3 5012 win  lead at 50: -1.1 | extended turns need_acc_drop {'True': 13} | from 50 to first lead<-3 (move 53): trap 5.8/1
+V3 5013 win  lead at 50: -6.5 | extended turns need_acc_drop {'True': 8, 'none': 1} | from 50 to first lead<-3 (move 52): 
+V3 5014 loss lead at 50: -6.2 | extended turns need_acc_drop {'True': 13} | from 50 to first lead<-3 (move 51): 
+V3 5015 loss lead at 50: -0.4 | extended turns need_acc_drop {'True': 12} | from 50 to first lead<-3 (move 54): trap 3.4/1
+V3 5016 win  lead at 50: 2.1 | extended turns need_acc_drop {'True': 6, 'none': 7} | from 50 to first lead<-3 (move None): deficit 29.3/8, trap 16.4/18, fallback 7.4/4, swap 2.4/1, best 0.5/17
+V3 5017 win  lead at 50: 7.0 | extended turns need_acc_drop {'True': 4, 'none': 4, 'False': 2} | from 50 to first lead<-3 (move None): trap 13.2/5, deficit 10.6/4, underdog 5.8/1, fallback 4.9/2, best 2.2/10
+V3 5018 loss lead at 50: -10.2 | extended turns need_acc_drop {'True': 13} | from 50 to first lead<-3 (move 51): 
+V3 5019 loss lead at 50: -12.0 | extended turns need_acc_drop {'True': 7} | from 50 to first lead<-3 (move 52): 
+V3 5020 loss lead at 50: -15.7 | extended turns need_acc_drop {'True': 11} | from 50 to first lead<-3 (move 51): 
+V3 5021 win  lead at 50: 9.6 | extended turns need_acc_drop {'none': 7, 'False': 5} | from 50 to first lead<-3 (move None): deficit 49.1/9, trap 4.0/3, best 1.8/7
+V3 5022 win  lead at 50: 4.9 | extended turns need_acc_drop {'True': 12, 'none': 1} | from 50 to first lead<-3 (move None): fallback 17.3/6, deficit 16.1/4, trap 13.9/12, underdog 11.2/2, best 1.1/27
+V3 5023 loss lead at 50: -6.9 | extended turns need_acc_drop {'True': 12} | from 50 to first lead<-3 (move 52): 
+extended turns by result and need_acc_drop: {('loss', 'True'): 93, ('win', 'none'): 38, ('win', 'True'): 121, ('win', 'False'): 18}
