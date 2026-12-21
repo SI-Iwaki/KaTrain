@@ -3,6 +3,7 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 日付: 2026-12-21
+状態: Task 1〜5 完了（2026-12-21）。実装と計測の記録は spec の §7〜§11。下のチェックボックスは更新していない。
 対象: `ai:enigma13plus` / `ai:enigma19plus`（`_report_lowering_active()` が `True` のときのみ有効）
 **Spec（正本）:** `docs/superpowers/specs/2026-12-21-enigma-plus-v2-core-logic-design.md`
 
