@@ -249,10 +249,11 @@ _ENIGMA_DEFICIT_STOP = [1.0, 2.0, 3.0, 4.0, 5.0, 8.0, 10.0, 15.0, 20.0, 25.0]
 _ENIGMA_DEFICIT_LIMIT = [2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 15.0, 20.0, 25.0]
 # 難解＋13/19路の終局レポート引き下げ（enigma{13,19}plus_target_accuracy / _surplus_trap_max_loss / _forced_hp_guard）。
 # 既定はすべて OFF / 従来値（0 / 0.0 / 0.7）＝従来とビット同一
-_ENIGMA_TARGET_ACCURACY = [(0, "OFF"), (45, "45"), (50, "50"), (55, "55"), (60, "60")]
+_ENIGMA_TARGET_ACCURACY = [(0, "OFF"), (35, "35"), (40, "40"), (45, "45"), (50, "50"), (55, "55"), (60, "60")]
 _ENIGMA_SURPLUS_TRAP_MAX_LOSS = [(0.0, "OFF"), (6.0, "6"), (8.0, "8"), (10.0, "10"), (12.0, "12"), (15.0, "15")]
-_ENIGMA_SURPLUS_TRAP_MAX_LOSS_13 = [(0.0, "OFF"), (4.0, "4"), (6.0, "6"), (8.0, "8"), (10.0, "10"), (12.0, "12")]
-_ENIGMA_FORCED_HP_GUARD = [(0.7, "70%"), (0.8, "80%"), (0.85, "85%"), (0.9, "90%")]
+_ENIGMA_SURPLUS_TRAP_MAX_LOSS_13 = [(0.0, "OFF"), (4.0, "4"), (6.0, "6"), (8.0, "8"), (10.0, "10"), (12.0, "12"), (15.0, "15")]
+# 93% / 95% は第3世代 Task A（spec 2026-12-21-enigma-plus-v3-competitive-lowering-design.md §4.3）で追加
+_ENIGMA_FORCED_HP_GUARD = [(0.7, "70%"), (0.8, "80%"), (0.85, "85%"), (0.9, "90%"), (0.93, "93%"), (0.95, "95%")]
 
 # 韜晦（veil*_・spec 2026-09-23-veil-strategy-design.md）の候補値。支払い上限だけ盤サイズ別、他は3盤共通。
 # 目標一致率は 15〜50%（15% 未満へは払わない設計）。勝ちの安全条件（reserve・min_winrate）の既定は
@@ -525,7 +526,8 @@ AI_OPTION_VALUES = {
     # 難解（13路）の10項目をそのまま引き継ぎ（既定値も同じ）、ΔE 床の2項目を足す。
     # min_delta_e 0 = OFF（難解（13路）とビット同一）。既定 0.2/0.3 は 13路7局の実測から
     # （spec 2026-08-10-enigma9-strategy-design.md 追記12）
-    "enigma13plus_max_loss": [0.5, 0.8, 1.0, 1.5, 2.0, 2.5, 3.0],
+    # 難解＋13/19路の max_loss は基底（難解）より広い（4/6・6/8/10 は第3世代 Task A で追加。基底のスライダーは変えない）
+    "enigma13plus_max_loss": [0.5, 0.8, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 6.0],
     "enigma13plus_large_lead_max_loss": [3.0, 4.0, 5.0, 6.0, 8.0, 10.0],
     "enigma13plus_min_winrate": [(0.2, "20%"), (0.25, "25%"), (0.3, "30%"), (0.35, "35%"), (0.4, "40%"), (0.5, "50%")],
     "enigma13plus_net_margin": [0.0, 0.2, 0.3, 0.5, 1.0],
@@ -592,7 +594,7 @@ AI_OPTION_VALUES = {
     "enigma19_underdog_probes": _ENIGMA_UNDERDOG_PROBES,
     "enigma19_min_own_hp": _ENIGMA_MIN_OWN_HP,
     # ===== Enigma19PlusStrategy（19路専用・難解＋）: enigma19 の候補値をそのまま＋ΔE 床・罠探索の3項目 =====
-    "enigma19plus_max_loss": [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0],
+    "enigma19plus_max_loss": [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 6.0, 8.0, 10.0],
     "enigma19plus_large_lead_max_loss": [3.0, 4.0, 5.0, 6.0, 8.0, 10.0],
     "enigma19plus_min_winrate": [(0.2, "20%"), (0.25, "25%"), (0.3, "30%"), (0.35, "35%"), (0.4, "40%"), (0.5, "50%")],
     "enigma19plus_net_margin": [0.0, 0.2, 0.3, 0.5, 1.0],

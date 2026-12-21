@@ -1,0 +1,48 @@
+== 19 settings=now need_acc_drop=True rows=472
+  old   picks=262 loss>=3.5=129 find>0.5= 4 find>0.45= 5 hp<4%= 0 hp<2.5%= 0 trap_break= 0 E=4.33 find=0.07 hp=0.31 loss=4.57 sum_loss=1197.0 yose=16 min_left=+9.1
+  no1b  picks=265 loss>=3.5=132 find>0.5= 4 find>0.45= 5 hp<4%= 0 hp<2.5%= 0 trap_break= 0 E=4.31 find=0.07 hp=0.31 loss=4.64 sum_loss=1230.0 yose=16 min_left=+5.8
+  new   picks=283 loss>=3.5=150 find>0.5= 3 find>0.45= 6 hp<4%= 0 hp<2.5%= 0 trap_break= 0 E=4.23 find=0.09 hp=0.30 loss=4.87 sum_loss=1377.0 yose=17 min_left=+5.8
+  (1b) gained over no1b: 18  E=2.51 find=0.31 hp=0.21 loss=4.83 best_E=1.75 best_hp=0.32
+  old->new lost=0 changed=19
+== 19 settings=now need_acc_drop=False rows=472
+  old   picks=262 loss>=3.5= 87 find>0.5= 5 find>0.45= 6 hp<4%= 0 hp<2.5%= 0 trap_break= 0 E=4.25 find=0.07 hp=0.31 loss=3.25 sum_loss=852.5 yose=16 min_left=+9.1
+  no1b  picks=262 loss>=3.5= 87 find>0.5= 5 find>0.45= 6 hp<4%= 0 hp<2.5%= 0 trap_break= 0 E=4.25 find=0.07 hp=0.31 loss=3.25 sum_loss=852.5 yose=16 min_left=+9.1
+  new   picks=279 loss>=3.5= 95 find>0.5= 3 find>0.45= 6 hp<4%= 0 hp<2.5%= 0 trap_break= 0 E=4.15 find=0.08 hp=0.31 loss=3.27 sum_loss=912.3 yose=17 min_left=+9.1
+  (1b) gained over no1b: 17  E=2.41 find=0.33 hp=0.24 loss=4.01 best_E=1.72 best_hp=0.31
+  old->new lost=0 changed=9
+== 19 settings=taskC need_acc_drop=True rows=472
+  old   picks=266 loss>=3.5=135 find>0.5= 4 find>0.45= 5 hp<4%= 0 hp<2.5%= 0 trap_break= 0 E=4.42 find=0.07 hp=0.31 loss=5.13 sum_loss=1364.6 yose=17 min_left=+9.1
+  no1b  picks=269 loss>=3.5=140 find>0.5= 4 find>0.45= 5 hp<4%= 0 hp<2.5%= 0 trap_break= 0 E=4.43 find=0.07 hp=0.31 loss=5.38 sum_loss=1446.7 yose=17 min_left=+5.8
+  new   picks=286 loss>=3.5=157 find>0.5= 3 find>0.45= 5 hp<4%= 0 hp<2.5%= 0 trap_break= 0 E=4.35 find=0.09 hp=0.31 loss=5.53 sum_loss=1582.5 yose=18 min_left=+5.8
+  (1b) gained over no1b: 17  E=2.50 find=0.29 hp=0.22 loss=4.45 best_E=1.77 best_hp=0.33
+  old->new lost=0 changed=23
+== 19 settings=taskC need_acc_drop=False rows=472
+  old   picks=266 loss>=3.5= 91 find>0.5= 5 find>0.45= 6 hp<4%= 0 hp<2.5%= 0 trap_break= 0 E=4.29 find=0.07 hp=0.31 loss=3.50 sum_loss=930.8 yose=17 min_left=+9.1
+  no1b  picks=266 loss>=3.5= 91 find>0.5= 5 find>0.45= 6 hp<4%= 0 hp<2.5%= 0 trap_break= 0 E=4.29 find=0.07 hp=0.31 loss=3.50 sum_loss=930.8 yose=17 min_left=+9.1
+  new   picks=283 loss>=3.5= 99 find>0.5= 3 find>0.45= 5 hp<4%= 0 hp<2.5%= 0 trap_break= 0 E=4.18 find=0.08 hp=0.31 loss=3.51 sum_loss=992.8 yose=18 min_left=+9.1
+  (1b) gained over no1b: 17  E=2.46 find=0.32 hp=0.24 loss=4.14 best_E=1.77 best_hp=0.33
+  old->new lost=0 changed=9
+== 13 settings=now need_acc_drop=True rows=302
+  old   picks=103 loss>=3.5= 19 find>0.5= 3 find>0.45= 5 hp<4%= 0 hp<2.5%= 0 trap_break= 0 E=2.87 find=0.11 hp=0.34 loss=1.70 sum_loss=174.7 yose=37 min_left=-0.2
+  no1b  picks=109 loss>=3.5= 26 find>0.5= 3 find>0.45= 5 hp<4%= 0 hp<2.5%= 0 trap_break= 0 E=2.98 find=0.11 hp=0.35 loss=1.99 sum_loss=216.4 yose=38 min_left=-0.2
+  new   picks=116 loss>=3.5= 32 find>0.5= 3 find>0.45= 6 hp<4%= 0 hp<2.5%= 0 trap_break= 0 E=2.94 find=0.14 hp=0.34 loss=2.16 sum_loss=250.7 yose=41 min_left=-0.2
+  (1b) gained over no1b: 7  E=1.43 find=0.25 hp=0.31 loss=2.01 best_E=1.35 best_hp=0.36
+  old->new lost=0 changed=9
+== 13 settings=now need_acc_drop=False rows=302
+  old   picks=103 loss>=3.5= 14 find>0.5= 3 find>0.45= 5 hp<4%= 0 hp<2.5%= 0 trap_break= 0 E=2.84 find=0.11 hp=0.35 loss=1.49 sum_loss=153.2 yose=37 min_left=-0.2
+  no1b  picks=104 loss>=3.5= 14 find>0.5= 3 find>0.45= 5 hp<4%= 0 hp<2.5%= 0 trap_break= 0 E=2.86 find=0.11 hp=0.35 loss=1.50 sum_loss=156.1 yose=37 min_left=-0.2
+  new   picks=108 loss>=3.5= 14 find>0.5= 3 find>0.45= 6 hp<4%= 0 hp<2.5%= 0 trap_break= 0 E=2.84 find=0.12 hp=0.34 loss=1.45 sum_loss=157.0 yose=40 min_left=-0.2
+  (1b) gained over no1b: 4  E=0.96 find=0.21 hp=0.34 loss=0.55 best_E=1.65 best_hp=0.46
+  old->new lost=0 changed=4
+== 13 settings=taskC need_acc_drop=True rows=302
+  old   picks=106 loss>=3.5= 23 find>0.5= 3 find>0.45= 5 hp<4%= 0 hp<2.5%= 0 trap_break= 0 E=2.97 find=0.11 hp=0.34 loss=2.14 sum_loss=226.5 yose=38 min_left=-0.2
+  no1b  picks=113 loss>=3.5= 31 find>0.5= 3 find>0.45= 5 hp<4%= 0 hp<2.5%= 0 trap_break= 0 E=3.13 find=0.11 hp=0.34 loss=2.57 sum_loss=289.9 yose=39 min_left=-0.2
+  new   picks=121 loss>=3.5= 37 find>0.5= 3 find>0.45= 6 hp<4%= 0 hp<2.5%= 0 trap_break= 0 E=3.08 find=0.13 hp=0.33 loss=2.68 sum_loss=324.1 yose=42 min_left=-0.2
+  (1b) gained over no1b: 8  E=1.60 find=0.26 hp=0.28 loss=2.99 best_E=1.23 best_hp=0.38
+  old->new lost=0 changed=10
+== 13 settings=taskC need_acc_drop=False rows=302
+  old   picks=106 loss>=3.5= 17 find>0.5= 3 find>0.45= 5 hp<4%= 0 hp<2.5%= 0 trap_break= 0 E=2.91 find=0.11 hp=0.34 loss=1.82 sum_loss=193.0 yose=38 min_left=-0.2
+  no1b  picks=108 loss>=3.5= 18 find>0.5= 3 find>0.45= 5 hp<4%= 0 hp<2.5%= 0 trap_break= 0 E=2.96 find=0.11 hp=0.34 loss=1.90 sum_loss=204.8 yose=38 min_left=-0.2
+  new   picks=113 loss>=3.5= 19 find>0.5= 3 find>0.45= 6 hp<4%= 0 hp<2.5%= 0 trap_break= 0 E=2.94 find=0.12 hp=0.34 loss=1.91 sum_loss=215.6 yose=41 min_left=-0.2
+  (1b) gained over no1b: 5  E=1.33 find=0.25 hp=0.29 loss=2.43 best_E=1.40 best_hp=0.47
+  old->new lost=0 changed=4

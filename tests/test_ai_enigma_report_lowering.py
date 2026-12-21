@@ -443,10 +443,11 @@ class TestPillar3ForcedHpGuard:
             [best_92, alt_ok], "BEST", lead=22.0, surplus_max_loss=12.0, forced_hp_guard=0.9,
         ) is None
 
+        # 半強制帯（第3世代 Task A で hp 3%〈局所 2%〉・find <= 0.45・E >= max(0.4, 0.75 × best_E) に緩めた）
         best_80 = _entry("BEST", 0.0, 2.5, 0.08, 0.80, lead_after=22.0)
-        alt_easy = _entry("EASY", 2.0, 2.4, 0.45, 0.20, lead_after=20.0)
+        alt_easy = _entry("EASY", 2.0, 2.4, 0.50, 0.20, lead_after=20.0)
         alt_low_e = _entry("LOWE", 2.0, 1.0, 0.15, 0.20, lead_after=20.0)
-        alt_rare = _entry("RARE", 2.0, 2.4, 0.15, 0.04, lead_after=20.0, prox=0.8)
+        alt_rare = _entry("RARE", 2.0, 2.4, 0.15, 0.015, lead_after=20.0, prox=0.8)
         assert enigma_report_fallback_pick(
             [best_80, alt_easy, alt_low_e, alt_rare], "BEST",
             lead=22.0, surplus_max_loss=12.0, forced_hp_guard=0.9,
@@ -533,9 +534,9 @@ class TestV2SurplusCapAndTrapKeeping:
         assert enigma_surplus_cap(9.0, 12.0, 10.0) == 0.0
         assert enigma_surplus_cap(30.0, 0.0, 10.0) == 0.0
         assert enigma_surplus_cap(None, 12.0, 10.0) == 0.0
-        # 割合: ヨセ前 0.65・ヨセ 0.55（余剰 10）
-        assert enigma_surplus_cap(20.0, 12.0, 10.0) == pytest.approx(6.5)
-        assert enigma_surplus_cap(20.0, 12.0, 10.0, in_yose=True) == pytest.approx(5.5)
+        # 割合: ヨセ前 0.75・ヨセ 0.70（余剰 10・第3世代 Task A で 0.65 / 0.55 から）
+        assert enigma_surplus_cap(20.0, 12.0, 10.0) == pytest.approx(7.5)
+        assert enigma_surplus_cap(20.0, 12.0, 10.0, in_yose=True) == pytest.approx(7.0)
         # aim_jigo は cap で頭打ち
         assert enigma_surplus_cap(30.0, 12.0, 10.0, cap=3.0, aim_jigo=True) == pytest.approx(3.0)
         # 超大差の引き上げは出口でも効く: 損 15 目の罠は 12 目の設定でも通る
@@ -1710,3 +1711,175 @@ class TestPonderWave2ReportRealLanes:
         assert len(parents) == 2  # wave2 の 2 手（ENIGMA9_PONDER_WAVE2）だけ親 humanSL を温める
         own = [r for r in engine.requests if r["node"] is played]
         assert len(own) == 1 and own[0] is engine.requests[-1]
+
+
+# ---- 第3世代 Task A（spec 2026-12-21-enigma-plus-v3-competitive-lowering-design.md §4.2・§4.3）----
+import katrain.core.ai as _ai_v3  # noqa: E402
+
+
+def _v3_game():
+    return types.SimpleNamespace(current_node=None, katrain=types.SimpleNamespace(log=lambda *a, **k: None))
+
+
+class TestV3SurplusQuietNatural:
+    """分岐 (1b): 大罠の無い手番でも、余剰リードの範囲で受けにくい自然な手へ外す。"""
+
+    BEST = _entry("BEST", 0.0, 0.2, 0.30, 0.40, lead_after=30.0)
+    KW = dict(lead=30.0, surplus_max_loss=12.0, forced_hp_guard=0.9, need_acc_drop=True, cap=3.0)
+
+    def _pick(self, *alts, **kw):
+        c = enigma_report_fallback_pick([self.BEST, *alts], "BEST", **{**self.KW, **kw})
+        return c and c["gtp"]
+
+    def test_quiet_natural_move_within_surplus_qualifies(self):
+        # 損 5 目（cap 3 の外・余剰の上限 12 の内）・E 0.1・find 0.40・hp 6%: 旧版はどの分岐にも入らない
+        assert self._pick(_entry("Q", 5.0, 0.1, 0.40, 0.06, lead_after=25.0)) == "Q"
+
+    def test_hp_and_find_limits(self):
+        assert self._pick(_entry("Q", 5.0, 0.1, 0.40, 0.03, lead_after=25.0)) is None  # hp 3% < 4%・find > 0.25
+        assert self._pick(_entry("Q", 5.0, 0.1, 0.20, 0.03, lead_after=25.0)) == "Q"  # find <= 0.25 なら 2.5% まで
+        assert self._pick(_entry("Q", 5.0, 0.1, 0.20, 0.02, lead_after=25.0)) is None
+        assert self._pick(_entry("Q", 5.0, 0.1, 0.48, 0.30, lead_after=25.0)) is None  # find 0.48 > 0.45
+
+    def test_needs_surplus_and_reserve(self):
+        q = _entry("Q", 5.0, 0.1, 0.40, 0.06, lead_after=25.0)
+        assert self._pick(q, surplus_max_loss=0.0) is None  # 余剰リードの罠 OFF
+        assert self._pick(_entry("Q", 5.0, 0.1, 0.40, 0.06, lead_after=9.0)) is None  # 残りリード < 確保ライン 10
+        assert self._pick(_entry("Q", 13.0, 0.1, 0.40, 0.06, lead_after=17.0)) is None  # 余剰の上限 12 の外
+
+    def test_trap_keeping_still_applies(self):
+        best_trap = _entry("BEST", 0.0, 3.0, 0.10, 0.40, lead_after=30.0)
+        weak = _entry("W", 5.0, 0.5, 0.20, 0.30, lead_after=25.0)  # 最善手の罠を壊す（0.5 < 0.7 × 3.0）
+        assert enigma_report_fallback_pick([best_trap, weak], "BEST", **self.KW) is None
+
+    def test_best_find_relaxes_the_find_cap_up_to_half(self):
+        best_easy = _entry("BEST", 0.0, 0.2, 0.50, 0.40, lead_after=30.0)
+        q = _entry("Q", 5.0, 0.1, 0.48, 0.30, lead_after=25.0)
+        assert enigma_report_fallback_pick([best_easy, q], "BEST", **self.KW)["gtp"] == "Q"
+
+    def test_semi_forced_band_uses_the_tighter_find_cap(self):
+        best_80 = _entry("BEST", 0.0, 0.2, 0.30, 0.80, lead_after=30.0)
+        ok = _entry("OK", 5.0, 0.1, 0.40, 0.05, lead_after=25.0)
+        loose = _entry("LOOSE", 5.0, 0.1, 0.43, 0.05, lead_after=25.0)
+        assert enigma_report_fallback_pick([best_80, ok], "BEST", **self.KW)["gtp"] == "OK"
+        assert enigma_report_fallback_pick([best_80, loose], "BEST", **self.KW) is None
+
+
+class TestV3YoseLowTarget:
+    def test_yose_target_drops_to_one_point_while_accuracy_is_above_target(self):
+        best = _entry("BEST", 0.0, 0.2, 0.30, 0.40, lead_after=4.0)
+        small = _entry("S", 1.0, 0.1, 0.30, 0.30, lead_after=1.2)  # (4) の小損スワップ・着手後リード 1.2
+        kw = dict(lead=4.0, target=2.0, in_yose=True, forced_hp_guard=0.9, cap=3.0)
+        assert enigma_report_fallback_pick([best, small], "BEST", need_acc_drop=True, **kw)["gtp"] == "S"
+        assert enigma_report_fallback_pick([best, small], "BEST", need_acc_drop=False, **kw) is None
+        assert enigma_report_fallback_pick([best, small], "BEST", need_acc_drop=True, aim_jigo=True, **kw) is None
+        below = _entry("S", 1.0, 0.1, 0.30, 0.30, lead_after=0.8)
+        assert enigma_report_fallback_pick([best, below], "BEST", need_acc_drop=True, **kw) is None
+
+
+class TestV3LowReserve:
+    def test_effective_reserve_drops_only_while_accuracy_is_above_target(self):
+        for cls, normal, low in ((Enigma13PlusStrategy, 6.0, 1.5), (Enigma19PlusStrategy, 10.0, 2.5)):
+            p = cls.KEY_PREFIX
+            on = cls(_v3_game(), {f"{p}_target_accuracy": 50})
+            assert on._effective_surplus_reserve(True, False) == low
+            assert on._effective_surplus_reserve(False, False) == normal
+            assert on._effective_surplus_reserve(True, True) == normal  # 持碁狙いは従来の確保ライン
+            off = cls(_v3_game(), {})
+            assert off._effective_surplus_reserve(True, False) == normal  # 束 OFF はビット同一
+        for cls in (Enigma9PlusStrategy, Enigma19Strategy):
+            assert cls(_v3_game(), {})._effective_surplus_reserve(True, False) == ENIGMA_REPORT_SURPLUS_RESERVE
+
+    def test_low_reserve_reaches_the_fallback_and_the_surplus_cap(self, monkeypatch):
+        seen_fb, seen_cap = [], []
+        real_fb, real_cap = _ai_v3.enigma_report_fallback_pick, _ai_v3.enigma_surplus_cap
+
+        def spy_fb(*a, **k):
+            seen_fb.append(k.get("surplus_reserve"))
+            return real_fb(*a, **k)
+
+        def spy_cap(*a, **k):
+            seen_cap.append(a[2] if len(a) > 2 else k.get("surplus_reserve"))
+            return real_cap(*a, **k)
+
+        monkeypatch.setattr(_ai_v3, "enigma_report_fallback_pick", spy_fb)
+        monkeypatch.setattr(_ai_v3, "enigma_surplus_cap", spy_cap)
+        # 白番の初手＝正確度の記録なし＝need_acc_drop True
+        TestV2Wiring().test_surplus_picks_routed_to_verified_all_only_and_preserve_verified_cap()
+        assert seen_fb and all(r == 2.5 for r in seen_fb)
+        assert seen_cap and all(r == 2.5 for r in seen_cap)
+
+
+class TestV3SemiForcedRelax:
+    def test_fallback_semi_band_hp_find_and_e(self):
+        best_80 = _entry("BEST", 0.0, 0.2, 0.30, 0.80, lead_after=22.0)
+        # 最善手が罠でない手番: E の下限なし・hp 3%（局所 2%）・find <= 0.45（(4) の小損スワップで受ける）
+        alt = _entry("ALT", 1.2, 0.1, 0.40, 0.10, lead_after=20.8)
+        kw = dict(lead=22.0, forced_hp_guard=0.9, cap=3.0)
+        assert enigma_report_fallback_pick([best_80, alt], "BEST", **kw)["gtp"] == "ALT"
+        assert enigma_report_fallback_pick(
+            [best_80, _entry("ALT", 1.2, 0.1, 0.46, 0.10, lead_after=20.8)], "BEST", **kw
+        ) is None
+        # 最善手が罠の手番は E >= max(0.4, 0.75 × best_E)
+        best_trap = _entry("BEST", 0.0, 1.0, 0.10, 0.80, lead_after=22.0)
+        bridge = _entry("BR", 2.0, 0.8, 0.20, 0.12, lead_after=20.0)  # 橋渡し（E >= 0.7 × 1.0）・半強制帯 E >= 0.75
+        assert enigma_report_fallback_pick([best_trap, bridge], "BEST", **kw)["gtp"] == "BR"
+        low = _entry("BR", 2.0, 0.72, 0.20, 0.12, lead_after=20.0)
+        assert enigma_report_fallback_pick([best_trap, low], "BEST", **kw) is None
+
+    def test_deficit_pick_semi_band_without_a_best_trap_has_no_e_floor(self):
+        best = {"gtp": "Q16", "loss": 0.0, "lead": 10.0, "own_hp": 0.80, "e": 0.2, "find": 0.30}
+        calm = {"gtp": "C3", "loss": 3.0, "lead": 7.0, "own_hp": 0.20, "e": 0.1, "find": 0.40}
+        pick, _ = enigma_deficit_pick([best, calm], "Q16", 25.0, semi_forced=True)
+        assert pick is not None and pick["gtp"] == "C3"
+        easy = {**calm, "find": 0.50}
+        assert enigma_deficit_pick([best, easy], "Q16", 25.0, semi_forced=True)[0] is None
+        # 最善手が罠（E 1.6）なら E >= max(0.4, 0.75 × 1.6 = 1.2)
+        best_trap = {**best, "e": 1.6}
+        assert enigma_deficit_pick([best_trap, {**calm, "e": 1.1}], "Q16", 25.0, semi_forced=True)[0] is None
+        assert enigma_deficit_pick([best_trap, {**calm, "e": 1.3}], "Q16", 25.0, semi_forced=True)[0]["gtp"] == "C3"
+
+
+class TestV3OpeningNaturalGuard:
+    HP = {"Q16": 0.80, "D4": 0.15, "C3": 0.03, "K10": 0.01}
+
+    def _run(self, monkeypatch, extra):
+        s, logs, _q = _OD.make(monkeypatch, {_P19 + "opening_natural_loss": 1.5, **extra}, hp=self.HP)
+        s.cn.candidate_moves = [
+            {"move": "Q16", "pointsLost": 0.0, "relativePointsLost": 0.0, "visits": 500, "winrate": 0.5},
+            {"move": "D4", "pointsLost": 0.3, "relativePointsLost": 0.3, "visits": 100, "winrate": 0.48},
+        ]
+        _record_ponder(s)
+        res = s._opening_natural_move(Move.from_gtp("Q16", player="W"), "W")
+        return (res[0].gtp() if res else None), logs
+
+    def test_guard_follows_forced_hp_guard_when_report_active(self, monkeypatch):
+        move, logs = self._run(monkeypatch, {})
+        assert move is None and any("near-forced" in m for m in logs)  # 束 OFF は 70% の歯止めのまま
+        move, logs = self._run(monkeypatch, {_P19 + "target_accuracy": 50})
+        assert move is None  # 束 ON でも forced_hp_guard 既定 0.7 なら同じ
+        move, logs = self._run(monkeypatch, {_P19 + "target_accuracy": 50, _P19 + "forced_hp_guard": 0.95})
+        assert move == "D4", logs
+
+
+class TestV3NaturalEasyFindCap:
+    """束 ON の自然な手への差し替え（勝勢・中盤・ヨセ）は受けやすい手（find > max(0.5, 最善手)）へ替えない。"""
+
+    def test_winning_natural_skips_easy_moves_only_when_report_active(self):
+        w = TestV2Wiring()
+        # 最善手 Q16 は罠でない（E ~0.36・find 0.10）。C3 は罠でない受けやすい手（E 0・find 0.9）
+        node, fake_probe = w._winning_setup(with_keeper=False)
+
+        def probe(gtps, player, parent_hp=False):
+            res, parent = fake_probe(gtps, player, parent_hp)
+            if "Q16" in res:
+                res["Q16"] = _child(28.0, 0.99, 0.4, _hp_vec({"R14": 0.10, "R15": 0.90}))
+            return res, parent
+
+        logs = []
+        mv, _ = w._winning_strat(node, probe, logs, report_on=False).generate_move()
+        assert mv.gtp() == "C3", [m for m in logs if "Natural" in m]
+        node, fake_probe = w._winning_setup(with_keeper=False)
+        logs = []
+        mv, _ = w._winning_strat(node, probe, logs, report_on=True).generate_move()
+        assert mv.gtp() != "C3", [m for m in logs if "Natural" in m or "fallback" in m]
