@@ -2143,23 +2143,33 @@ ENIGMA_DEFICIT_SWAP_E_RATIO = 0.7    # 替える先の罠の E は最善手の E
 # 既定値（0 / 0.0 / 0.7）では一切発火せず、従来とビット同一。
 ENIGMA_REPORT_INJECT_MIN_HP = 0.05       # 0 visit の 9段候補を注入する humanPolicy 下限
 ENIGMA_REPORT_INJECT_TOP_K = 4           # 1手番で注入する 9段候補の最大数
+ENIGMA_REPORT_INJECT_TOP_K_WIDE = 6      # 余剰リードの罠が使える手番で余剰が下の値以上なら注入数をこれに広げる
+ENIGMA_REPORT_INJECT_WIDE_SURPLUS = 6.0  # 注入を広げる余剰リード（リード − 確保ライン・目）
 ENIGMA_REPORT_ABS_TRAP_E = 2.0           # ΔE 床の絶対罠免除（best_E が大きくてもこの E 以上なら残す）
 ENIGMA_REPORT_ABS_TRAP_MAX_FIND = 0.25   # 絶対罠免除で許す正しい受けの find_hp 上限
 ENIGMA_REPORT_SURPLUS_RESERVE = 10.0     # 余剰リードで重い罠を打つ際に残すリードの下限（目）
 ENIGMA_REPORT_SURPLUS_RESERVE_13 = 6.0   # 13路の余剰リード確保下限（169/361 スケール・DEFICIT_MAX_LOSS_13 と同比率）
-ENIGMA_REPORT_SURPLUS_RATE = 0.35        # ヨセ前の余剰リードから 1 手で使う割合
-ENIGMA_REPORT_SURPLUS_YOSE_RATE = 0.30   # ヨセの余剰リードから 1 手で使う割合
+ENIGMA_REPORT_SURPLUS_RATE = 0.65        # ヨセ前の余剰リードから 1 手で使う割合（2026-12-21 第2世代で 0.35 から）
+ENIGMA_REPORT_SURPLUS_YOSE_RATE = 0.55   # ヨセの余剰リードから 1 手で使う割合（同 0.30 から）
+ENIGMA_REPORT_SURPLUS_MIN_CAP = 2.5      # 余剰リードの罠の 1 手の上限の下限（余剰がこれより少なければ余剰まで）
+ENIGMA_REPORT_SURPLUS_DYN_SHARE = 0.25   # 超大差の引き上げ: 余剰のこの割合が surplus_trap_max_loss を超えたら上限を引き上げる
+ENIGMA_REPORT_SURPLUS_DYN_MULT = 1.5     # 同: 引き上げの天井（surplus_trap_max_loss の倍率）
+ENIGMA_REPORT_SURPLUS_PROBES = 4         # 通常上限 cap の外〜余剰リードの罠の上限の帯から追加で検証する手の最大数
+ENIGMA_REPORT_SURPLUS_PROBE_MARGIN = 1.0  # 追加検証の帯の上端の余裕（目・生 loss は外れるので広げる）
 ENIGMA_REPORT_SURPLUS_MIN_HP = 0.10      # 余剰罠・不自然最善救済の通常 humanPolicy 下限
 ENIGMA_REPORT_SURPLUS_HARD_HP = 0.05     # 強い罠（E >= ABS_TRAP_E, find <= ABS_TRAP_MAX_FIND）の特例下限
 ENIGMA_REPORT_SURPLUS_MIN_E = 1.2        # 余剰罠に要求する最小 E（目）
-ENIGMA_REPORT_SURPLUS_E_RATIO = 0.6      # 余剰罠の E >= これ × min(best_E, 4.0)
+ENIGMA_REPORT_SURPLUS_E_RATIO = 0.70     # 罠を壊さない: 最善手の E >= 0.5 なら差し替え先の E >= これ × best_E（頭打ちなし・全出口共通・2026-12-21 に 0.6 × min(best_E, 4.0) から）
+ENIGMA_REPORT_EASY_FIND = 0.50           # 最善手が罠でない手番の差し替え先に許す find_hp の上限（受けやすい手へは替えない）
+ENIGMA_REPORT_KEEP_FIND = 0.35           # 勝勢の差し替えで最善手が罠のとき、差し替え先に許す find_hp（max(これ, 最善手の find_hp + 下の値)）
+ENIGMA_REPORT_KEEP_FIND_SLACK = 0.05
 ENIGMA_REPORT_ACC_LOSS_FLOOR = 3.5       # accuracy の分母希釈を超える損（wt_loss を押し上げる帯）
 ENIGMA_REPORT_ACC_LOSS_BONUS = 0.4       # need_acc_drop 時に ACC_LOSS_FLOOR 以上の罠へ足す重み
 ENIGMA_REPORT_SEMI_FORCED_MIN_HP = 0.10  # [0.70, forced_hp_guard) 帯の通常 humanPolicy 下限
 ENIGMA_REPORT_SEMI_FORCED_LOCAL_HP = 0.06  # 同帯で局所近傍（prox >= 0.5）の場合の下限
 ENIGMA_REPORT_SEMI_FORCED_MAX_FIND = 0.35  # 同帯で許す find_hp 上限
 ENIGMA_REPORT_SEMI_FORCED_MIN_E = 0.8    # 同帯の最小 E
-ENIGMA_REPORT_SEMI_FORCED_E_RATIO = 0.75 # 同帯の E >= これ × min(best_E, 4.0)
+ENIGMA_REPORT_SEMI_FORCED_E_RATIO = 0.75 # 同帯の E >= これ × best_E（差し替えの出口は頭打ちなし・序盤の劣勢は min(best_E, 4.0)）
 ENIGMA_REPORT_SEMI_FORCED_CLOSE_LOSS = 3.0  # 同帯で接戦側に許す損
 ENIGMA_REPORT_MID_SWAP_LOSS = 2.5        # 0.5 <= best_E < 2.0 橋渡し・不自然最善救済の上限（目）
 ENIGMA_REPORT_TERMINAL_MIN_HP = 0.05     # 終局帯 swap の humanPolicy 下限
@@ -3044,6 +3054,82 @@ def enigma_inject_human_candidates(
     return [{"gtp": gtp, "loss": 0.0, "visits": 0, "injected": True} for _, gtp in picked[:top_k]]
 
 
+def enigma_surplus_cap(lead, surplus_max_loss, surplus_reserve, *, in_yose=False, cap=None, aim_jigo=False):
+    """余剰リードの罠に 1 手で払ってよい損の上限（目）。0.0 = 使わない（OFF・リード不明・余剰なし）。
+
+    余剰 = lead − surplus_reserve（確保ライン）。上限 = min(天井, max(ENIGMA_REPORT_SURPLUS_MIN_CAP, 余剰 × 割合), 余剰)。
+    割合はヨセ前 ENIGMA_REPORT_SURPLUS_RATE・ヨセ ENIGMA_REPORT_SURPLUS_YOSE_RATE。天井は surplus_max_loss だが、余剰 ×
+    ENIGMA_REPORT_SURPLUS_DYN_SHARE がそれを超える超大差では最大 ENIGMA_REPORT_SURPLUS_DYN_MULT 倍まで上げる
+    （19路 12 目ならリード 58 目超から・82 目で 18 目）。aim_jigo なら cap で頭打ち。
+    対局中の正確度が目標に届いたかでは絞らない（2026-12-21 第2世代。旧版は届いた後 2.5 目に閉じていた＝19路の実戦では
+    手番の 35% が届いた後で、強い罠まで止まっていた。届いた後の違いは `enigma_report_fallback_pick` の順位だけ）。
+    """
+    eps = 1e-9
+    if lead is None or not surplus_max_loss or surplus_max_loss <= 0:
+        return 0.0
+    surplus = lead - surplus_reserve
+    if surplus <= eps:
+        return 0.0
+    ceiling = max(
+        surplus_max_loss,
+        min(ENIGMA_REPORT_SURPLUS_DYN_MULT * surplus_max_loss, ENIGMA_REPORT_SURPLUS_DYN_SHARE * surplus),
+    )
+    rate = ENIGMA_REPORT_SURPLUS_YOSE_RATE if in_yose else ENIGMA_REPORT_SURPLUS_RATE
+    surplus_cap = min(ceiling, max(ENIGMA_REPORT_SURPLUS_MIN_CAP, surplus * rate), surplus)
+    if aim_jigo and cap is not None:
+        surplus_cap = min(surplus_cap, max(0.0, cap))
+    return surplus_cap
+
+
+def enigma_surplus_probe_picks(candidates, best_gtp, taken, cap, surplus_cap, own_hp_of, min_wr,
+                               k=ENIGMA_REPORT_SURPLUS_PROBES):
+    """余剰リードの罠の在庫を足す追加プローブ: 生 loss が通常上限 cap の外で surplus_cap + 余裕 以内の手を k 手まで返す。
+
+    通常の候補は生 loss <= cap で足切りするので、ヨセ（cap = max_loss）などでは差し替えの出口が許す余剰リードの罠を
+    9段候補の注入（hp 上位 4 手）に入った手しか検証していなかった。対象は最善手・pass・taken（すでに調べる手）以外で
+    cap < 生 loss <= surplus_cap + ENIGMA_REPORT_SURPLUS_PROBE_MARGIN、生の勝率 >= min_wr（生の値は打つ側に楽観的なので
+    足切りは安全側）、9段 hp >= ENIGMA_REPORT_SURPLUS_HARD_HP（出口の下限に届かない手は調べない）。
+    選び方は hp の高い順に半分（切り上げ）、残りを生 loss の範囲で等間隔（`_enigma9_spread_picks`）。surplus_cap <= cap なら []。
+    """
+    k = int(k or 0)
+    eps = 1e-9
+    if k <= 0 or not candidates or surplus_cap <= cap + eps:
+        return []
+    hi = surplus_cap + ENIGMA_REPORT_SURPLUS_PROBE_MARGIN
+    band = [
+        c for c in candidates
+        if c["gtp"] not in (best_gtp, "pass") and c["gtp"] not in taken
+        and cap < c["loss"] <= hi + eps
+        and (c.get("wr") is None or c["wr"] >= min_wr - eps)
+        and own_hp_of(c["gtp"]) >= ENIGMA_REPORT_SURPLUS_HARD_HP - eps
+    ]
+    picks = sorted(band, key=lambda c: (-own_hp_of(c["gtp"]), c["loss"], c["gtp"]))[: (k + 1) // 2]
+    got = {c["gtp"] for c in picks}
+    rest = sorted((c for c in band if c["gtp"] not in got), key=lambda c: (c["loss"], c["gtp"]))
+    return picks + _enigma9_spread_picks(rest, k - len(picks))
+
+
+def enigma_report_keep_trap(entries, best_gtp):
+    """勝勢の差し替え（罠の条件を外した `enigma9_natural_pick`）に渡す前に、最善手の罠を壊す手を落とす（最善手は残す）。
+
+    最善手の E が ENIGMA9_NATURAL_TRAP_E 以上なら、E >= ENIGMA_REPORT_SURPLUS_E_RATIO × best_E かつ
+    find_hp <= max(ENIGMA_REPORT_KEEP_FIND, 最善手の find_hp + ENIGMA_REPORT_KEEP_FIND_SLACK) の手だけ残す。最善手が罠でない・
+    最善手のエントリが無いなら entries をそのまま返す。レポート引き下げ ON のときだけ使う（OFF はビット同一）。
+    根拠（実戦の同じ局面の比較・2026-12-21）: 自然な手への差し替えのうち 19路 28 手中 15 手・13路 18 手中 5 手が、最善手の
+    E >= 1 の罠を 0.7 倍未満に下げていた（全部リード 10 目以上＝勝勢の差し替え。19路は平均 E 1.90 → 0.63）。
+    """
+    best = next((c for c in entries if c["gtp"] == best_gtp), None)
+    if best is None or best["e"] < ENIGMA9_NATURAL_TRAP_E:
+        return list(entries)
+    eps = 1e-9
+    min_e = ENIGMA_REPORT_SURPLUS_E_RATIO * best["e"]
+    max_find = max(ENIGMA_REPORT_KEEP_FIND, best["find"] + ENIGMA_REPORT_KEEP_FIND_SLACK)
+    return [
+        c for c in entries
+        if c["gtp"] == best_gtp or (c["e"] >= min_e - eps and c["find"] <= max_find + eps)
+    ]
+
+
 def enigma_report_fallback_pick(
     entries, best_gtp, *, lead, target=2.0, in_yose=False, min_wr=0.0,
     surplus_max_loss=0.0, forced_hp_guard=ENIGMA9_NATURAL_FORCED_HP,
@@ -3054,10 +3140,14 @@ def enigma_report_fallback_pick(
 
     entries は子局面検証済みの dict 列（`gtp`, `loss`, `e`, `find`, `own_hp` と任意の `lead_after`, `wr_after`, `prox`）。
     `forced_hp_guard` 以上の本命手番は見送り、`[0.70, forced_hp_guard)` の半強制帯では
-    `find <= 0.35`, `E >= max(0.8, 0.75 * min(best_E, 4.0))`, `own_hp >= 10%`（`prox >= 0.5` なら 6%）のみ許可する。
+    `find <= 0.35`, `E >= max(0.8, 0.75 * best_E)`, `own_hp >= 10%`（`prox >= 0.5` なら 6%）のみ許可する。
+    **罠を壊さない（全分岐共通・2026-12-21 第2世代）**: 最善手の E が ENIGMA9_NATURAL_TRAP_E（0.5）以上なら差し替え先の
+    E >= ENIGMA_REPORT_SURPLUS_E_RATIO（0.7）× best_E（頭打ちなし）。0.5 未満なら E >= best_E − ENIGMA9_MIN_DELTA_E かつ
+    find_hp <= ENIGMA_REPORT_EASY_FIND（0.5）。旧版は 0.6 × min(best_E, 4) などで、実戦の同じ局面の比較で出口の 19路 6 手・
+    13路 6 手が最善手の E >= 1 の罠を 0.7 倍未満に下げていた。
     余剰リード（`lead > surplus_reserve`）かつ `surplus_max_loss > 0` では、残りリード >= surplus_reserve（ヨセは `>= target` も）を
-    守って `surplus_max_loss` までの自然な強い罠を許可し、`need_acc_drop=True` のときは分母希釈を超える
-    `loss >= 3.5` の強い罠を優先する。
+    守って `enigma_surplus_cap` までの自然な強い罠を許可する。`need_acc_drop=True` のときは分母希釈を超える
+    `loss >= 3.5` の強い罠を、False（正確度が目標に届いた後）は損の少ない手を優先する（違うのは順位だけ）。
     """
     eps = 1e-9
     best = next((c for c in entries if c["gtp"] == best_gtp), None)
@@ -3068,19 +3158,18 @@ def enigma_report_fallback_pick(
         return None
     semi_forced = best_hp >= ENIGMA9_NATURAL_FORCED_HP - eps
     best_e = best["e"]
+    best_is_trap = best_e >= ENIGMA9_NATURAL_TRAP_E - eps
+    keep_e = ENIGMA_REPORT_SURPLUS_E_RATIO * best_e if best_is_trap else best_e - ENIGMA9_MIN_DELTA_E
     lead_val = best.get("lead_after") if lead is None else lead
-    surplus_cap = 0.0
-    if surplus_max_loss > 0 and lead_val is not None:
-        surplus = lead_val - surplus_reserve
-        if surplus > eps:
-            rate = ENIGMA_REPORT_SURPLUS_YOSE_RATE if in_yose else ENIGMA_REPORT_SURPLUS_RATE
-            surplus_cap = min(surplus_max_loss, max(2.0, surplus * rate), surplus)
-            if not need_acc_drop:
-                surplus_cap = min(surplus_cap, ENIGMA_REPORT_MID_SWAP_LOSS)
-            if aim_jigo and cap is not None:
-                surplus_cap = min(surplus_cap, max(0.0, cap))
-    min_surplus_e = max(ENIGMA_REPORT_SURPLUS_MIN_E, ENIGMA_REPORT_SURPLUS_E_RATIO * min(best_e, 4.0))
-    min_semi_e = max(ENIGMA_REPORT_SEMI_FORCED_MIN_E, ENIGMA_REPORT_SEMI_FORCED_E_RATIO * min(best_e, 4.0))
+    surplus_cap = enigma_surplus_cap(
+        lead_val, surplus_max_loss, surplus_reserve, in_yose=in_yose, cap=cap, aim_jigo=aim_jigo
+    )
+    min_surplus_e = max(ENIGMA_REPORT_SURPLUS_MIN_E, ENIGMA_REPORT_SURPLUS_E_RATIO * best_e)
+    min_semi_e = max(ENIGMA_REPORT_SEMI_FORCED_MIN_E, ENIGMA_REPORT_SEMI_FORCED_E_RATIO * best_e)
+    min_rescue_e = max(
+        ENIGMA_REPORT_SURPLUS_MIN_E if best_e >= ENIGMA_DEFICIT_BEST_TRAP_E - eps else ENIGMA9_NATURAL_TRAP_E,
+        ENIGMA_REPORT_SURPLUS_E_RATIO * best_e,
+    )
     ok = []
     for c in entries:
         gtp = c["gtp"]
@@ -3098,6 +3187,9 @@ def enigma_report_fallback_pick(
         if min_wr > 0 and wr is not None and wr < min_wr - eps:
             continue
         if in_yose and la is not None and la < target - eps:
+            continue
+        # 罠を壊さない（全分岐共通）。最善手が罠でない手番も、受けやすい手へは替えない
+        if e < keep_e - eps or (not best_is_trap and find > ENIGMA_REPORT_EASY_FIND + eps):
             continue
         if semi_forced:
             hp_ok = (
@@ -3117,7 +3209,7 @@ def enigma_report_fallback_pick(
                     and e >= ENIGMA_REPORT_ABS_TRAP_E - eps
                 )
             )
-            lead_safe = la is None or la >= surplus_reserve - eps or loss <= ENIGMA_REPORT_MID_SWAP_LOSS + eps
+            lead_safe = la is None or la >= surplus_reserve - eps
             max_find = ENIGMA_REPORT_SEMI_FORCED_MAX_FIND if semi_forced else ENIGMA_REPORT_ABS_TRAP_MAX_FIND
             if natural_ok and lead_safe and e >= min_surplus_e - eps and find <= max_find + eps:
                 qualifies = True
@@ -3144,13 +3236,13 @@ def enigma_report_fallback_pick(
             and hp >= ENIGMA_REPORT_SURPLUS_MIN_HP - eps
         ):
             if loss <= ENIGMA_REPORT_MID_SWAP_LOSS + eps and (
-                best_e < 0.5 or (e >= min_surplus_e - eps and find <= ENIGMA_REPORT_SEMI_FORCED_MAX_FIND + eps)
+                not best_is_trap or (e >= min_rescue_e - eps and find <= ENIGMA_REPORT_SEMI_FORCED_MAX_FIND + eps)
             ):
                 qualifies = True
         # (4) 低罠度局面（best_E < 0.5）の自然な小損スワップ
         if (
             not qualifies and within_cap
-            and best_e < 0.5 - eps and loss <= 1.5 + eps and hp >= ENIGMA_REPORT_SURPLUS_MIN_HP - eps
+            and not best_is_trap and loss <= 1.5 + eps and hp >= ENIGMA_REPORT_SURPLUS_MIN_HP - eps
         ):
             qualifies = True
         if qualifies:
@@ -4496,6 +4588,13 @@ class Enigma9Strategy(AIStrategy):
                     f"Report: moves=0 (target={target_acc or 'OFF'}) need_acc_drop={need_acc_drop}"
                 )
         lead_here = yose_lead if in_yose else lead_now
+        # 余剰リードの罠に払ってよい上限（`enigma_surplus_cap`＝差し替えの出口と同じ値）。通常上限 cap より広い手番は、
+        # その帯の手を追加で検証して出口の在庫にだけ足す（下の `enigma_surplus_probe_picks`）
+        surplus_cap = 0.0
+        if report_active:
+            surplus_cap = enigma_surplus_cap(
+                lead_here, surplus_trap_max_loss, self._surplus_reserve(), in_yose=in_yose, cap=cap, aim_jigo=aim_jigo
+            )
         if loc_stddev > 0:
             anchor_txt = ", ".join(
                 f"{'last' if i == 0 and last_coords is not None else 'best'}({Move(a, player=player).gtp()})"
@@ -4588,17 +4687,36 @@ class Enigma9Strategy(AIStrategy):
                 f"{[(c['gtp'], round(c['loss'], 2)) for c in over_picks]}"
             )
 
+        # ---- 余剰リードの罠の追加プローブ（レポート引き下げ ON・余剰の上限が通常上限 cap より広い手番だけ）----
+        # 生 loss が cap を超える手は通常の候補から外れるので、ヨセ（cap = max_loss）などでは出口が許す余剰リードの罠を
+        # 注入（hp 上位）に入った手しか検証していなかった。ここで調べた手は出口の在庫（verified_all）にだけ回し、
+        # 通常の net 比較・罠の経路には入れない＝選ぶ手が変わるのは出口が働く手番だけ
+        surplus_picks = []
         if report_active:
             existing_gtps = {c["gtp"] for c in shortlist} | {c["gtp"] for c in over_picks} | {best_gtp}
+            surplus_picks = enigma_surplus_probe_picks(
+                candidates, best_gtp, existing_gtps, cap, surplus_cap, own_hp_of, min_wr
+            )
+            if surplus_picks:
+                self._log(
+                    f"Surplus: lead={lead_here:.2f} cap={cap:.2f} surplus_cap={surplus_cap:.2f} probes "
+                    f"+{len(surplus_picks)} {[(c['gtp'], round(c['loss'], 2)) for c in surplus_picks]}"
+                )
+                existing_gtps |= {c["gtp"] for c in surplus_picks}
+            wide = (
+                surplus_cap > 0 and lead_here is not None
+                and lead_here - self._surplus_reserve() >= ENIGMA_REPORT_INJECT_WIDE_SURPLUS
+            )
             injected = enigma_inject_human_candidates(
-                existing_gtps, best_gtp, own_hp_of, self.game.board_size
+                existing_gtps, best_gtp, own_hp_of, self.game.board_size,
+                top_k=ENIGMA_REPORT_INJECT_TOP_K_WIDE if wide else ENIGMA_REPORT_INJECT_TOP_K,
             )
             if injected:
                 self._log(
                     f"Inject: +{len(injected)} 9d candidates {[c['gtp'] for c in injected]}"
                 )
 
-        if not pool and not over_picks and not injected:
+        if not pool and not over_picks and not surplus_picks and not injected:
             if report_active and self._deficit_entries:
                 fb_entries = [
                     {
@@ -4631,7 +4749,7 @@ class Enigma9Strategy(AIStrategy):
         # root NN の出力で visits に依存しない以上まるごと無駄（詳細は
         # _probe_children の docstring）。判定に使う値は不変
         best_cand = next((c for c in candidates if c["gtp"] == best_gtp), None)
-        probe_items = ([best_cand] if best_cand else []) + shortlist + over_picks + injected
+        probe_items = ([best_cand] if best_cand else []) + shortlist + over_picks + surplus_picks + injected
         if report_active:
             missing_gtps = [c["gtp"] for c in probe_items if c["gtp"] not in self._turn_probe_cache]
             if missing_gtps:
@@ -4674,7 +4792,8 @@ class Enigma9Strategy(AIStrategy):
         scored = []
         over_scored = []  # 捨て身の罠: 検証済み損失が cap を超えた候補（窓が開いている手番だけ）
         verified_all = []  # レポート引き下げ出口用: cap 超え〜surplus_trap_max_loss の検証済み候補も保持
-        verified_cap = max(cap, over_win[1] if over_win is not None else 0.0, surplus_trap_max_loss)
+        verified_cap = max(cap, over_win[1] if over_win is not None else 0.0, surplus_trap_max_loss, surplus_cap)
+        surplus_extra = {c["gtp"] for c in surplus_picks}  # 余剰リードの罠の追加プローブ（出口の在庫専用）
         # 劣勢演出の罠の追加プローブは罠の候補にだけ回す（検証済み損失が cap の内側でも通常の net 比較・賭け罠
         # には参加させない）＝資格のある罠が無い手番の選択は OFF と同じ候補集合で決まる
         under_extra = {c["gtp"] for c in over_picks} if under_on else set()
@@ -4693,7 +4812,16 @@ class Enigma9Strategy(AIStrategy):
             over_route = False
             over_cap_drop = False
             if c["gtp"] != best_gtp:
-                if vloss > cap:
+                if c["gtp"] in surplus_extra:
+                    # 余剰リードの罠の追加プローブ: 出口の在庫にだけ回す（検証済み損失が cap の内側でも net 比較には入れない）
+                    if vloss > verified_cap:
+                        self._log(
+                            f"Drop {c['gtp']}: verified loss {vloss:.2f} > surplus cap {verified_cap:.2f} "
+                            f"(raw {c['loss']:.2f}, v{c.get('visits', 0)})"
+                        )
+                        continue
+                    over_cap_drop = True
+                elif vloss > cap:
                     if over_win is None or vloss > over_win[1]:
                         if report_active and vloss <= verified_cap:
                             over_cap_drop = True
@@ -4728,8 +4856,9 @@ class Enigma9Strategy(AIStrategy):
                      "e": e_punish, "cov": coverage, "find": findability, "own_hp": own_hp,
                      "reply": best_reply, "prox": prox}
                 )
+                res_why = "surplus probe" if c["gtp"] in surplus_extra else f"> cap {cap:.2f}"
                 self._log(
-                    f"Reserve {c['gtp']}: vloss={vloss:.2f} > cap {cap:.2f} (la={lead_after:+.2f}, "
+                    f"Reserve {c['gtp']}: vloss={vloss:.2f} {res_why} (la={lead_after:+.2f}, "
                     f"E={e_punish:.2f}, find_hp={findability:.3f}, own_hp={own_hp:.3f})"
                 )
                 continue
@@ -4910,17 +5039,22 @@ class Enigma9Strategy(AIStrategy):
             # 損 winning_natural_loss 以内の自然な手へ替える（罠の条件を外すだけで、損の検証・cap・勝率フロア・選び方は同じ）
             win_lead, win_loss = self._winning_natural()
             lead_here = yose_lead if in_yose else lead_now
+            nat_pool = all_scored
             if win_lead > 0 and win_loss > 0 and lead_here is not None and lead_here >= win_lead:
                 natural_loss = max(natural_loss, win_loss)
                 trap_e = math.inf
                 phase += " winning"
+                if report_active:
+                    # レポート引き下げ ON: 最善手が罠なら、同じくらい受けにくい罠（E >= 0.7 × 最善手）にしか替えない
+                    # （`enigma_report_keep_trap`・2026-12-21 第2世代）。OFF は従来どおり罠でも替える
+                    nat_pool = enigma_report_keep_trap(all_scored, best_gtp)
             if natural_loss > 0:
                 min_hp = self._natural_min_hp()
                 best_entry = next((c for c in all_scored if c["gtp"] == best_gtp), None)
                 # 歯止め: 最善手が 9段のほぼ必ず打つ手（受けなど）なら替えない（序盤の委譲と同じ基準）
                 forced = best_entry is not None and best_entry["own_hp"] >= ENIGMA9_NATURAL_FORCED_HP
                 pick = None if forced else enigma9_natural_pick(
-                    all_scored, best_gtp, natural_loss, min_hp, trap_e=trap_e
+                    nat_pool, best_gtp, natural_loss, min_hp, trap_e=trap_e
                 )
                 if pick is not None:
                     wr_txt = "n/a" if pick.get("wr_after") is None else f"{pick['wr_after']:.1%}"

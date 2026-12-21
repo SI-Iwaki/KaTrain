@@ -3,14 +3,19 @@
 
 import gettext
 import os
+import random
 import types
 
 import pytest
 
 from katrain.core.ai import (
+    ENIGMA9_MIN_DELTA_E,
     ENIGMA9_NATURAL_FORCED_HP,
+    ENIGMA9_NATURAL_TRAP_E,
     ENIGMA_REPORT_ABS_TRAP_E,
     ENIGMA_REPORT_SURPLUS_RESERVE,
+    ENIGMA_REPORT_EASY_FIND,
+    ENIGMA_REPORT_SURPLUS_E_RATIO,
     ENIGMA_REPORT_SURPLUS_RESERVE_13,
     ENIGMA_REPORT_TERMINAL_MIN_VISITS,
     Enigma9PlusStrategy,
@@ -22,6 +27,9 @@ from katrain.core.ai import (
     enigma_inject_human_candidates,
     enigma_live_report,
     enigma_report_fallback_pick,
+    enigma_report_keep_trap,
+    enigma_surplus_cap,
+    enigma_surplus_probe_picks,
     enigma_terminal_swap,
     game_report,
 )
@@ -150,24 +158,18 @@ class TestReportLoweringSettings:
             assert cls(game, {f"{p}_forced_hp_guard": 0.9})._report_lowering_active() is True
 
     def test_13plus_uses_6_point_surplus_reserve(self):
-        best_ok = _entry("BEST", 0.0, 3.0, 0.10, 0.30, lead_after=10.5)
-        trap_ok = _entry("TRAP", 4.0, 3.0, 0.10, 0.25, lead_after=6.5)
-        # lead=10.5 -> surplus=4.5 -> reserve 6.0 なら残り 6.5 >= 6.0 で許可
-        # ただし rate 0.35 では 4.5*0.35=1.575 なので max(2.0, ...)=2.0 になる点に注意:
-        # 4.0 通すには surplus >= 11.4 (lead >= 17.4)。まず lead=17.5 で 6.0 reserve を検証し、
-        # lead=9.0（残り 5.0 < 6.0）で弾かれることも確認する。
-        best_big = _entry("BEST", 0.0, 3.0, 0.10, 0.30, lead_after=18.0)
-        trap_big = _entry("TRAP", 4.0, 3.0, 0.10, 0.25, lead_after=14.0)
-        # 19路 reserve=10.0 では surplus=8.0 -> cap=max(2.0, 2.8)=2.8 < 4.0 で不採用
+        # lead=13.0: 19路 reserve 10 -> surplus 3.0 -> cap=min(8, max(2.5, 1.95), 3.0)=2.5 < 4.0 で不採用
+        #            13路 reserve 6  -> surplus 7.0 -> cap=min(8, max(2.5, 4.55), 7.0)=4.55 >= 4.0 で採用
+        best_big = _entry("BEST", 0.0, 3.0, 0.10, 0.30, lead_after=13.0)
+        trap_big = _entry("TRAP", 4.0, 3.0, 0.10, 0.25, lead_after=9.0)
         assert enigma_report_fallback_pick(
             [best_big, trap_big], "BEST",
-            lead=18.0, surplus_max_loss=8.0, forced_hp_guard=0.9, need_acc_drop=True,
+            lead=13.0, surplus_max_loss=8.0, forced_hp_guard=0.9, need_acc_drop=True,
             surplus_reserve=ENIGMA_REPORT_SURPLUS_RESERVE,
         ) is None
-        # 13路 reserve=6.0 では surplus=12.0 -> cap=max(2.0, 4.2)=4.2 >= 4.0 で採用
         pick_13 = enigma_report_fallback_pick(
             [best_big, trap_big], "BEST",
-            lead=18.0, surplus_max_loss=8.0, forced_hp_guard=0.9, need_acc_drop=True,
+            lead=13.0, surplus_max_loss=8.0, forced_hp_guard=0.9, need_acc_drop=True,
             surplus_reserve=ENIGMA_REPORT_SURPLUS_RESERVE_13,
         )
         assert pick_13 is not None and pick_13["gtp"] == "TRAP"
@@ -179,7 +181,13 @@ class TestReportLoweringSettings:
             lead=9.0, surplus_max_loss=8.0, forced_hp_guard=0.9, need_acc_drop=True,
             surplus_reserve=ENIGMA_REPORT_SURPLUS_RESERVE_13,
         ) is None
-        assert best_ok and trap_ok
+        # 旧版の抜け道（損 2.5 目以内なら確保ラインを割ってもよい）は塞いだ: 残り 5.5 < 6.0 は不採用
+        trap_cheap = _entry("TRAP", 2.0, 3.0, 0.10, 0.25, lead_after=5.5)
+        assert enigma_report_fallback_pick(
+            [best_big, trap_cheap], "BEST",
+            lead=13.0, surplus_max_loss=8.0, forced_hp_guard=0.9, need_acc_drop=True,
+            surplus_reserve=ENIGMA_REPORT_SURPLUS_RESERVE_13,
+        ) is None
 
     def test_jp_help_includes_lowering_tips_for_13plus_and_19plus(self):
         locale_dir = os.path.join(os.path.dirname(find_package_resource("katrain/i18n/__init__.py")), "locales")
@@ -490,3 +498,277 @@ class TestPillar4BridgeUnhumanAndTerminalSwap:
         assert enigma_terminal_swap(cands_low, "B", hp, SIZE, lead=8.0, forced_hp_guard=0.9) is None
         cands_ok = cands_low + [{"move": "E5", "pointsLost": 0.03, "visits": 10}]
         assert enigma_terminal_swap(cands_ok, "B", hp, SIZE, lead=8.0, forced_hp_guard=0.9)[:2] == ("E5", 0.03)
+
+
+def _keep_ok(pick, best):
+    """罠を壊さない条件（全出口共通）。"""
+    eps = 1e-9
+    if best["e"] >= ENIGMA9_NATURAL_TRAP_E - eps:
+        return pick["e"] >= ENIGMA_REPORT_SURPLUS_E_RATIO * best["e"] - eps
+    return pick["e"] >= best["e"] - ENIGMA9_MIN_DELTA_E - eps and pick["find"] <= ENIGMA_REPORT_EASY_FIND + eps
+
+
+class TestV2SurplusCapAndTrapKeeping:
+    """第2世代 Task 1: 余剰リードの上限（超大差の引き上げ・正確度で絞らない）と、罠を壊さない差し替え。"""
+
+    def test_surplus_cap_scales_above_base_and_ignores_need_acc_drop(self):
+        # リード +90・確保 10・surplus_trap_max_loss 12: 余剰 80 × 0.25 = 20 -> 天井は 1.5 倍の 18 で頭打ち
+        assert enigma_surplus_cap(90.0, 12.0, 10.0) == pytest.approx(18.0)
+        assert enigma_surplus_cap(90.0, 12.0, 10.0, in_yose=True) == pytest.approx(18.0)
+        # 余剰 40 × 0.25 = 10 < 12 なら天井は設定値のまま
+        assert enigma_surplus_cap(50.0, 12.0, 10.0) == pytest.approx(12.0)
+        # 余剰 2 < 下限 2.5 なら余剰まで・余剰なし／OFF／リード不明は 0
+        assert enigma_surplus_cap(12.0, 12.0, 10.0) == pytest.approx(2.0)
+        assert enigma_surplus_cap(9.0, 12.0, 10.0) == 0.0
+        assert enigma_surplus_cap(30.0, 0.0, 10.0) == 0.0
+        assert enigma_surplus_cap(None, 12.0, 10.0) == 0.0
+        # 割合: ヨセ前 0.65・ヨセ 0.55（余剰 10）
+        assert enigma_surplus_cap(20.0, 12.0, 10.0) == pytest.approx(6.5)
+        assert enigma_surplus_cap(20.0, 12.0, 10.0, in_yose=True) == pytest.approx(5.5)
+        # aim_jigo は cap で頭打ち
+        assert enigma_surplus_cap(30.0, 12.0, 10.0, cap=3.0, aim_jigo=True) == pytest.approx(3.0)
+        # 超大差の引き上げは出口でも効く: 損 15 目の罠は 12 目の設定でも通る
+        best = _entry("BEST", 0.0, 6.0, 0.05, 0.30, lead_after=90.0)
+        heavy = _entry("HEAVY", 15.0, 6.0, 0.05, 0.25, lead_after=75.0)
+        pick = enigma_report_fallback_pick(
+            [best, heavy], "BEST", lead=90.0, surplus_max_loss=12.0, forced_hp_guard=0.9, need_acc_drop=True,
+        )
+        assert pick is not None and pick["gtp"] == "HEAVY"
+
+    def test_fallback_no_longer_clamps_to_2_5_when_acc_target_met(self):
+        # 正確度が目標に届いた後（need_acc_drop=False）も、余剰リードの範囲なら 2.5 目を超える強い罠を打てる
+        best = _entry("BEST", 0.0, 5.2, 0.0, 0.30, lead_after=30.0)
+        trap = _entry("TRAP", 4.2, 6.3, 0.0, 0.25, lead_after=25.8)
+        for need in (True, False):
+            pick = enigma_report_fallback_pick(
+                [best, trap], "BEST", lead=30.0, surplus_max_loss=12.0, forced_hp_guard=0.9, need_acc_drop=need,
+            )
+            assert pick is not None and pick["gtp"] == "TRAP"
+
+    def test_fallback_zero_trap_destruction_property_1000_trials(self):
+        rng = random.Random(20261221)
+        n_picks = 0
+        for _ in range(1000):
+            lead = rng.uniform(-5.0, 80.0)
+            reserve = rng.choice([ENIGMA_REPORT_SURPLUS_RESERVE, ENIGMA_REPORT_SURPLUS_RESERVE_13])
+            cap = rng.choice([None, 1.5, 3.0, 10.0])
+            best = _entry(
+                "BEST", 0.0, rng.choice([0.0, 0.2, 0.45, rng.uniform(0.5, 8.0)]), rng.uniform(0.0, 0.8),
+                rng.choice([0.01, 0.05, 0.2, 0.5, 0.8]), lead_after=lead,
+            )
+            entries = [best]
+            for i in range(rng.randint(1, 6)):
+                loss = rng.uniform(0.0, 20.0)
+                entries.append(_entry(
+                    f"A{i}", loss, rng.uniform(0.0, 9.0), rng.uniform(0.0, 0.8), rng.uniform(0.0, 0.6),
+                    lead_after=lead - loss, wr_after=rng.uniform(0.2, 1.0), prox=rng.uniform(0.0, 1.0),
+                ))
+            pick = enigma_report_fallback_pick(
+                entries, "BEST", lead=lead, in_yose=rng.random() < 0.3, min_wr=rng.choice([0.0, 0.25]),
+                surplus_max_loss=rng.choice([0.0, 8.0, 12.0]), forced_hp_guard=0.9,
+                need_acc_drop=rng.random() < 0.5, cap=cap, surplus_reserve=reserve,
+            )
+            if pick is None:
+                continue
+            n_picks += 1
+            assert pick["gtp"] != "BEST"
+            assert _keep_ok(pick, best), (pick, best)
+            # 通常上限の外の手は余剰リードの罠だけ＝残りリードは確保ライン以上
+            if cap is not None and pick["loss"] > cap + 1e-9:
+                assert pick["lead_after"] >= reserve - 1e-9
+        assert n_picks >= 50  # 性質を見るのに十分な数の差し替えが起きていること
+
+    def test_unhuman_best_non_trap_allows_minus_0_20_with_find_le_0_50(self):
+        best = _entry("BEST", 0.0, 0.30, 0.20, 0.02, lead_after=5.0)
+        ok = _entry("ALT", 1.0, 0.20, 0.30, 0.20, lead_after=4.0)
+        low_e = _entry("ALT", 1.0, 0.05, 0.30, 0.20, lead_after=4.0)
+        easy = _entry("ALT", 1.0, 0.20, 0.60, 0.20, lead_after=4.0)
+        kw = dict(lead=5.0, surplus_max_loss=8.0, forced_hp_guard=0.9, need_acc_drop=True)
+        pick = enigma_report_fallback_pick([best, ok], "BEST", **kw)
+        assert pick is not None and pick["gtp"] == "ALT"
+        assert enigma_report_fallback_pick([best, low_e], "BEST", **kw) is None
+        assert enigma_report_fallback_pick([best, easy], "BEST", **kw) is None
+        # 最善手が罠（E 2.5）なら救済先にも E >= max(1.2, 0.7 × 2.5) と find <= 0.35 が要る
+        best_trap = _entry("BEST", 0.0, 2.5, 0.20, 0.02, lead_after=5.0)
+        weak = _entry("ALT", 1.0, 1.5, 0.20, 0.20, lead_after=4.0)
+        strong = _entry("ALT", 1.0, 1.8, 0.20, 0.20, lead_after=4.0)
+        assert enigma_report_fallback_pick([best_trap, weak], "BEST", **kw) is None
+        pick = enigma_report_fallback_pick([best_trap, strong], "BEST", **kw)
+        assert pick is not None and pick["gtp"] == "ALT"
+
+    def test_surplus_probe_picks_band_hp_floor_and_spread(self):
+        hp = {"A": 0.30, "B": 0.20, "C": 0.10, "D": 0.06, "E": 0.50, "F": 0.01, "G": 0.40, "H": 0.30, "T": 0.30}
+        cands = [
+            {"gtp": "BEST", "loss": 0.0, "wr": 0.9},
+            {"gtp": "G", "loss": 1.0, "wr": 0.9},  # cap の内側＝通常の候補
+            {"gtp": "A", "loss": 2.0, "wr": 0.9},
+            {"gtp": "T", "loss": 2.5, "wr": 0.9},  # すでに調べる手
+            {"gtp": "B", "loss": 3.0, "wr": 0.9},
+            {"gtp": "F", "loss": 3.5, "wr": 0.9},  # 9段 hp 1% < 5% は調べない
+            {"gtp": "C", "loss": 4.0, "wr": 0.9},
+            {"gtp": "H", "loss": 4.5, "wr": 0.1},  # 勝率フロア未満
+            {"gtp": "D", "loss": 5.5, "wr": 0.9},
+            {"gtp": "E", "loss": 6.5, "wr": 0.9},  # 帯（surplus_cap 5.0 + 余裕 1.0）の外
+        ]
+        own_hp_of = lambda g: hp.get(g, 0.0)
+        picks = enigma_surplus_probe_picks(cands, "BEST", {"T"}, 1.5, 5.0, own_hp_of, 0.25, k=4)
+        assert [c["gtp"] for c in picks] == ["A", "B", "C", "D"]
+        assert enigma_surplus_probe_picks(cands, "BEST", {"T"}, 1.5, 5.0, own_hp_of, 0.25, k=2) == [
+            cands[2], cands[8]
+        ]
+        assert enigma_surplus_probe_picks(cands, "BEST", set(), 5.0, 5.0, own_hp_of, 0.25) == []
+        assert enigma_surplus_probe_picks(cands, "BEST", set(), 1.5, 5.0, own_hp_of, 0.25, k=0) == []
+
+    def test_keep_trap_prefilter(self):
+        best = _entry("BEST", 0.0, 4.0, 0.10, 0.40)
+        weak = _entry("WEAK", 1.0, 2.0, 0.10, 0.30)
+        easy = _entry("EASY", 1.0, 3.5, 0.60, 0.30)
+        keep = _entry("KEEP", 1.0, 3.0, 0.30, 0.30)
+        assert [c["gtp"] for c in enigma_report_keep_trap([best, weak, easy, keep], "BEST")] == ["BEST", "KEEP"]
+        # 最善手が罠でなければそのまま
+        calm = _entry("BEST", 0.0, 0.3, 0.10, 0.40)
+        assert len(enigma_report_keep_trap([calm, weak, easy], "BEST")) == 3
+
+
+def _fake_game(node, logs):
+    return types.SimpleNamespace(
+        current_node=node, board_size=SIZE, board_watch_probe_warm=False,
+        katrain=types.SimpleNamespace(log=lambda msg, *a, **k: logs.append(str(msg))),
+    )
+
+
+def _prep(strat, fake_probe):
+    strat._cancel_ponder = lambda: None
+    strat._start_ponder = lambda *a, **k: None
+    strat.wait_for_analysis = lambda: None
+    strat._probe_children = fake_probe
+    return strat
+
+
+def _child(lead_b, wr_b, punish, hp_vec):
+    """白番の応手表: 正しい受け R14（hp 0.10）と、R15（hp 0.90）を打つと punish 目の損。"""
+    return {"clean": _clean_probe(lead_b, wr_b, [("R14", lead_b, 100), ("R15", lead_b + punish, 50)]),
+            "hp": {"humanPolicy": hp_vec}}
+
+
+class TestV2Wiring:
+    BASE = {
+        "enigma19plus_opening_humanstyle_moves": 0,
+        "enigma19plus_opening_deficit_until_move": 0,
+        "enigma19plus_underdog_until_move": 0,
+        "enigma19plus_endgame_move": 180,
+        "enigma19plus_min_winrate": 0.25,
+        "enigma19plus_net_margin": 10.0,  # 通常の net 比較では外させない（出口・差し替えだけを見る）
+    }
+
+    def test_surplus_picks_routed_to_verified_all_only_and_preserve_verified_cap(self):
+        """cap 2 目の手番で、生 loss 5.5 目の D16 は余剰帯の追加プローブで調べられ、出口の在庫（Reserve）にだけ入る。"""
+        root = GameNode(properties={"SZ": 19, "RU": "japanese", "KM": 6.5})
+        node = root.play(Move.from_gtp("D4", player="W"))
+        node.analysis["root"] = {"scoreLead": 28.0, "winrate": 0.99}
+        node.analysis["moves"] = {
+            "Q16": {"move": "Q16", "order": 0, "prior": 0.5, "pointsLost": 0.0, "scoreLead": 28.0, "winrate": 0.99, "visits": 400},
+            "C3": {"move": "C3", "order": 1, "prior": 0.2, "pointsLost": 1.2, "scoreLead": 26.8, "winrate": 0.98, "visits": 100},
+            "D16": {"move": "D16", "order": 2, "prior": 0.2, "pointsLost": 5.5, "scoreLead": 22.5, "winrate": 0.95, "visits": 100},
+            "E5": {"move": "E5", "order": 3, "prior": 0.1, "pointsLost": 4.0, "scoreLead": 24.0, "winrate": 0.96, "visits": 100},
+        }
+        node.analysis["completed"] = True
+        # 9段候補の注入（hp 上位）には D16 より hp の高い盤上の点が 6 つある＝旧版は D16 を一度も読まない
+        extras = ["K10", "K4", "K16", "D10", "Q10", "Q4"]
+        parent_vec = _hp_vec({"Q16": 0.35, "C3": 0.30, "D16": 0.25, "E5": 0.01, **{g: 0.28 for g in extras}})
+        child_hp = _hp_vec({"R14": 0.10, "R15": 0.90})
+        probed = []
+
+        def fake_probe(gtps, player, parent_hp=False):
+            probed.extend(gtps)
+            res = {}
+            for g in gtps:
+                if g == "Q16":
+                    res[g] = _child(28.0, 0.99, 4.5, child_hp)
+                elif g == "C3":
+                    res[g] = _child(26.8, 0.98, 4.5, child_hp)
+                elif g == "D16":
+                    res[g] = _child(22.5, 0.95, 4.5, child_hp)
+                else:
+                    res[g] = _child(0.0, 0.5, 4.5, child_hp)  # 注入された点は 28 目損＝検証上限の外で落ちる
+            return res, ({"humanPolicy": parent_vec} if parent_hp else None)
+
+        logs = []
+        strat = _prep(Enigma19PlusStrategy(_fake_game(node, logs), {
+            **self.BASE,
+            "enigma19plus_target_accuracy": 50,
+            "enigma19plus_surplus_trap_max_loss": 12.0,
+            "enigma19plus_forced_hp_guard": 0.9,
+            "enigma19plus_max_loss": 2.0,
+            "enigma19plus_large_lead_max_loss": 2.0,
+        }), fake_probe)
+        mv, _ = strat.generate_move()
+        assert mv.gtp() == "D16"
+        assert "D16" in probed and "E5" not in probed  # hp 1% < 5% の手は余剰帯でも読まない
+        assert any("Surplus:" in m and "D16" in m for m in logs)
+        assert any(m.find("Reserve D16") >= 0 and "surplus probe" in m for m in logs)
+        assert not any("Score D16" in m for m in logs)  # 通常の net 比較には入らない
+        assert any("Report fallback: played D16" in m for m in logs)
+
+    def _winning_setup(self, with_keeper):
+        root = GameNode(properties={"SZ": 19, "RU": "japanese", "KM": 6.5})
+        node = root.play(Move.from_gtp("D4", player="W"))
+        node.analysis["root"] = {"scoreLead": 28.0, "winrate": 0.99}
+        moves = {
+            "Q16": {"move": "Q16", "order": 0, "prior": 0.5, "pointsLost": 0.0, "scoreLead": 28.0, "winrate": 0.99, "visits": 400},
+            "C3": {"move": "C3", "order": 1, "prior": 0.3, "pointsLost": 1.0, "scoreLead": 27.0, "winrate": 0.99, "visits": 100},
+        }
+        if with_keeper:
+            moves["K10"] = {"move": "K10", "order": 2, "prior": 0.2, "pointsLost": 1.5, "scoreLead": 26.5, "winrate": 0.99, "visits": 100}
+        node.analysis["moves"] = moves
+        node.analysis["completed"] = True
+        parent_vec = _hp_vec({"Q16": 0.35, "C3": 0.30, **({"K10": 0.20} if with_keeper else {})})
+        child_hp = _hp_vec({"R14": 0.10, "R15": 0.90})
+
+        def fake_probe(gtps, player, parent_hp=False):
+            res = {}
+            for g in gtps:
+                if g == "Q16":
+                    res[g] = _child(28.0, 0.99, 4.5, child_hp)  # 最善手は E ~4 の罠
+                elif g == "C3":
+                    res[g] = _child(27.0, 0.99, 0.0, child_hp)  # 自然だが罠でない手
+                elif g == "K10":
+                    res[g] = _child(26.5, 0.99, 4.0, child_hp)  # 同じくらい受けにくい罠
+                else:
+                    res[g] = _child(0.0, 0.5, 4.5, child_hp)
+            return res, ({"humanPolicy": parent_vec} if parent_hp else None)
+
+        return node, fake_probe
+
+    def _winning_strat(self, node, fake_probe, logs, report_on):
+        settings = {
+            **self.BASE,
+            "enigma19plus_winning_natural_lead": 10.0,
+            "enigma19plus_winning_natural_loss": 2.0,
+            "enigma19plus_max_loss": 10.0,
+            "enigma19plus_large_lead_max_loss": 14.0,
+        }
+        if report_on:
+            settings["enigma19plus_target_accuracy"] = 50  # 余剰リードの罠は OFF（出口は E ~4 の最善手で見送る）
+        return _prep(Enigma19PlusStrategy(_fake_game(node, logs), settings), fake_probe)
+
+    def test_winning_natural_does_not_destroy_trap_when_report_active(self):
+        node, fake_probe = self._winning_setup(with_keeper=False)
+        logs = []
+        mv, _ = self._winning_strat(node, fake_probe, logs, report_on=True).generate_move()
+        assert mv.gtp() != "C3"
+        assert not any("Natural: played C3" in m for m in logs)
+        # 同じくらい受けにくい罠があれば、勝勢の差し替えはそちらへ替える
+        node, fake_probe = self._winning_setup(with_keeper=True)
+        logs = []
+        mv, _ = self._winning_strat(node, fake_probe, logs, report_on=True).generate_move()
+        assert mv.gtp() == "K10"
+        assert any("Natural: played K10" in m for m in logs)
+
+    def test_winning_natural_unchanged_when_report_off(self):
+        # レポート引き下げ OFF（パッケージ既定）は従来どおり罠でも自然な手へ替える＝ビット同一
+        node, fake_probe = self._winning_setup(with_keeper=False)
+        logs = []
+        mv, _ = self._winning_strat(node, fake_probe, logs, report_on=False).generate_move()
+        assert mv.gtp() == "C3"
+        assert any("Natural: played C3" in m for m in logs)
