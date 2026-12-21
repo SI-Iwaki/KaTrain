@@ -1,5 +1,5 @@
 """難解＋ 第2世代 Task 1 の 13路だけの緩和（spec 2026-12-21-enigma-plus-v2-core-logic-design.md §7）: extend-stock の検証済み entries に
-旧版・Task 1（0.7 倍）・13路の組（Enigma13PlusStrategy.TRAP_KEEP）の出口を通して比べる（KataGo 不要）。19路は盤の組が Task 1 と同じ＝同一を確かめる。"""
+旧版（40f65eac）・Task 1（72141dcb・0.7 倍）・現行コードの盤の組（Enigma13PlusStrategy.TRAP_KEEP）の出口を通して比べる（KataGo 不要）。19路は盤の組が Task 1 と同じ＝同一を確かめる。"""
 import importlib.util, json, os, statistics as st, sys
 os.environ["KIVY_NO_ARGS"] = "1"
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", ".."))
@@ -11,6 +11,11 @@ _old_src = subprocess.run(["git", "-C", ROOT, "show", "40f65eac:katrain/core/ai.
 _tmp = os.path.join(tempfile.mkdtemp(), "ai_old.py"); open(_tmp, "wb").write(_old_src)
 spec = importlib.util.spec_from_file_location("ai_old", _tmp)
 OLD = importlib.util.module_from_spec(spec); spec.loader.exec_module(OLD)
+# Task 1 = 72141dcb の ai.py（13路の緩和の前）。現行コードの既定の組と比べ、19路が手ごとに同一かを確かめる
+_t1_src = subprocess.run(["git", "-C", ROOT, "show", "72141dcb:katrain/core/ai.py"], capture_output=True, check=True).stdout
+_tmp1 = os.path.join(tempfile.mkdtemp(), "ai_task1.py"); open(_tmp1, "wb").write(_t1_src)
+spec1 = importlib.util.spec_from_file_location("ai_task1", _tmp1)
+T1 = importlib.util.module_from_spec(spec1); spec1.loader.exec_module(T1)
 D = os.path.join(ROOT, r"docs\superpowers\specs\calibration-data\enigma-opening-deficit")
 
 def approx_cap(size, lead, yose):
@@ -38,7 +43,7 @@ for size, f, smax, res, cls in ((19, "extend-stock-19-20261220.json", 12.0, 10.0
     rows = json.load(open(os.path.join(D, f), encoding="utf-8"))
     for nad in (True, False):
         out = {}
-        arms = (("old", OLD.enigma_report_fallback_pick, {}), ("task1", NEW.enigma_report_fallback_pick, {}),
+        arms = (("old", OLD.enigma_report_fallback_pick, {}), ("task1", T1.enigma_report_fallback_pick, {}),
                 ("board", NEW.enigma_report_fallback_pick, {"trap_keep": cls.TRAP_KEEP}))
         for name, fn, kw in arms:
             picks = {}
@@ -65,6 +70,13 @@ for size, f, smax, res, cls in ((19, "extend-stock-19-20261220.json", 12.0, 10.0
                   f"min_left={min([r['lead']-p['loss'] for p,b,r in v] or [float('nan')]):+.1f}")
         t1, bd = out["task1"], out["board"]
         same = all(i in bd and bd[i][0]["gtp"] == t1[i][0]["gtp"] for i in t1) and len(t1) == len(bd)
+        # 勝勢の差し替えの前段（keep_trap）も手ごとに比べる
+        kt_same = all(
+            [c["gtp"] for c in T1.enigma_report_keep_trap(r["entries"], r["best"])]
+            == [c["gtp"] for c in NEW.enigma_report_keep_trap(r["entries"], r["best"], cls.TRAP_KEEP)]
+            for r in rows
+        )
+        print(f"  keep_trap task1 vs board identical on all {len(rows)} rows: {kt_same}")
         gained = [i for i in bd if i not in t1]; changed = [i for i in t1 if i in bd and bd[i][0]["gtp"] != t1[i][0]["gtp"]]
         print(f"  task1->board identical={same} gained={len(gained)} changed={len(changed)} lost={sum(1 for i in t1 if i not in bd)}")
         for i in gained + changed:
