@@ -2142,6 +2142,16 @@ ENIGMA_DEFICIT_REPORT_EASY_FIND = 0.50      # find_hp がこれ以上の手は E
 ENIGMA_DEFICIT_REPORT_EASY_E = 1.5
 ENIGMA_DEFICIT_REPORT_FIND_DISCOUNT = 0.70  # 順位 = 損 × (1 − これ × find_hp) + E_WEIGHT × E（同じ損なら相手が間違えやすい手）
 ENIGMA_DEFICIT_REPORT_E_WEIGHT = 0.90
+# 第3世代 Task B（spec 2026-12-21-enigma-plus-v3-competitive-lowering-design.md §4.1(b)）: レポート引き下げ ON（hard_mode）の
+# 序盤の劣勢の hp の下限を下げ、3.5〜8 目の受けにくい手を候補に入れる（受けやすい手は hard_mode の find 条件と TRAP_KEEP が落とす）
+ENIGMA_DEFICIT_REPORT_MIN_HP = 0.04         # 通常の下限（hard_mode=False は ENIGMA_DEFICIT_MIN_HP 0.10）
+ENIGMA_DEFICIT_REPORT_HARD_MIN_HP = 0.025   # 難しい手の下限（同 ENIGMA_DEFICIT_HARD_MIN_HP 0.05）・損の上限は引数の max_loss（同 HARD_MAX_LOSS 6.0）
+ENIGMA_DEFICIT_REPORT_CLEAR_MIN_HP = 0.04   # 最善手が 9段の本命（CLEAR_HP 以上）の手番の下限（同 CLEAR_MIN_HP 0.15・半強制帯は SEMI_FORCED_MIN_HP）
+ENIGMA_DEFICIT_REPORT_HARD_E_RATIO = 0.20   # 難しい手に要る E >= これ × 損（同 HARD_E_RATIO 0.30）
+# 第3世代 Task B（同 §4.1(a)）: レポート引き下げ ON・ヨセ前・持碁狙いでない手番で、正確度が目標に届いていないかリードが目標差を
+# 超えている間は、序盤の劣勢と劣勢演出の罠の窓を設定の手数の後も閉じない（延長区間）。延長区間の序盤の劣勢は負けすぎないよう絞る
+ENIGMA_DEFICIT_EXTEND_STOP = 2.0    # 延長区間の実効 stop = min(opening_deficit_stop, これ)
+ENIGMA_DEFICIT_EXTEND_LIMIT = 3.0   # 延長区間の実効 limit = min(opening_deficit_limit, これ)
 # 最善手の差し替え（同 spec §8）: 窓の中で結局最善手を打つ手番だけ、受けにくさを落とさずに替えられる自然な手へ替える。
 # 大きい罠どうしなら、リードが前者以上のとき損は後者まで（ユーザーの決定＝勝勢なら自然な罠で 10 目の損も可）、届かなければ 2 目まで
 ENIGMA_DEFICIT_SWAP_WINNING_LEAD = 15.0
@@ -3046,18 +3056,29 @@ def enigma_deficit_pick(entries, best_gtp, limit, max_loss=ENIGMA_DEFICIT_MAX_LO
       - 順位は 損 × (1 − 0.70 × find_hp) + 0.90 × E の最大。残らなければ (None, guarded)＝通常の罠探索へ
     設計書の「第2優先プール mild_ok（損 <= 2.5 かつ find_hp < 0.50）」は上の 2 つ目を通る手の部分集合＝上で何も残らない手番では
     必ず空なので持たない（2026-12-21 確認）。hard_mode=False（既定）は従来とビット同一。
+    hard_mode=True は資格の hp の下限も下げる（第3世代 Task B・spec 2026-12-21-enigma-plus-v3-competitive-lowering-design.md §4.1(b)）:
+    通常 4%（旧 10%）・難しい手 2.5%（旧 5%・E >= max(0.5, 0.20 × 損, 最善手の E)・損は max_loss まで〈旧 6 目〉）・
+    最善手が 9段の本命（50% 以上）の手番の下限 4%（旧 15%・半強制帯は 3%）。
     """
     best = next((c for c in entries if c["gtp"] == best_gtp), None)
     if best is None or best["e"] >= ENIGMA_DEFICIT_BEST_TRAP_E:
         return None, []
     eps = 1e-9
+    if hard_mode:
+        min_hp, hard_min_hp = ENIGMA_DEFICIT_REPORT_MIN_HP, ENIGMA_DEFICIT_REPORT_HARD_MIN_HP
+        hard_max_loss, hard_e_ratio = max_loss, ENIGMA_DEFICIT_REPORT_HARD_E_RATIO
+        clear_min_hp = ENIGMA_REPORT_SEMI_FORCED_MIN_HP if semi_forced else ENIGMA_DEFICIT_REPORT_CLEAR_MIN_HP
+    else:
+        min_hp, hard_min_hp = ENIGMA_DEFICIT_MIN_HP, ENIGMA_DEFICIT_HARD_MIN_HP
+        hard_max_loss, hard_e_ratio = ENIGMA_DEFICIT_HARD_MAX_LOSS, ENIGMA_DEFICIT_HARD_E_RATIO
+        clear_min_hp = ENIGMA_DEFICIT_CLEAR_MIN_HP
 
     def hard(c):
         return (
-            c["own_hp"] >= ENIGMA_DEFICIT_HARD_MIN_HP - eps
-            and c["loss"] <= ENIGMA_DEFICIT_HARD_MAX_LOSS + eps
+            c["own_hp"] >= hard_min_hp - eps
+            and c["loss"] <= hard_max_loss + eps
             and c["find"] <= ENIGMA_DEFICIT_HARD_MAX_FIND + eps
-            and c["e"] >= max(0.5, ENIGMA_DEFICIT_HARD_E_RATIO * c["loss"], best["e"]) - eps
+            and c["e"] >= max(0.5, hard_e_ratio * c["loss"], best["e"]) - eps
         )
 
     ok = [
@@ -3065,7 +3086,7 @@ def enigma_deficit_pick(entries, best_gtp, limit, max_loss=ENIGMA_DEFICIT_MAX_LO
         if c["gtp"] not in (best_gtp, "pass")
         and ENIGMA_DEFICIT_MIN_LOSS - eps <= c["loss"] <= max_loss + eps
         and c["lead"] >= -limit - eps
-        and (c["own_hp"] >= ENIGMA_DEFICIT_MIN_HP - eps or hard(c))
+        and (c["own_hp"] >= min_hp - eps or hard(c))
     ]
     if semi_forced:
         # 最善手が罠でない手番は最小 E を課さない（第3世代 Task A）
@@ -3081,8 +3102,8 @@ def enigma_deficit_pick(entries, best_gtp, limit, max_loss=ENIGMA_DEFICIT_MAX_LO
         ]
     guarded = []
     if best["own_hp"] >= ENIGMA_DEFICIT_CLEAR_HP - eps:
-        guarded = [c for c in ok if c["own_hp"] < ENIGMA_DEFICIT_CLEAR_MIN_HP - eps]
-        ok = [c for c in ok if c["own_hp"] >= ENIGMA_DEFICIT_CLEAR_MIN_HP - eps]
+        guarded = [c for c in ok if c["own_hp"] < clear_min_hp - eps]
+        ok = [c for c in ok if c["own_hp"] >= clear_min_hp - eps]
     if not hard_mode:
         return max(ok, key=lambda c: c["loss"] + ENIGMA_DEFICIT_E_WEIGHT * c["e"], default=None), guarded
     if best["e"] >= ENIGMA_DEFICIT_REPORT_KEEP_E - eps:
@@ -3911,6 +3932,14 @@ class Enigma9Strategy(AIStrategy):
         """レポート引き下げ機能が 1 つ以上 ON か。基底は False＝ビット同一。難解＋13/19路だけが上書きする。"""
         return False
 
+    def _accuracy_state(self, player):
+        """(need_acc_drop, live_rep)。基底は (False, None)＝ビット同一。難解＋13/19路だけが上書きする。"""
+        return False, None
+
+    def _window_extended(self, player, lead):
+        """序盤の劣勢・劣勢演出の罠の窓を設定の手数の後も開け続けるか（第3世代 Task B）。基底は False＝ビット同一。"""
+        return False
+
     def _ring_trap(self, delta_e, chosen_e=None, chosen_find=None):
         """外し・差し替えの手を盤面監視の輪で「罠」と表示するか。
 
@@ -4632,6 +4661,7 @@ class Enigma9Strategy(AIStrategy):
         self._turn_parent_hp = None
         self._turn_probe_cache = {}
         self._deficit_entries = []
+        self._acc_state_cache = None  # `_accuracy_state` の手番ごとの集計（第3世代 Task B）
         # 盤面監視の輪に「罠」と出すための記録（board-watch spec 追記15）。着手ノードの `ai_decision` に写る
         # （`generate_ai_move`）。記録だけで、解析条件・採用判断には一切使わない。自己対局ハーネスが読む
         # `last_decision_info`（一致率ひかえめの判定情報）とは別の属性＝ハーネスの集計を変えない
@@ -4868,6 +4898,11 @@ class Enigma9Strategy(AIStrategy):
         # 消費モードかどうかは問わない。lead_now は `not in_yose` の分岐でしか定義されない
         under_on = False
         under_until = int(self._setting("underdog_until_move") or 0)
+        if not in_yose and 0 < under_until <= self.cn.depth and self._window_extended(player, lead_now):
+            # 延長区間（第3世代 Task B・spec 2026-12-21-enigma-plus-v3-competitive-lowering-design.md §4.1(a)）:
+            # 正確度が目標に届いていないかリードが目標差を超えている間は、ヨセ前まで窓を開け続ける
+            self._log(f"Underdog: window extended past move {under_until} (lead {lead_now:.2f})")
+            under_until = self.cn.depth + 1
         if not in_yose and enigma9_gamble_window(self.cn.depth, under_until):
             under_deficit = float(self._setting("underdog_deficit"))
             over_upper = min(target, ENIGMA9_UNDERDOG_UPPER)
@@ -4897,14 +4932,9 @@ class Enigma9Strategy(AIStrategy):
         target_acc = self._target_accuracy() if report_active else 0
         surplus_trap_max_loss = self._surplus_trap_max_loss() if report_active else 0.0
         forced_hp_guard = self._forced_hp_guard() if report_active else ENIGMA9_NATURAL_FORCED_HP
-        live_rep = None
-        need_acc_drop = False
+        # 正確度の追跡（第3世代 Task B で `_accuracy_state` に切り出し、序盤の劣勢・劣勢演出の罠の延長と同じ値を使う）
+        need_acc_drop, live_rep = self._accuracy_state(player)
         if report_active:
-            live_rep = enigma_live_report(self.cn.nodes_from_root, player)
-            if target_acc > 0:
-                need_acc_drop = live_rep is None or live_rep["accuracy"] > target_acc
-            elif surplus_trap_max_loss > 0:
-                need_acc_drop = True
             if live_rep is not None:
                 self._log(
                     f"Report: moves={live_rep['moves']} top1={live_rep['top1_rate']:.1%} "
@@ -5696,6 +5726,44 @@ class EnigmaDeficitMixin(EnigmaPlusMixin):
             or self._forced_hp_guard() > ENIGMA9_NATURAL_FORCED_HP + 1e-9
         )
 
+    def _accuracy_state(self, player):
+        """(need_acc_drop, live_rep)。束 OFF は (False, None)。
+
+        need_acc_drop = target_accuracy > 0 なら「正確度の記録なし or 目標超」、そうでなく surplus_trap_max_loss > 0 なら True。
+        同じ局面・同じ手番では 1 回だけ集計する（`_generate_move`・序盤の劣勢・劣勢演出の罠の延長が共有）。
+        """
+        if not self._report_lowering_active():
+            return False, None
+        cache = getattr(self, "_acc_state_cache", None)
+        if cache is not None and cache[0] is self.cn and cache[1] == player:
+            return cache[2]
+        nodes = getattr(self.cn, "nodes_from_root", None)
+        live_rep = enigma_live_report(nodes, player) if nodes is not None else None
+        target_acc = self._target_accuracy()
+        if target_acc > 0:
+            need = live_rep is None or live_rep["accuracy"] > target_acc
+        else:
+            need = self._surplus_trap_max_loss() > 0
+        self._acc_state_cache = (self.cn, player, (need, live_rep))
+        return need, live_rep
+
+    def _need_accuracy_drop(self, player):
+        return self._accuracy_state(player)[0]
+
+    def _window_extended(self, player, lead):
+        """延長区間（設定の手数の後）でも序盤の劣勢・劣勢演出の罠の窓を開けるか（第3世代 Task B・spec §4.1(a)）。
+
+        全部 AND: レポート引き下げ ON ／ 持碁狙いでない ／ ヨセ前（sticky フラグも手数 endgame_move も）／ リードが取れている ／
+        正確度が目標に届いていない（`_need_accuracy_drop`）かリードが target_score を超えている。
+        """
+        if lead is None or not self._report_lowering_active() or bool(self._setting("aim_jigo")):
+            return False
+        if bool(getattr(self.game, f"_{self.KEY_PREFIX}_endgame", False)):
+            return False
+        if self.cn.depth >= int(self._setting("endgame_move")):
+            return False
+        return self._need_accuracy_drop(player) or lead > float(self._setting("target_score"))
+
     def _opening_deficit_move(self, player):
         """序盤の劣勢: 窓の中で、9段も打つ損な手を返す（無ければ None＝従来の選択のまま）。spec 2026-12-19-enigma-opening-deficit-design.md。
 
@@ -5703,17 +5771,31 @@ class EnigmaDeficitMixin(EnigmaPlusMixin):
         勝率の下限（min_winrate）は見ない＝深さは `opening_deficit_stop` / `_limit` だけで決まる。最善手が 9段のほぼ必ず
         打つ手（`ENIGMA9_NATURAL_FORCED_HP` 以上）の手番は見送る。窓の外・OFF・リードが stop まで沈んだ手番は追加クエリ 0 本。
         調べた候補は `_deficit_entries` に残し、結局最善手を打つ手番の `_deficit_swap` が使う（追加クエリ 0 本）。
+        レポート引き下げ ON は設定の手数の後も、`_window_extended` が真の間は続ける（延長区間・第3世代 Task B）。
+        延長区間は stop を ENIGMA_DEFICIT_EXTEND_STOP、limit を ENIGMA_DEFICIT_EXTEND_LIMIT までに絞る。
         """
         self._deficit_entries = []
         depth = self.cn.depth
-        if not ENIGMA_DEFICIT_START <= depth < int(self._setting("opening_deficit_until_move") or 0):
+        until = int(self._setting("opening_deficit_until_move") or 0)
+        if until <= 0 or depth < ENIGMA_DEFICIT_START:
+            return None
+        extended = depth >= until
+        if extended and not self._report_lowering_active():
             return None
         root_lead = (self.cn.analysis.get("root") or {}).get("scoreLead")
         cands = self.cn.candidate_moves
         if root_lead is None or not cands or cands[0]["move"] == "pass":
             return None
         lead = root_lead * (1 if player == "B" else -1)
-        if lead <= -float(self._setting("opening_deficit_stop")):
+        stop = float(self._setting("opening_deficit_stop"))
+        limit = float(self._setting("opening_deficit_limit"))
+        if extended:
+            if not self._window_extended(player, lead):
+                return None
+            stop = min(stop, ENIGMA_DEFICIT_EXTEND_STOP)
+            limit = min(limit, ENIGMA_DEFICIT_EXTEND_LIMIT)
+            self._log(f"Deficit: extended past move {until} (lead {lead:.2f}, stop {stop:.1f}, limit {limit:.1f})")
+        if lead <= -stop:
             self._log(f"Deficit: hold (lead {lead:.2f})")
             return None
         best_gtp = cands[0]["move"]
@@ -5738,11 +5820,17 @@ class EnigmaDeficitMixin(EnigmaPlusMixin):
             self._log(f"Deficit: none ({best_gtp} is a near-forced 9d move, hp={hp_of(best_gtp):.0%})")
             return None
         points = (Move((x, y), player=player).gtp() for x in range(size[0]) for y in range(size[1]))
-        # レポート引き下げ ON で最善手が 9段の本命（ENIGMA_DEFICIT_CLEAR_HP 以上）なら、`enigma_deficit_pick` が必ず外す
-        # ENIGMA_DEFICIT_CLEAR_MIN_HP 未満の手は読まない（上位 ENIGMA_DEFICIT_PROBES 手のうち 0.15 以上の手は同じ＝選ぶ手は同じ）
+        # レポート引き下げ ON は `enigma_deficit_pick(hard_mode=True)` の下限で読む（第3世代 Task B）: 最善手が半強制帯（70% 以上）なら
+        # 3%、9段の本命（ENIGMA_DEFICIT_CLEAR_HP 以上）なら 4%、それ以外は難しい手の下限 2.5%。必ず外す手は読まない
         min_hp = ENIGMA_DEFICIT_HARD_MIN_HP
-        if report_active and hp_of(best_gtp) >= ENIGMA_DEFICIT_CLEAR_HP - 1e-9:
-            min_hp = ENIGMA_DEFICIT_CLEAR_MIN_HP
+        if report_active:
+            best_hp = hp_of(best_gtp)
+            if best_hp >= ENIGMA9_NATURAL_FORCED_HP - 1e-9:
+                min_hp = ENIGMA_REPORT_SEMI_FORCED_MIN_HP
+            elif best_hp >= ENIGMA_DEFICIT_CLEAR_HP - 1e-9:
+                min_hp = ENIGMA_DEFICIT_REPORT_CLEAR_MIN_HP
+            else:
+                min_hp = ENIGMA_DEFICIT_REPORT_HARD_MIN_HP
         natural = [g for g in points if g != best_gtp and hp_of(g) >= min_hp]
         natural = sorted(natural, key=lambda g: -hp_of(g))[:ENIGMA_DEFICIT_PROBES]
         if not natural:
@@ -5793,7 +5881,7 @@ class EnigmaDeficitMixin(EnigmaPlusMixin):
         self._deficit_entries = entries
         semi_forced = report_active and entries[0]["own_hp"] >= ENIGMA9_NATURAL_FORCED_HP - 1e-9
         pick, guarded = enigma_deficit_pick(
-            entries, best_gtp, float(self._setting("opening_deficit_limit")), self.DEFICIT_MAX_LOSS,
+            entries, best_gtp, limit, self.DEFICIT_MAX_LOSS,
             semi_forced=semi_forced, hard_mode=report_active,
         )
         if guarded:
@@ -5807,7 +5895,7 @@ class EnigmaDeficitMixin(EnigmaPlusMixin):
                 f"hp={entries[0]['own_hp']:.3f})"
             )
             return None
-        kind = "natural" if pick["own_hp"] >= ENIGMA_DEFICIT_MIN_HP else "hard"
+        kind = "natural" if pick["own_hp"] >= (ENIGMA_DEFICIT_REPORT_MIN_HP if report_active else ENIGMA_DEFICIT_MIN_HP) else "hard"
         self._log(
             f"Deficit: played {pick['gtp']} ({kind}, lead {lead:.2f} -> {pick['lead']:.2f}, vloss={pick['loss']:.2f}, "
             f"E={pick['e']:.2f}, find_hp={pick['find']:.3f}, own_hp={pick['own_hp']:.3f}) instead of {best_gtp} "
@@ -5825,7 +5913,8 @@ class EnigmaDeficitMixin(EnigmaPlusMixin):
     def _defer_opening_deficit_for_underdog(self, player):
         """序盤の劣勢を劣勢演出の罠の後へ回す手番か（第2世代 Task 3・spec 2026-12-21-enigma-plus-v2-core-logic-design.md 改修2）。
 
-        全部 AND: レポート引き下げ ON ／ 序盤の劣勢の窓の中（ENIGMA_DEFICIT_START <= 手数 < opening_deficit_until_move）／
+        全部 AND: レポート引き下げ ON ／ 序盤の劣勢の窓の中（ENIGMA_DEFICIT_START <= 手数 < opening_deficit_until_move。
+        それ以降は `_window_extended` が真の延長区間で、stop を ENIGMA_DEFICIT_EXTEND_STOP に絞る・第3世代 Task B）／
         9段委譲の窓の外 ／ ヨセ前（sticky フラグも手数も）／ 持碁狙い（aim_jigo）でない ／ リードが opening_deficit_stop より上 ／
         劣勢演出の罠の窓（`enigma9_underdog_window`・cap は消費モードの計画 `enigma9_spending_plan`）が開いている。
         どれかが欠ければ False＝従来どおり序盤の劣勢を先に試す（窓が閉じた手番に罠のプローブを増やさない）。
@@ -5834,7 +5923,8 @@ class EnigmaDeficitMixin(EnigmaPlusMixin):
         if not self._report_lowering_active():
             return False
         depth = self.cn.depth
-        if not ENIGMA_DEFICIT_START <= depth < int(self._setting("opening_deficit_until_move") or 0):
+        until = int(self._setting("opening_deficit_until_move") or 0)
+        if until <= 0 or depth < ENIGMA_DEFICIT_START:
             return False
         if enigma9_opening_handoff(depth, self._setting("opening_humanstyle_moves")):
             return False
@@ -5847,13 +5937,23 @@ class EnigmaDeficitMixin(EnigmaPlusMixin):
         if root_lead is None or not cands or cands[0]["move"] == "pass":
             return False
         lead = root_lead * (1 if player == "B" else -1)
-        if lead <= -float(self._setting("opening_deficit_stop")):
+        extended = self._window_extended(player, lead)
+        stop = float(self._setting("opening_deficit_stop"))
+        if depth >= until:
+            # 延長区間（第3世代 Task B）: `_opening_deficit_move` と同じ条件・同じ絞った stop
+            if not extended:
+                return False
+            stop = min(stop, ENIGMA_DEFICIT_EXTEND_STOP)
+        if lead <= -stop:
             return False
         target = float(self._setting("target_score"))
         large_cap = float(self._setting("large_lead_max_loss"))
         cap, _cw, _budget = enigma9_spending_plan(lead, target, float(self._setting("max_loss")), large_cap)
+        under_until = int(self._setting("underdog_until_move") or 0)
+        if 0 < under_until <= depth and extended:
+            under_until = depth + 1  # `_generate_move` の劣勢演出の罠と同じ延長
         win = enigma9_underdog_window(
-            depth, self._setting("underdog_until_move"), self._setting("underdog_deficit"), False, lead, cap,
+            depth, under_until, self._setting("underdog_deficit"), False, lead, cap,
             large_cap, min(target, ENIGMA9_UNDERDOG_UPPER),
         )
         return win is not None

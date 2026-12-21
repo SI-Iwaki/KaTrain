@@ -1159,7 +1159,7 @@ class TestDeficitHardMode:
 
     def test_nothing_left_returns_none_and_keeps_the_guard_log(self):
         best = _dentry("B", 0.0, 0.55, 0.4, 0.50)
-        rare = _dentry("RARE", 2.0, 0.12, 1.0, 0.10)    # 最善手が本命の手番は 15% 未満を外す（guarded）
+        rare = _dentry("RARE", 2.0, 0.03, 1.0, 0.10)    # 最善手が本命の手番は 4% 未満を外す（guarded・第3世代 Task B で 15% から）
         sweet = _dentry("SWEET", 2.0, 0.30, 0.3, 0.80)  # 受けやすい
         pick, guarded = enigma_deficit_pick([best, rare, sweet], "B", 10.0, hard_mode=True)
         assert pick is None and [c["gtp"] for c in guarded] == ["RARE"]
@@ -1191,6 +1191,9 @@ class TestDeficitHardMode:
 
 
 _P19 = "enigma19plus_"
+# 延長区間（第3世代 Task B）を閉じる組: 束は ON（歯止め 0.9）だが正確度の目標も余剰の罠も無い＝need_acc_drop False、
+# リード 0.5 は target_score 2.0 以下
+_NO_EXTEND = {_P19 + "target_accuracy": 0, _P19 + "forced_hp_guard": 0.9}
 _DEFER_ON = {
     _P19 + "opening_deficit_until_move": 50,
     _P19 + "target_accuracy": 50,
@@ -1213,9 +1216,9 @@ class TestDeferOpeningDeficit:
         [
             ({_P19 + "target_accuracy": 0}, {}, False),           # レポート引き下げ OFF
             ({_P19 + "underdog_until_move": 0}, {}, False),       # 劣勢演出の罠 OFF
-            ({_P19 + "underdog_until_move": 20}, {}, False),      # 劣勢演出の罠の窓の外（20 手目）
+            ({_P19 + "underdog_until_move": 20, **_NO_EXTEND}, {}, False),  # 劣勢演出の罠の窓の外（20 手目・延長なし）
             ({}, {"depth": 3}, False),                             # 序盤の劣勢の窓の前
-            ({}, {"depth": 50}, False),                            # 序盤の劣勢の窓の後
+            (_NO_EXTEND, {"depth": 50}, False),                    # 序盤の劣勢の窓の後（延長なし）
             ({_P19 + "opening_humanstyle_moves": 30}, {}, False),  # 9段委譲の窓の中
             ({_P19 + "endgame_move": 20}, {}, False),              # ヨセ（手数）
             ({}, {}, True),                                        # ヨセ（sticky フラグ）
@@ -1276,9 +1279,10 @@ class TestOpeningDeficitReportActive:
         hp = {"Q16": 0.55, "C3": 0.12, "D4": 0.20}
         table = {"Q16": (0.5, 0.52, 0.2, 0.8), "C3": (-1.5, 0.35, 1.2, 0.2), "D4": (-0.5, 0.45, 1.0, 0.2)}
         on = {**_OD.ON, _P19 + "target_accuracy": 50}
-        s, logs, queries = _OD.make(monkeypatch, on, hp=hp, table=table)
+        # 束 ON の下限は 4%（第3世代 Task B）: hp 3% の C3 は読まない
+        s, logs, queries = _OD.make(monkeypatch, on, hp={**hp, "C3": 0.03}, table=table)
         assert s._opening_deficit_move("W")[0].gtp() == "D4"
-        assert queries == ["Deficit hp", ["Q16", "D4"]]  # C3（hp 12% < 15%）は読まない
+        assert queries == ["Deficit hp", ["Q16", "D4"]]
         assert not any("guard dropped" in m for m in logs)
         # OFF は従来どおり読んでから外してログに残す
         s, logs, queries = _OD.make(monkeypatch, _OD.ON, hp=hp, table=table)
@@ -1883,3 +1887,158 @@ class TestV3NaturalEasyFindCap:
         logs = []
         mv, _ = w._winning_strat(node, probe, logs, report_on=True).generate_move()
         assert mv.gtp() != "C3", [m for m in logs if "Natural" in m or "fallback" in m]
+
+
+# ---- 第3世代 Task B（spec 2026-12-21-enigma-plus-v3-competitive-lowering-design.md §4.1）----
+from katrain.core.ai import (  # noqa: E402
+    ENIGMA_DEFICIT_EXTEND_LIMIT,
+    ENIGMA_DEFICIT_EXTEND_STOP,
+    Enigma13Strategy,
+)
+
+
+class TestV3DeficitHardModeHp:
+    """`enigma_deficit_pick(hard_mode=True)` の hp の下限（4% / 難しい手 2.5%・E >= 0.2 × 損・損は max_loss まで）。"""
+
+    BEST = _dentry("B", 0.0, 0.30, 0.2, 0.30)
+
+    def _both(self, *alts, best=None, semi=False):
+        ents = [best or self.BEST, *alts]
+        on = enigma_deficit_pick(ents, "B", 10.0, 15.0, semi_forced=semi, hard_mode=True)
+        off = enigma_deficit_pick(ents, "B", 10.0, 15.0, semi_forced=semi)
+        return (on[0] and on[0]["gtp"]), (off[0] and off[0]["gtp"]), on[1]
+
+    def test_natural_floor_is_four_percent(self):
+        assert self._both(_dentry("N", 2.0, 0.06, 0.2, 0.30))[:2] == ("N", None)
+        assert self._both(_dentry("N", 2.0, 0.035, 0.2, 0.30))[:2] == (None, None)
+
+    def test_hard_moves_go_down_to_two_and_a_half_percent_and_max_loss(self):
+        assert self._both(_dentry("H", 7.0, 0.03, 1.5, 0.30))[:2] == ("H", None)  # 旧: hp < 5%・損 > 6 目
+        assert self._both(_dentry("H", 5.0, 0.03, 1.1, 0.30))[:2] == ("H", None)  # E >= 0.2 × 5（旧 0.3 × 5 = 1.5）
+        assert self._both(_dentry("H", 5.0, 0.03, 0.9, 0.30))[:2] == (None, None)
+        assert self._both(_dentry("H", 5.0, 0.02, 1.5, 0.30))[:2] == (None, None)
+        on, _g = enigma_deficit_pick([self.BEST, _dentry("H", 9.0, 0.03, 2.0, 0.30)], "B", 10.0, 8.0, hard_mode=True)
+        assert on is None  # 損の上限は引数の max_loss（13路 8 目）
+
+    def test_clear_floor_when_the_best_move_is_the_nine_dan_favourite(self):
+        best = _dentry("B", 0.0, 0.60, 0.2, 0.30)
+        on, off, guarded = self._both(_dentry("C", 2.0, 0.05, 0.2, 0.30), best=best)
+        assert (on, off) == ("C", None)  # 旧: 本命の手番は 15% 未満を外す
+        on, _off, guarded = self._both(_dentry("C", 2.0, 0.035, 0.6, 0.30), best=best)
+        assert on is None and [c["gtp"] for c in guarded] == ["C"]  # 4% 未満は guarded
+
+    def test_semi_forced_band_uses_three_percent(self):
+        best = _dentry("B", 0.0, 0.80, 0.2, 0.30)
+        on, _off, guarded = self._both(_dentry("S", 2.0, 0.035, 0.6, 0.30), best=best, semi=True)
+        assert on == "S" and guarded == []
+        on, _off, guarded = self._both(_dentry("S", 2.0, 0.035, 0.6, 0.30), best=_dentry("B", 0.0, 0.60, 0.2, 0.30))
+        assert on is None and [c["gtp"] for c in guarded] == ["S"]
+
+
+_EXT = {
+    _P19 + "opening_deficit_until_move": 50,
+    _P19 + "opening_deficit_stop": 25.0,
+    _P19 + "opening_deficit_limit": 25.0,
+    _P19 + "target_accuracy": 50,
+    _P19 + "opening_humanstyle_moves": 0,
+}
+
+
+class TestV3DeficitExtension:
+    """延長区間: 束 ON・ヨセ前・持碁狙いでない手番は、正確度が目標超かリードが目標差超の間、序盤の劣勢を続ける。"""
+
+    def test_constants(self):
+        assert (ENIGMA_DEFICIT_EXTEND_STOP, ENIGMA_DEFICIT_EXTEND_LIMIT) == (2.0, 3.0)
+
+    def test_continues_past_the_window_while_accuracy_is_above_target(self, monkeypatch):
+        s, logs, queries = _OD.make(monkeypatch, _EXT, depth=60, table=_HARD_TABLE)
+        assert s._opening_deficit_move("W")[0].gtp() == "C3"
+        assert any("Deficit: extended past move 50 (lead 0.50, stop 2.0, limit 3.0)" in m for m in logs)
+
+    def test_limit_and_stop_are_clamped_only_in_the_extension(self, monkeypatch):
+        table = {"Q16": (0.5, 0.52, 0.2, 0.8), "C3": (-4.0, 0.30, 1.6, 0.2), "D4": (-0.5, 0.45, 0.1, 0.9)}
+        s, _logs, _q = _OD.make(monkeypatch, _EXT, depth=20, table=table)
+        assert s._opening_deficit_move("W")[0].gtp() == "C3"  # 窓の中は limit 25
+        s, _logs, _q = _OD.make(monkeypatch, _EXT, depth=60, table=table)
+        assert s._opening_deficit_move("W") is None  # 延長区間は limit 3（応じられたら −4 目）
+        s, logs, queries = _OD.make(monkeypatch, _EXT, depth=60, lead=-2.5, table=_HARD_TABLE)
+        assert s._opening_deficit_move("W") is None and queries == []
+        assert any("Deficit: hold (lead -2.50)" in m for m in logs)  # 延長区間の stop は 2 目
+        s, logs, queries = _OD.make(monkeypatch, _EXT, depth=20, lead=-2.5, table=_HARD_TABLE)
+        s._opening_deficit_move("W")
+        assert queries and not any("hold" in m for m in logs)  # 窓の中は stop 25
+
+    def test_lead_over_target_also_extends(self, monkeypatch):
+        no_acc = {**_EXT, **_NO_EXTEND}
+        s, _logs, queries = _OD.make(monkeypatch, no_acc, depth=60, lead=0.5, table=_HARD_TABLE)
+        assert s._opening_deficit_move("W") is None and queries == []  # 正確度の目標なし・リード 0.5 <= 目標差 2
+        s, _logs, _q = _OD.make(monkeypatch, no_acc, depth=60, lead=3.0, table=_HARD_TABLE)
+        assert s._opening_deficit_move("W")[0].gtp() == "C3"
+
+    @pytest.mark.parametrize(
+        "settings, endgame",
+        [
+            ({_P19 + "target_accuracy": 0}, False),  # 束 OFF
+            ({_P19 + "aim_jigo": True}, False),      # 持碁狙い
+            ({_P19 + "endgame_move": 55}, False),    # ヨセ（手数）
+            ({}, True),                              # ヨセ（sticky フラグ）
+        ],
+    )
+    def test_closed_cases_cost_no_query(self, monkeypatch, settings, endgame):
+        s, _logs, queries = _OD.make(monkeypatch, {**_EXT, **settings}, depth=60, table=_HARD_TABLE)
+        if endgame:
+            s.game._enigma19plus_endgame = True
+        assert s._opening_deficit_move("W") is None and queries == []
+
+    def test_window_extended_hook(self, monkeypatch):
+        s, _logs, _q = _OD.make(monkeypatch, _EXT, depth=60)
+        assert s._window_extended("W", 0.5) is True
+        assert s._window_extended("W", None) is False
+        base = Enigma19Strategy(_v3_game(), {})
+        assert base._window_extended("W", 10.0) is False and base._accuracy_state("W") == (False, None)
+
+    def test_accuracy_state(self):
+        game = types.SimpleNamespace(
+            current_node=types.SimpleNamespace(nodes_from_root=[]), katrain=types.SimpleNamespace(log=lambda *a, **k: None)
+        )
+        p = _P19
+        assert Enigma19PlusStrategy(game, {})._accuracy_state("W") == (False, None)
+        assert Enigma19PlusStrategy(game, {p + "target_accuracy": 50})._accuracy_state("W") == (True, None)
+        assert Enigma19PlusStrategy(game, {p + "surplus_trap_max_loss": 12.0})._accuracy_state("W") == (True, None)
+        assert Enigma19PlusStrategy(game, {p + "forced_hp_guard": 0.9})._accuracy_state("W") == (False, None)
+
+
+class TestV3DeferExtension:
+    def test_defer_extends_with_the_deficit_and_the_underdog_window(self, monkeypatch):
+        for depth in (50, 105):  # 序盤の劣勢の窓（50）の後・劣勢演出の罠の窓（100）の後
+            s, _logs, queries = _OD.make(monkeypatch, _DEFER_ON, depth=depth, lead=0.5)
+            assert s._defer_opening_deficit_for_underdog("W") is True, depth
+            assert queries == []
+            s, _logs, _q = _OD.make(monkeypatch, {**_DEFER_ON, **_NO_EXTEND}, depth=depth, lead=0.5)
+            assert s._defer_opening_deficit_for_underdog("W") is False, depth
+        s, _logs, _q = _OD.make(monkeypatch, _DEFER_ON, depth=60, lead=-2.5)
+        assert s._defer_opening_deficit_for_underdog("W") is False  # 延長区間の stop 2 目
+
+
+class TestV3UnderdogExtensionEndToEnd:
+    def test_underdog_trap_is_played_past_its_window(self):
+        late = {**_UD_ON, _P13 + "underdog_until_move": 20, _P13 + "opening_deficit_until_move": 20}
+        s, logs = _deferred_strategy(late)  # 30 手目・黒 +3 目・正確度の記録なし
+        assert s.generate_move()[0].gtp() == "G7"
+        assert any("Underdog: window extended past move 20 (lead 3.00)" in m for m in logs)
+        assert any("Underdog: played G7" in m for m in logs)
+
+    def test_closed_extension_keeps_the_old_window(self):
+        late = {
+            **_UD_ON, _P13 + "underdog_until_move": 20, _P13 + "opening_deficit_until_move": 20,
+            _P13 + "target_accuracy": 0, _P13 + "forced_hp_guard": 0.9, _P13 + "target_score": 5.0,
+        }
+        s, logs = _deferred_strategy(late)  # 正確度の目標なし・リード 3 <= 目標差 5
+        s.generate_move()
+        assert not any("extended" in m for m in logs)
+        assert not any("Underdog: played" in m for m in logs)
+
+    def test_base_enigma_never_extends(self):
+        s, logs = _UD._underdog_strategy(Enigma13Strategy, "enigma13", {"enigma13_underdog_until_move": 20})
+        s.generate_move()
+        assert not any("extended" in m or "Underdog: played" in m for m in logs)

@@ -1,0 +1,22 @@
+#### forced_hp_guard 0.90
+== deficit-swap-stock-real-20261220.json: turns 184 (best hp >= 0.90: 0 skipped)  limit 25.0  max_loss 15.0
+  Task A (d2bd921f): fires 49  loss 2.83  E 1.97  find 0.151  own_hp 0.249  loss>=3.5 15  loss>6 2  hp<10% 12  hp<5% 0  find>=0.5 2  find>=0.7 0  break(bestE>=1, E<0.7b) 0
+  Task B (now)     : fires 58  loss 2.91  E 2.05  find 0.161  own_hp 0.216  loss>=3.5 18  loss>6 4  hp<10% 21  hp<5% 0  find>=0.5 2  find>=0.7 0  break(bestE>=1, E<0.7b) 0
+  A -> B: changed 4  no longer fires 0  newly fires 9
+  newly fired: loss 2.11  E 1.96  find 0.191  own_hp 0.087
+== deficit-swap-stock-13-real-20261220.json: turns 335 (best hp >= 0.90: 0 skipped)  limit 10.0  max_loss 8.0
+  Task A (d2bd921f): fires 107  loss 1.91  E 1.44  find 0.173  own_hp 0.280  loss>=3.5 19  loss>6 4  hp<10% 22  hp<5% 0  find>=0.5 1  find>=0.7 0  break(bestE>=1, E<0.7b) 0
+  Task B (now)     : fires 132  loss 2.03  E 1.43  find 0.186  own_hp 0.232  loss>=3.5 27  loss>6 7  hp<10% 51  hp<5% 0  find>=0.5 2  find>=0.7 0  break(bestE>=1, E<0.7b) 0
+  A -> B: changed 8  no longer fires 0  newly fires 25
+  newly fired: loss 2.08  E 1.16  find 0.223  own_hp 0.081
+#### forced_hp_guard 0.95
+== deficit-swap-stock-real-20261220.json: turns 184 (best hp >= 0.95: 0 skipped)  limit 25.0  max_loss 15.0
+  Task A (d2bd921f): fires 49  loss 2.83  E 1.97  find 0.151  own_hp 0.249  loss>=3.5 15  loss>6 2  hp<10% 12  hp<5% 0  find>=0.5 2  find>=0.7 0  break(bestE>=1, E<0.7b) 0
+  Task B (now)     : fires 58  loss 2.91  E 2.05  find 0.161  own_hp 0.216  loss>=3.5 18  loss>6 4  hp<10% 21  hp<5% 0  find>=0.5 2  find>=0.7 0  break(bestE>=1, E<0.7b) 0
+  A -> B: changed 4  no longer fires 0  newly fires 9
+  newly fired: loss 2.11  E 1.96  find 0.191  own_hp 0.087
+== deficit-swap-stock-13-real-20261220.json: turns 335 (best hp >= 0.95: 0 skipped)  limit 10.0  max_loss 8.0
+  Task A (d2bd921f): fires 107  loss 1.91  E 1.44  find 0.173  own_hp 0.280  loss>=3.5 19  loss>6 4  hp<10% 22  hp<5% 0  find>=0.5 1  find>=0.7 0  break(bestE>=1, E<0.7b) 0
+  Task B (now)     : fires 132  loss 2.03  E 1.43  find 0.186  own_hp 0.232  loss>=3.5 27  loss>6 7  hp<10% 51  hp<5% 0  find>=0.5 2  find>=0.7 0  break(bestE>=1, E<0.7b) 0
+  A -> B: changed 8  no longer fires 0  newly fires 25
+  newly fired: loss 2.08  E 1.16  find 0.223  own_hp 0.081
