@@ -3983,6 +3983,8 @@ class Enigma9Strategy(AIStrategy):
             f"own_hp={pick['own_hp']:.3f} vs best {entries[0]['own_hp']:.3f}, wr={wr_txt}) instead of {best_gtp}"
         )
         self.ring_decision = {"kind": "natural", "phase": "opening", "trap": False}
+        if not self._opening_fast():  # 序盤を速く打つ窓は補充（_opening_backfill_worker）の空き時間を潰さない
+            self._start_ponder(pick["gtp"], probes.get(pick["gtp"]), player)
         return (
             Move.from_gtp(pick["gtp"], player=player),
             f"{self.LABEL}: natural opening move {pick['gtp']} (verified loss {pick['loss']:.2f}, "
@@ -4288,7 +4290,92 @@ class Enigma9Strategy(AIStrategy):
             def cancelled():
                 return getattr(game, "_enigma_ponder_gen", 0) != gen
 
+            report_warm = self._report_lowering_active()
+
+            def issue_wave2_report(reply, done):
+                # 束 ON（第2世代 Task 4）: 次の手番の `_generate_move` は最初に親 humanSL（8v）を撃ち、その humanPolicy で
+                # 通常解析に居ない 9段候補を注入して子局面を読む。親 humanSL を同条件で先に温め、返った humanPolicy で
+                # 注入候補も wave2 に足す。done() はどの経路（取り消し・エラー・humanPolicy 欠損・対象なし・全完了）でも
+                # ちょうど 1 回だけ呼ぶ＝PonderLanes のレーンを漏らさない（漏れると後ろの own ジョブが飢える）
+                analysis = root_results.get(reply)
+                base_targets = list(self._ponder_wave2_targets(analysis, player) or [])
+                if cancelled():
+                    done()
+                    return
+                child = children[reply]
+                infos = sorted((analysis or {}).get("moveInfos") or [], key=lambda d: d.get("order", 10**6))
+                best_next = infos[0].get("move") if infos else None
+                finished, hp_done = [False], [False]
+
+                def finish():
+                    with state_lock:
+                        if finished[0]:
+                            return
+                        finished[0] = True
+                    done()
+
+                def on_parent_hp(result=None, partial_result=False):
+                    if partial_result:
+                        return
+                    with state_lock:
+                        if hp_done[0]:
+                            return
+                        hp_done[0] = True
+                    if cancelled():
+                        finish()
+                        return
+                    targets = list(base_targets)
+                    human = result.get("humanPolicy") if isinstance(result, dict) else None
+                    if human:
+                        child_hp_of = enigma9_hp_lookup(human, game.board_size)
+                        injected = enigma_inject_human_candidates(
+                            targets, best_next, child_hp_of, game.board_size, top_k=ENIGMA_REPORT_INJECT_TOP_K,
+                        )
+                        targets += [c["gtp"] for c in injected]
+                    if not targets:
+                        finish()
+                        return
+                    pending = [2 * len(targets)]
+
+                    def one_done(_analysis=None, partial_result=False):
+                        if partial_result:
+                            return
+                        with state_lock:
+                            pending[0] -= 1
+                            last = pending[0] == 0
+                        if last:
+                            finish()
+
+                    for g2 in targets:
+                        mv2 = Move.from_gtp(g2, player=player)
+                        engine.request_analysis(
+                            child, next_move=mv2, callback=one_done, error_callback=one_done,
+                            include_policy=False, visits=ENIGMA9_CHILD_VISITS,
+                            extra_settings={"ignorePreRootHistory": False},
+                            priority=PRIORITY_ENIGMA_PONDER,
+                        )
+                        engine.request_analysis(
+                            child, next_move=mv2, callback=one_done, error_callback=one_done,
+                            include_policy=True, visits=ENIGMA9_HP_CHILD_VISITS,
+                            extra_settings={
+                                "humanSLProfile": ENIGMA9_HUMAN_PROFILE,
+                                "ignorePreRootHistory": False,
+                            },
+                            priority=PRIORITY_ENIGMA_PONDER,
+                        )
+
+                # `_probe_children(parent_hp=True)` と同条件（ownership は明示で False＝ownerMap の有無はキャッシュキー）
+                engine.request_analysis(
+                    child, callback=on_parent_hp, error_callback=on_parent_hp,
+                    include_policy=True, ownership=False, visits=ENIGMA9_HP_CHILD_VISITS,
+                    extra_settings={"humanSLProfile": ENIGMA9_HUMAN_PROFILE, "ignorePreRootHistory": False},
+                    priority=PRIORITY_ENIGMA_PONDER,
+                )
+
             def issue_wave2(reply, done):
+                if report_warm:
+                    issue_wave2_report(reply, done)
+                    return
                 analysis = root_results.get(reply)
                 targets = self._ponder_wave2_targets(analysis, player)
                 if not targets or cancelled():
@@ -5611,6 +5698,12 @@ class EnigmaDeficitMixin(EnigmaPlusMixin):
             setattr(self, "_turn_parent_hp", stage_hp)
         else:
             probes, _ = self._probe_children([best_gtp] + natural, player)
+            # 差し替え（`_deficit_swap`）の先読みが同じ手番の子局面を使う。束 OFF の選択はこのキャッシュを読まない
+            cache = getattr(self, "_turn_probe_cache", None)
+            if cache is None:
+                cache = {}
+                setattr(self, "_turn_probe_cache", cache)
+            cache.update(probes)
         opponent = "W" if player == "B" else "B"
         entries, best_lead = [], None
         for gtp in [best_gtp] + natural:
@@ -5658,6 +5751,8 @@ class EnigmaDeficitMixin(EnigmaPlusMixin):
             f"(hp {entries[0]['own_hp']:.3f}, E={entries[0]['e']:.2f})"
         )
         self.ring_decision = {"kind": "deficit", "trap": False}
+        if not self._opening_fast():  # 序盤を速く打つ窓は補充の空き時間を潰さない
+            self._start_ponder(pick["gtp"], probes.get(pick["gtp"]), player)
         return (
             Move.from_gtp(pick["gtp"], player=player),
             f"{self.LABEL}: opening deficit move {pick['gtp']} (verified loss {pick['loss']:.2f}, lead "
@@ -5720,6 +5815,9 @@ class EnigmaDeficitMixin(EnigmaPlusMixin):
             "kind": "natural", "phase": "deficit swap", "delta_e": delta_e,
             "trap": self._ring_trap(delta_e, pick["e"], pick["find"]),
         }
+        if not self._opening_fast():  # 序盤を速く打つ窓は補充の空き時間を潰さない
+            cache = getattr(self, "_turn_probe_cache", None) or {}
+            self._start_ponder(pick["gtp"], cache.get(pick["gtp"]), player)
         return (
             Move.from_gtp(pick["gtp"], player=player),
             f"{self.LABEL}: equally hard natural move {pick['gtp']} (verified loss {pick['loss']:.2f}, expected punish {pick['e']:.2f} vs "

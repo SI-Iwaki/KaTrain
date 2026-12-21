@@ -1445,3 +1445,233 @@ class TestUnderdogNaturalnessEndToEnd:
         s, logs = _UD._underdog_strategy(_UD.Enigma13Strategy, "enigma13", {"enigma13_underdog_until_move": 50})
         assert s.generate_move()[0].gtp() == "G7"
         assert any("Underdog: played G7" in m for m in logs)
+
+
+# ---- 第2世代 Task 4: 先読みの呼び忘れ（3 か所）と wave2 の親 humanSL・注入 9段候補の温め ----
+import katrain.core.ai as _ai_mod  # noqa: E402
+from katrain.core.ai import (  # noqa: E402
+    ENIGMA9_CHILD_VISITS,
+    ENIGMA9_HP_CHILD_VISITS,
+    ENIGMA9_HUMAN_PROFILE,
+    ENIGMA_REPORT_INJECT_TOP_K,
+    Enigma9Strategy,
+)
+from katrain.core.constants import PRIORITY_ENIGMA_PONDER  # noqa: E402
+
+_E9 = _load_test_module("test_ai_enigma9.py", "_e9_helpers_task4")
+
+
+def _record_ponder(s):
+    calls = []
+    s._start_ponder = lambda gtp, probe, player: calls.append((gtp, probe, player))
+    return calls
+
+
+class TestPonderCalls:
+    @pytest.mark.parametrize("report", [False, True])
+    def test_opening_deficit_move_ponders_its_pick(self, monkeypatch, report):
+        settings = {**_OD.ON, _P19 + "target_accuracy": 50} if report else _OD.ON
+        s, _logs, _q = _OD.make(monkeypatch, settings, table=_HARD_TABLE)
+        calls = _record_ponder(s)
+        move, _reason = s._opening_deficit_move("W")
+        assert move.gtp() == ("C3" if report else "D4")
+        # 打つ手の子局面（clean + hp）を渡す。束 OFF でもその手番のキャッシュに残す（差し替えの先読みが使う）
+        assert calls == [(move.gtp(), s._turn_probe_cache[move.gtp()], "W")]
+
+    def test_opening_fast_window_keeps_the_backfill_idle_time(self, monkeypatch):
+        s, _logs, _q = _OD.make(monkeypatch, _OD.ON, table=_HARD_TABLE)
+        calls = _record_ponder(s)
+        s._opening_fast = lambda: True
+        assert s._opening_deficit_move("W")[0].gtp() == "D4"
+        assert calls == []
+
+    def _swap(self, monkeypatch, fast=False):
+        s, logs, _q = _OD.make(monkeypatch, {_P19 + "opening_humanstyle_moves": 0, **_OD.ON}, lead=20.0, table=_OD.TRAPS)
+        calls = _record_ponder(s)
+        if fast:
+            s._opening_fast = lambda: True
+        return s, s.generate_move()[0].gtp(), logs, calls
+
+    def test_deficit_swap_ponders_from_the_turn_cache(self, monkeypatch):
+        s, move, logs, calls = self._swap(monkeypatch)
+        assert move == "D4" and any("Deficit swap: played D4" in m for m in logs)
+        assert calls == [("D4", s._turn_probe_cache["D4"], "W")]
+        assert self._swap(monkeypatch, fast=True)[3] == []
+
+    def test_deficit_swap_direct_call_without_a_cache_is_safe(self, monkeypatch):
+        s, _move, _logs, calls = self._swap(monkeypatch)
+        delattr(s, "_turn_probe_cache")
+        move, _reason = s._deficit_swap("Q16", "W")
+        assert move.gtp() == "D4" and calls[-1] == ("D4", None, "W")  # probe 無し＝_start_ponder は何もしない
+
+    def test_opening_natural_move_ponders(self, monkeypatch):
+        for fast in (False, True):
+            s, logs, _q = _OD.make(monkeypatch, {_P19 + "opening_natural_loss": 1.5})
+            s.cn.candidate_moves = [
+                {"move": "Q16", "pointsLost": 0.0, "relativePointsLost": 0.0, "visits": 500, "winrate": 0.5},
+                {"move": "D4", "pointsLost": 0.3, "relativePointsLost": 0.3, "visits": 100, "winrate": 0.48},
+            ]
+            calls = _record_ponder(s)
+            s._opening_fast = lambda f=fast: f
+            move, _reason = s._opening_natural_move(Move.from_gtp("Q16", player="W"), "W")
+            assert move.gtp() == "D4", logs
+            if fast:
+                assert calls == []
+            else:
+                assert len(calls) == 1 and calls[0][0] == "D4" and calls[0][2] == "W"
+                assert calls[0][1]["clean"]["tag"] == "D4"
+
+
+class _RecEngine:
+    def __init__(self):
+        self.requests = []
+
+    def request_analysis(self, node, callback=None, error_callback=None, **kwargs):
+        self.requests.append({"node": node, "callback": callback, "error_callback": error_callback, **kwargs})
+
+    def terminate_queries(self, only_for_node=None, lock=True):
+        return None
+
+    def check_alive(self, exception_if_dead=False):
+        return True
+
+
+class _RecLanes:
+    """PonderLanes の代わり: ジョブを手で 1 本ずつ流し、ジョブごとに done() の回数を数える。"""
+
+    last = None
+
+    def __init__(self, jobs, lanes, start, cancelled):
+        self.jobs, self.start, self.cancelled = list(jobs), start, cancelled
+        self.done_counts = {}
+        _RecLanes.last = self
+
+    def run(self):
+        return None
+
+    def launch(self, job):
+        self.done_counts[job] = 0
+
+        def done():
+            self.done_counts[job] += 1
+
+        self.start(job, done)
+
+
+class _ReportPonder(Enigma9Strategy):
+    def _report_lowering_active(self):
+        return True
+
+
+_W2 = ("wave2", "E4")
+_W2_BASE = ["D5", "F4", "C4", "G5", "E3", "D3", "F6", "C6"]  # _ROOT_ANALYSIS の visits 上位 8 手
+_CHILD_HP = {"D5": 0.30, "G3": 0.20, "B5": 0.10, "A1": 0.06, "J9": 0.05, "H2": 0.04}
+
+
+def _wave2(monkeypatch, report=True, root_analysis=None, cancel_first=False):
+    monkeypatch.setattr(_ai_mod, "PonderLanes", _RecLanes)
+    game, _engine = _E9._ponder_game()
+    engine = _RecEngine()
+    game.engines = {"B": engine, "W": engine}
+    s = (_ReportPonder if report else Enigma9Strategy)(game, {})
+    probe = {
+        "clean": {"moveInfos": [{"move": "D5", "visits": 50}]},
+        "hp": {"humanPolicy": _E9._hp_array(9, _E9._REPLY_HP)},
+    }
+    s._ponder_worker(game.current_node, "E5", probe, "B", 0)
+    lanes = _RecLanes.last
+    lanes.launch(("root", "E4"))
+    engine.requests[-1]["callback"](_E9._ROOT_ANALYSIS if root_analysis is None else root_analysis, False)
+    if cancel_first:
+        game._enigma_ponder_gen = 1
+    n_before = len(engine.requests)
+    lanes.launch(_W2)
+    return game, engine, lanes, engine.requests[n_before:]
+
+
+def _probes(requests):
+    return [r for r in requests if "next_move" in r]
+
+
+class TestPonderWave2Report:
+    def test_parent_hp_is_warmed_first_under_the_real_query_conditions(self, monkeypatch):
+        _game, _engine, lanes, new = _wave2(monkeypatch)
+        assert len(new) == 1 and "next_move" not in new[0]
+        hp = new[0]
+        assert hp["node"].move.gtp() == "E4" and hp["node"].parent.move.gtp() == "E5"
+        assert hp["include_policy"] is True and hp["ownership"] is False and hp["visits"] == ENIGMA9_HP_CHILD_VISITS
+        assert hp["extra_settings"] == {"humanSLProfile": ENIGMA9_HUMAN_PROFILE, "ignorePreRootHistory": False}
+        assert hp["priority"] == PRIORITY_ENIGMA_PONDER
+        assert lanes.done_counts[_W2] == 0  # 親 humanSL が返るまでレーンを持つ
+
+    def test_injected_nine_dan_candidates_join_and_done_fires_exactly_once(self, monkeypatch):
+        _game, engine, lanes, new = _wave2(monkeypatch)
+        hp = new[0]
+        hp["callback"]({"humanPolicy": _E9._hp_array(9, _CHILD_HP)}, False)
+        probes = _probes(engine.requests)
+        injected = ["G3", "B5", "A1", "J9"]  # hp >= 0.05 の上位 4 手（D5 は既に対象・H2 は 0.04）
+        assert ENIGMA_REPORT_INJECT_TOP_K == 4
+        assert [r["next_move"].gtp() for r in probes[0::2]] == _W2_BASE + injected
+        clean, hpq = probes[0], probes[1]
+        assert clean["visits"] == ENIGMA9_CHILD_VISITS and clean["include_policy"] is False
+        assert clean["extra_settings"] == {"ignorePreRootHistory": False}
+        assert hpq["visits"] == ENIGMA9_HP_CHILD_VISITS and hpq["include_policy"] is True
+        assert all(r["node"] is hp["node"] and r["priority"] == PRIORITY_ENIGMA_PONDER for r in probes)
+        # 親 humanSL の二重の返り（callback の後の error_callback など）は無視する
+        hp["callback"]({"humanPolicy": _E9._hp_array(9, _CHILD_HP)}, False)
+        hp["error_callback"]({"error": "late"})
+        assert len(_probes(engine.requests)) == len(probes)
+        for i, r in enumerate(probes):
+            assert lanes.done_counts[_W2] == 0
+            r["callback"]({}, True)  # 途中経過は数えない
+            if i % 3 == 0:
+                r["error_callback"]({"error": "x"})
+            else:
+                r["callback"]({}, False)
+        assert lanes.done_counts[_W2] == 1
+
+    def test_partial_parent_hp_is_ignored(self, monkeypatch):
+        _game, engine, lanes, new = _wave2(monkeypatch)
+        new[0]["callback"]({"humanPolicy": _E9._hp_array(9, _CHILD_HP)}, True)
+        assert _probes(engine.requests) == [] and lanes.done_counts[_W2] == 0
+        new[0]["callback"]({"humanPolicy": _E9._hp_array(9, _CHILD_HP)}, False)
+        assert len(_probes(engine.requests)) == 2 * (len(_W2_BASE) + 4)
+
+    @pytest.mark.parametrize("how", ["error", "none", "empty", "no_policy"])
+    def test_parent_hp_failure_falls_back_to_the_base_targets(self, monkeypatch, how):
+        _game, engine, lanes, new = _wave2(monkeypatch)
+        hp = new[0]
+        if how == "error":
+            hp["error_callback"]({"error": "boom"})
+        else:
+            hp["callback"]({"none": None, "empty": {}, "no_policy": {"humanPolicy": None}}[how], False)
+        probes = _probes(engine.requests)
+        assert [r["next_move"].gtp() for r in probes[0::2]] == _W2_BASE
+        for r in probes:
+            r["callback"]({}, False)
+        assert lanes.done_counts[_W2] == 1
+
+    def test_cancel_while_the_parent_hp_is_in_flight_releases_the_lane_once(self, monkeypatch):
+        game, engine, lanes, new = _wave2(monkeypatch)
+        game._enigma_ponder_gen = 1  # 相手が着手した
+        new[0]["callback"]({"humanPolicy": _E9._hp_array(9, _CHILD_HP)}, False)
+        new[0]["error_callback"]({"error": "terminated"})
+        assert _probes(engine.requests) == [] and lanes.done_counts[_W2] == 1
+
+    def test_cancel_before_the_wave_issues_nothing(self, monkeypatch):
+        _game, _engine, lanes, new = _wave2(monkeypatch, cancel_first=True)
+        assert new == [] and lanes.done_counts[_W2] == 1
+
+    def test_nothing_to_warm_finishes_once(self, monkeypatch):
+        _game, engine, lanes, new = _wave2(monkeypatch, root_analysis={"moveInfos": [], "rootInfo": {}})
+        assert len(new) == 1  # 対象が空でも親 humanSL は温める（注入候補が出るかもしれない）
+        new[0]["callback"]({}, False)
+        assert _probes(engine.requests) == [] and lanes.done_counts[_W2] == 1
+
+    def test_report_off_wave2_is_unchanged(self, monkeypatch):
+        _game, engine, lanes, new = _wave2(monkeypatch, report=False)
+        assert all("next_move" in r for r in new)  # 親 humanSL は撃たない
+        assert [r["next_move"].gtp() for r in new[0::2]] == _W2_BASE
+        for r in new:
+            r["callback"]({}, False)
+        assert lanes.done_counts[_W2] == 1

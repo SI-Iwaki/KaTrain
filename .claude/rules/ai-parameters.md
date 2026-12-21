@@ -524,6 +524,7 @@ wave1: 応手後局面を GUI の通常解析と同条件（visits/ownership=con
 上位2手についてその top-8 候補（order 順）の子プローブ（clean 500v + humanSL 8v）を
 `_probe_children` と同条件で発行。ジョブは `enigma9_ponder_jobs` の価値順（root#1, root#2,
 wave2#1, root#3, wave2#2, root#4, root#5）を `PonderLanes` で同時3本ずつ流す。
+**難解＋の終局レポート引き下げ ON のときだけ（第2世代 Task 4・2026-12-21）**、wave2 は先に応手後局面の親 humanSL（`_probe_children(parent_hp=True)` と同条件＝8v・ownership=False）を 1 本撃ち、返った humanPolicy で通常解析に居ない 9段候補（`enigma_inject_human_candidates`・hp >= 0.05 の上位 `ENIGMA_REPORT_INJECT_TOP_K`=4 手）を対象に足してから clean + hp を発行する。done() は単発ラッチで、取り消し・エラー・humanPolicy 欠損・対象なし・全完了のどれでもちょうど 1 回（レーン漏れ＝後ろの own ジョブの飢えを防ぐ）。束 OFF の wave2 は従来のまま（`TestPonderWorker` 無変更）。同じ日に、先読みを呼んでいなかった 3 か所（序盤の劣勢 `Deficit: played`・最善手の差し替え `Deficit swap: played`・序盤の 9段委譲の自然な手 `Natural: played … (opening`）にも `_start_ponder` を足した（束の ON/OFF を問わない・`_opening_fast()` の窓では呼ばない＝補充の 0.3 秒の空きを潰さない）。序盤の劣勢は束 OFF でも子局面を `_turn_probe_cache` に残す（差し替えの先読みが使う・束 OFF の選択はこのキャッシュを読まない）。終局帯の入れ替え（`Terminal swap:`）は子局面プローブが無いので先読みしない。着手時間の計測は Task 5（`watch_flow.py`）。
 **結果は全部捨てる＝判定影響ゼロ**。
 発火は 自分=AI かつ 相手=人間 のときだけ（`_ponder_applies`。デバッグスタブ／バッチ評価／
 AI 同士では発火しない）。残骸の掃除は2段: 主経路 `Game._cancel_enigma_ponder`（**相手の

@@ -774,3 +774,67 @@
 - テスト: `tests/test_ai_enigma_report_lowering.py` の `TestUnderdogNaturalness` / `TestUnderdogNaturalnessEndToEnd`（9 件）。
   - 確かめたこと: 床の境界、自然な双子への差し替え、加点は近い罠だけを覆す、既定のビット同一（乱数 300 回）、プローブの床、束 OFF は従来どおり。
 - 計測は Task 4・5 の後にまとめて行う（Gemini の指示）。
+
+## 10. Task 4 の実装記録（2026-12-21・Claude）
+
+判定は変えない。キャッシュの温めだけ。
+
+### 10.1 先読みの呼び忘れ（3 か所）
+
+- `_start_ponder(pick, その手の子局面, player)` を、着手を返す直前に足した。
+  - 3 か所とも `if not self._opening_fast():` で囲む。序盤を速く打つ窓では、補充（`_opening_backfill_worker`）が使うエンジンの 0.3 秒の空きを潰さない（`2026-12-20-enigma-opening-fast-design.md` §3）。
+  - 束の ON/OFF は問わない。
+- 3 か所:
+  - `EnigmaDeficitMixin._opening_deficit_move`（`Deficit: played`）。
+  - `EnigmaDeficitMixin._deficit_swap`（`Deficit swap: played`）。
+    - 子局面は `getattr(self, "_turn_probe_cache", None) or {}` から取る。直接呼び出しでキャッシュが無ければ probe は None で、先読みは何もしない。
+  - `Enigma9Strategy._opening_natural_move`（序盤の 9段委譲の `Natural: played … (opening`）。
+- 序盤の劣勢は、束 OFF でも読んだ子局面を `_turn_probe_cache` に残す（getattr / setattr）。
+  - 束 OFF の選択はこのキャッシュを読まない（読むのは束 ON の分岐だけ）。だから選ぶ手は変わらない。
+- ほかの経路の先読み:
+  - 劣勢演出の罠・賭け罠・Near・勝勢の差し替え・出口・外し・最善手は、もともと先読みしている。
+  - 終局帯の入れ替え（`Terminal swap:`）は子局面プローブが無いので、先読みできない（範囲外）。
+- 依頼文の「先読みしない手番 19路 235/885・13路 142/577」は、`report-lowering-{19,13}-20261221.txt` に行としては無かった。
+  - 経路の数（序盤の劣勢＋差し替え＋序盤の自然な手）の概算と、同じ大きさ。
+
+### 10.2 wave2 の親 humanSL と注入 9段候補（束 ON のときだけ）
+
+- `report_warm = self._report_lowering_active()` が False なら、`issue_wave2` は従来のコードをそのまま通る。`tests/test_ai_enigma9.py::TestPonderWorker` は無変更で通る。
+- True のときは `issue_wave2_report` を通る。
+  1. 対象の基本は `_ponder_wave2_targets`。取り消されていれば、すぐ `done()`。
+  2. 応手後局面に、親 humanSL を 1 本撃つ。条件は `_probe_children(parent_hp=True)` と同じ（`include_policy=True`・`ownership=False`・8v・`humanSLProfile`・`ignorePreRootHistory=False`）。
+     - ownership を明示で False にするのは、ownerMap の有無が NN キャッシュのキーになるため。
+  3. 返ったら（`partial_result` は無視）、humanPolicy で `enigma_inject_human_candidates(対象, 応手後局面の最善手, …, top_k=4)` を足す。
+     - エラー・None・{}・humanPolicy 欠損なら、基本の対象だけ。
+     - 対象が空なら `done()`。
+  4. 各手に clean（500v）＋ hp（8v）を撃ち、全部返ったら `done()`。
+- ラッチは 2 つ。
+  - `hp_done`: 親 humanSL の callback と error_callback の、最初の 1 回だけを通す。
+  - `finished`: `done()` を最初の 1 回だけにする。
+  - どの経路でも、`done()` はちょうど 1 回。PonderLanes のレーンが漏れて、後ろの `own` ジョブが飢えることはない。
+- 本番との違い:
+  - 本番の注入は、shortlist・劣勢演出の罠・余剰の罠のプローブ・最善手を除いた上位 4 手（余剰が大きい手番は 6 手）。
+  - 先読みでは、wave2 の対象と最善手を除いた上位 4 手で近似した。
+  - 外れても、遊んでいた GPU の時間を使うだけ。
+
+### 10.3 テスト
+
+`tests/test_ai_enigma_report_lowering.py` の `TestPonderCalls`・`TestPonderWave2Report` に 17 件。旧コードでは 10 件が落ちる。
+
+- `TestPonderCalls`:
+  - 3 か所が、打つ手の子局面を渡して先読みする。
+  - 序盤を速く打つ窓では呼ばない。
+  - 差し替えの直接呼び出しは、キャッシュが無くても安全。
+- `TestPonderWave2Report`（`PonderLanes` をジョブごとに done を数える記録係に差し替えて確かめた）:
+  - 親 humanSL が実際のクエリと同じ条件で先に出る。
+  - 注入の 4 手が wave2 に加わり、done は 1 回。
+  - 途中結果は無視する。
+  - エラー・None・{}・humanPolicy 欠損では基本の対象だけ。
+  - 親 humanSL を待っている間の取り消しでも、wave2 の前の取り消しでも、done は 1 回。
+  - 対象が空でも done は 1 回。
+  - 束 OFF は従来どおり。
+- 関連テスト 1853 件が通る。
+
+### 10.4 計測
+
+着手時間は Task 5 で計測する（Gemini の指示）。`calibration-data/enigma-floor-first/watch_flow.py`（19路・相手の考慮 3 秒・先読みあり）で、難解（赤）手番の着手決定時間を比べる。
