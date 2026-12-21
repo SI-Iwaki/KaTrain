@@ -1,0 +1,95 @@
+== all 11 games 577 turns
+  o_off top1 40.6% acc 66.1 | E/turn 1.84 loss/turn 1.00 | t med 0.89 p95 2.91
+  n_off top1 39.9% acc 66.4 | E/turn 1.84 loss/turn 0.99 | t med 0.42 p95 1.42
+  o_on  top1 36.6% acc 64.1 | E/turn 1.90 loss/turn 1.05 | t med 0.16 p95 0.56
+  n_on  top1 38.8% acc 65.3 | E/turn 1.94 loss/turn 1.00 | t med 0.10 p95 0.30
+  n_off - o_off top1 -1.2pt (-3.7, 0.9) acc -0.4 (-3.4, 2.3) E/turn +0.00
+  n_on - o_on top1 +1.7pt (-1.4, 5.7) acc +1.0 (-1.6, 3.8) E/turn +0.04
+  o_on - o_off top1 -4.1pt (-6.2, -1.9) acc -2.4 (-7.4, 2.2) E/turn +0.06
+  n_on - n_off top1 -1.2pt (-3.5, 1.3) acc -1.0 (-3.4, 1.6) E/turn +0.10
+== depth<50 11 games 275 turns
+  o_off top1 26.9% acc 57.3 | E/turn 1.05 loss/turn 1.16 | t med 1.01 p95 3.12
+  n_off top1 25.1% acc 54.9 | E/turn 1.09 loss/turn 1.24 | t med 0.49 p95 1.49
+  o_on  top1 25.5% acc 56.6 | E/turn 1.10 loss/turn 1.18 | t med 0.15 p95 0.73
+  n_on  top1 29.5% acc 61.1 | E/turn 1.22 loss/turn 1.01 | t med 0.10 p95 0.38
+  n_off - o_off top1 -1.8pt (-5.1, 1.5) acc -2.8 (-6.4, 0.3) E/turn +0.04
+  n_on - o_on top1 +4.0pt (-1.5, 10.2) acc +4.9 (1.6, 8.3) E/turn +0.12
+  o_on - o_off top1 -1.5pt (-2.5, -0.4) acc -1.6 (-5.9, 3.0) E/turn +0.05
+  n_on - n_off top1 +4.4pt (-0.4, 8.7) acc +6.1 (3.3, 8.9) E/turn +0.13
+== depth>=50 11 games 302 turns
+  o_off top1 53.0% acc 72.4 | E/turn 2.56 loss/turn 0.85 | t med 0.82 p95 2.61
+  n_off top1 53.3% acc 74.8 | E/turn 2.51 loss/turn 0.77 | t med 0.33 p95 1.39
+  o_on  top1 46.7% acc 69.4 | E/turn 2.62 loss/turn 0.94 | t med 0.17 p95 0.44
+  n_on  top1 47.4% acc 68.0 | E/turn 2.60 loss/turn 0.99 | t med 0.10 p95 0.23
+  n_off - o_off top1 +0.8pt (-1.7, 3.2) acc +1.7 (-1.5, 5.3) E/turn -0.01
+  n_on - o_on top1 +1.3pt (-1.8, 4.9) acc -1.9 (-6.9, 4.0) E/turn -0.02
+  o_on - o_off top1 -8.5pt (-14.8, -3.0) acc -4.3 (-11.5, 1.9) E/turn +0.03
+  n_on - n_off top1 -7.9pt (-14.9, -1.3) acc -7.9 (-16.1, -0.0) E/turn +0.02
+== yose 8 games 137 turns
+  o_off top1 58.4% acc 97.1 | E/turn 1.38 loss/turn 0.09 | t med 0.77 p95 2.05
+  n_off top1 60.6% acc 98.0 | E/turn 1.36 loss/turn 0.07 | t med 0.30 p95 1.04
+  o_on  top1 50.4% acc 86.1 | E/turn 1.43 loss/turn 0.33 | t med 0.14 p95 0.31
+  n_on  top1 54.7% acc 86.1 | E/turn 1.42 loss/turn 0.32 | t med 0.09 p95 0.20
+  n_off - o_off top1 +2.1pt (-0.9, 5.3) acc +0.5 (-0.4, 1.4) E/turn +0.09
+  n_on - o_on top1 +3.4pt (0.0, 8.6) acc +0.1 (-3.5, 2.7) E/turn +0.11
+  o_on - o_off top1 -8.6pt (-16.4, -0.8) acc -7.4 (-15.5, -1.2) E/turn +0.04
+  n_on - n_off top1 -7.3pt (-15.3, -0.5) acc -7.8 (-16.2, -1.1) E/turn +0.06
+== lead -999..0 9 games 100 turns
+  o_off top1 31.0% acc 73.2 | E/turn 0.52 loss/turn 0.61 | t med 0.99 p95 3.62
+  n_off top1 32.0% acc 73.3 | E/turn 0.55 loss/turn 0.62 | t med 0.46 p95 1.31
+  o_on  top1 33.0% acc 72.5 | E/turn 0.53 loss/turn 0.61 | t med 0.15 p95 0.47
+  n_on  top1 38.0% acc 81.8 | E/turn 0.58 loss/turn 0.42 | t med 0.09 p95 0.32
+== lead 0..6 11 games 163 turns
+  o_off top1 28.8% acc 63.8 | E/turn 0.92 loss/turn 0.99 | t med 0.99 p95 2.91
+  n_off top1 27.6% acc 62.8 | E/turn 0.96 loss/turn 1.03 | t med 0.52 p95 1.50
+  o_on  top1 28.2% acc 68.4 | E/turn 0.93 loss/turn 0.87 | t med 0.16 p95 0.89
+  n_on  top1 33.1% acc 69.4 | E/turn 1.09 loss/turn 0.80 | t med 0.13 p95 0.40
+== lead 6..10 11 games 82 turns
+  o_off top1 57.3% acc 62.8 | E/turn 1.79 loss/turn 1.08 | t med 0.79 p95 2.66
+  n_off top1 50.0% acc 59.7 | E/turn 1.77 loss/turn 1.22 | t med 0.39 p95 1.21
+  o_on  top1 47.6% acc 61.9 | E/turn 1.88 loss/turn 1.11 | t med 0.11 p95 0.46
+  n_on  top1 42.7% acc 63.6 | E/turn 1.83 loss/turn 1.09 | t med 0.08 p95 0.28
+== lead 10..20 10 games 118 turns
+  o_off top1 30.5% acc 52.9 | E/turn 2.20 loss/turn 1.47 | t med 0.98 p95 2.93
+  n_off top1 33.1% acc 57.3 | E/turn 2.20 loss/turn 1.28 | t med 0.46 p95 1.48
+  o_on  top1 25.4% acc 53.2 | E/turn 2.28 loss/turn 1.45 | t med 0.15 p95 0.44
+  n_on  top1 29.7% acc 53.0 | E/turn 2.38 loss/turn 1.45 | t med 0.09 p95 0.20
+== lead 20..50 8 games 82 turns
+  o_off top1 67.1% acc 80.0 | E/turn 3.85 loss/turn 0.76 | t med 0.64 p95 2.18
+  n_off top1 64.6% acc 77.3 | E/turn 3.82 loss/turn 0.85 | t med 0.24 p95 1.01
+  o_on  top1 58.5% acc 68.2 | E/turn 4.02 loss/turn 1.23 | t med 0.18 p95 0.41
+  n_on  top1 56.1% acc 66.4 | E/turn 3.96 loss/turn 1.33 | t med 0.11 p95 0.24
+== lead 50..999 4 games 32 turns
+  o_off top1 56.2% acc 75.1 | E/turn 4.28 loss/turn 0.90 | t med 0.70 p95 1.85
+  n_off top1 62.5% acc 79.1 | E/turn 4.05 loss/turn 0.75 | t med 0.33 p95 1.48
+  o_on  top1 46.9% acc 66.7 | E/turn 4.28 loss/turn 1.28 | t med 0.22 p95 0.48
+  n_on  top1 50.0% acc 70.0 | E/turn 3.97 loss/turn 1.14 | t med 0.15 p95 0.24
+kinds {'o_off': {'other': 269, 'deficit': 120, 'trap': 147, 'natural': 34, 'underdog': 4, 'swap': 3}, 'n_off': {'other': 266, 'deficit': 128, 'trap': 150, 'natural': 26, 'underdog': 5, 'swap': 2}, 'o_on': {'other': 246, 'deficit': 117, 'trap': 153, 'fallback': 34, 'natural': 19, 'swap': 3, 'underdog': 4, 'terminal': 1}, 'n_on': {'other': 262, 'deficit': 91, 'trap': 157, 'swap': 1, 'fallback': 39, 'natural': 18, 'underdog': 9}}
+n_on turns with Surplus probes 21 | yose 19 | reserve(surplus probe) lines 27 | of which played via fallback 9
+o_on fallback+natural swaps 53, trap-destroying 24 (best E>=1: 11)
+    find>0.5 (easy) 15 (best E>=0.5: 2) | find <=.25/.25-.5/>.5 = 27/11/15 | E<0.5*min(bestE,2.5) 4 | pick E 1.39 find 0.35 loss 0.73 vs best E 1.69 find 0.28
+n_on fallback+natural swaps 57, trap-destroying 20 (best E>=1: 10)
+    find>0.5 (easy) 11 (best E>=0.5: 1) | find <=.25/.25-.5/>.5 = 36/10/11 | E<0.5*min(bestE,2.5) 2 | pick E 1.78 find 0.26 loss 1.54 vs best E 2.13 find 0.27
+paired turns 577 (old 577, new 577)
+== o_off: top1 40.6%  kinds {'deficit': 120, 'natural': 34, 'other': 269, 'swap': 3, 'trap': 147, 'underdog': 4}
+    trap (normal deviation): n 147  hp<5% 77 (52%)  <2% 57 (39%)  <0.5% 30 (20%)  >=25% 32 (22%)  mean hp 0.137
+      E 3.00  find 0.158  loss 2.03  | find>=0.5 17  small(E<0.6,find<=0.25) 15  break(best E>=0.5, E<0.7b) 3
+    all non-best moves: n 343  hp<5% 84 (24%)  <2% 60 (17%)  <0.5% 32 (9%)  >=25% 130 (38%)  mean hp 0.234
+      E 1.78  find 0.299  loss 1.68  | find>=0.5 84  small(E<0.6,find<=0.25) 30  break(best E>=0.5, E<0.7b) 25
+== n_off: top1 39.9%  kinds {'deficit': 128, 'natural': 26, 'other': 266, 'swap': 2, 'trap': 150, 'underdog': 5}
+    trap (normal deviation): n 150  hp<5% 66 (44%)  <2% 49 (33%)  <0.5% 24 (16%)  >=25% 45 (30%)  mean hp 0.185
+      E 2.72  find 0.157  loss 1.84  | find>=0.5 12  small(E<0.6,find<=0.25) 17  break(best E>=0.5, E<0.7b) 3
+    all non-best moves: n 347  hp<5% 73 (21%)  <2% 52 (15%)  <0.5% 25 (7%)  >=25% 131 (38%)  mean hp 0.243
+      E 1.72  find 0.294  loss 1.65  | find>=0.5 78  small(E<0.6,find<=0.25) 33  break(best E>=0.5, E<0.7b) 19
+== o_on: top1 36.6%  kinds {'deficit': 117, 'fallback': 34, 'natural': 19, 'other': 246, 'swap': 3, 'terminal': 1, 'trap': 153, 'underdog': 4}
+    trap (normal deviation): n 153  hp<5% 67 (44%)  <2% 51 (33%)  <0.5% 23 (15%)  >=25% 42 (27%)  mean hp 0.175
+      E 3.25  find 0.124  loss 1.96  | find>=0.5 9  small(E<0.6,find<=0.25) 16  break(best E>=0.5, E<0.7b) 3
+    all non-best moves: n 366  hp<5% 73 (20%)  <2% 54 (15%)  <0.5% 25 (7%)  >=25% 145 (40%)  mean hp 0.251
+      E 1.95  find 0.272  loss 1.66  | find>=0.5 73  small(E<0.6,find<=0.25) 31  break(best E>=0.5, E<0.7b) 31
+== n_on: top1 38.8%  kinds {'deficit': 91, 'fallback': 39, 'natural': 18, 'other': 262, 'swap': 1, 'trap': 157, 'underdog': 9}
+    trap (normal deviation): n 157  hp<5% 71 (45%)  <2% 52 (33%)  <0.5% 27 (17%)  >=25% 49 (31%)  mean hp 0.191
+      E 3.00  find 0.140  loss 1.78  | find>=0.5 12  small(E<0.6,find<=0.25) 13  break(best E>=0.5, E<0.7b) 0
+    all non-best moves: n 353  hp<5% 78 (22%)  <2% 54 (15%)  <0.5% 27 (8%)  >=25% 132 (37%)  mean hp 0.244
+      E 2.06  find 0.214  loss 1.64  | find>=0.5 42  small(E<0.6,find<=0.25) 34  break(best E>=0.5, E<0.7b) 12
+on move changed in 170 turns (old played best 45, new plays best 39)
+  kind old->new: trap->trap 30, deficit->deficit 23, deficit->other 20, trap->other 11, other->other 10, other->trap 10, other->fallback 8, deficit->trap 6, trap->fallback 6, natural->other 5, other->deficit 4, fallback->other 4, other->natural 4, fallback->trap 4, trap->deficit 3, fallback->fallback 3, fallback->deficit 2, deficit->underdog 2, deficit->fallback 2, natural->trap 2, trap->natural 2, swap->underdog 1, underdog->trap 1, deficit->natural 1, swap->other 1, natural->deficit 1, underdog->underdog 1, fallback->underdog 1, swap->trap 1, terminal->other 1

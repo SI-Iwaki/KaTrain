@@ -1,0 +1,36 @@
+#### report-lowering-13ud50-old-20261221.json  turns 577
+  all    n=577 off 40.6% off2 41.8% on 36.6% | on-off2 -5.0pt (-7.1, -2.8) | on-off -4.1pt (-6.2, -1.9)
+  window n=275 off 26.9% off2 28.4% on 25.5% | on-off2 -2.9pt (-4.7, -1.1) | on-off -1.5pt (-2.5, -0.4)
+  after  n=302 off 53.0% off2 54.0% on 46.7% | on-off2 -8.6pt (-15.0, -2.2) | on-off -8.5pt (-14.9, -3.1)
+  underdog plays 4 | hp<1% 2 hp<10% 4 | hp [0.002, 0.002, 0.03, 0.051]
+  deficit plays 117 | find>=0.5 38 | E 1.06 | loss 1.99 | hp med 0.209
+  breaks (fallback/natural/deficit, best_E>=1, E<0.7 best_E) 18 | trap n 153 hp<5% 67 hp<2% 51 mean hp 0.175 | E/turn on 1.90 off2 1.86
+    deficit   n 117 E 1.06 find 0.380 find>=0.5 38 >=0.7 20 | break(bestE>=1,E<0.7b)  7 break(TRAP_KEEP_13)  9 | hp<1% 0
+    fallback  n  34 E 1.91 find 0.299 find>=0.5  8 >=0.7  6 | break(bestE>=1,E<0.7b)  4 break(TRAP_KEEP_13)  0 | hp<1% 0
+    natural   n  19 E 0.45 find 0.438 find>=0.5  8 >=0.7  4 | break(bestE>=1,E<0.7b)  7 break(TRAP_KEEP_13)  4 | hp<1% 0
+    underdog  n   4 E 2.17 find 0.104 find>=0.5  0 >=0.7  0 | break(bestE>=1,E<0.7b)  0 break(TRAP_KEEP_13)  0 | hp<1% 2
+    trap      n 153 E 3.25 find 0.124 find>=0.5  9 >=0.7  6 | break(bestE>=1,E<0.7b)  2 break(TRAP_KEEP_13)  1 | hp<1% 36
+#### report-lowering-13ud50-task3-20261221.json  turns 577
+  all    n=577 off 39.3% off2 40.6% on 37.8% | on-off2 -2.6pt (-5.1, -0.5) | on-off -1.4pt (-3.7, +0.3)
+  window n=275 off 26.9% off2 26.9% on 29.1% | on-off2 +2.2pt (-0.7, +5.1) | on-off +2.2pt (-1.1, +4.7)
+  after  n=302 off 50.7% off2 53.0% on 45.7% | on-off2 -8.3pt (-14.3, -3.6) | on-off -6.0pt (-12.6, -0.5)
+  underdog plays 15 | hp<1% 7 hp<10% 15 | hp [0.001, 0.001, 0.001, 0.002, 0.002, 0.004, 0.004, 0.013, 0.029, 0.044, 0.053, 0.056, 0.056, 0.078, 0.089]
+  deficit plays 91 | find>=0.5 3 | E 1.29 | loss 1.71 | hp med 0.184
+  breaks (fallback/natural/deficit, best_E>=1, E<0.7 best_E) 7 | trap n 158 hp<5% 76 hp<2% 58 mean hp 0.165 | E/turn on 1.95 off2 1.85
+    deficit   n  91 E 1.29 find 0.203 find>=0.5  3 >=0.7  0 | break(bestE>=1,E<0.7b)  0 break(TRAP_KEEP_13)  1 | hp<1% 0
+    fallback  n  39 E 2.82 find 0.148 find>=0.5  4 >=0.7  1 | break(bestE>=1,E<0.7b)  6 break(TRAP_KEEP_13)  2 | hp<1% 0
+    natural   n  15 E 0.17 find 0.526 find>=0.5  6 >=0.7  4 | break(bestE>=1,E<0.7b)  1 break(TRAP_KEEP_13)  2 | hp<1% 0
+    underdog  n  15 E 2.22 find 0.092 find>=0.5  0 >=0.7  0 | break(bestE>=1,E<0.7b)  0 break(TRAP_KEEP_13)  0 | hp<1% 7
+    trap      n 158 E 2.90 find 0.137 find>=0.5 10 >=0.7  3 | break(bestE>=1,E<0.7b)  2 break(TRAP_KEEP_13)  0 | hp<1% 48
+#### report-lowering-13ud50-v2final-20261221.json  turns 577
+  all    n=577 off 39.9% off2 40.0% on 38.8% | on-off2 -1.3pt (-4.2, +1.8) | on-off -1.2pt (-3.5, +1.2)
+  window n=275 off 25.1% off2 25.8% on 29.5% | on-off2 +3.6pt (-0.7, +8.0) | on-off +4.4pt (+0.0, +8.4)
+  after  n=302 off 53.3% off2 53.0% on 47.4% | on-off2 -7.3pt (-14.1, -1.0) | on-off -7.9pt (-14.9, -1.3)
+  underdog plays 9 | hp<1% 0 hp<10% 9 | hp [0.013, 0.025, 0.029, 0.033, 0.051, 0.057, 0.061, 0.067, 0.08]
+  deficit plays 91 | find>=0.5 3 | E 1.42 | loss 1.78 | hp med 0.177
+  breaks (fallback/natural/deficit, best_E>=1, E<0.7 best_E) 10 | trap n 157 hp<5% 71 hp<2% 52 mean hp 0.191 | E/turn on 1.94 off2 1.83
+    deficit   n  91 E 1.42 find 0.200 find>=0.5  3 >=0.7  2 | break(bestE>=1,E<0.7b)  0 break(TRAP_KEEP_13)  1 | hp<1% 0
+    fallback  n  39 E 2.52 find 0.148 find>=0.5  2 >=0.7  1 | break(bestE>=1,E<0.7b)  9 break(TRAP_KEEP_13)  1 | hp<1% 0
+    natural   n  18 E 0.17 find 0.495 find>=0.5  9 >=0.7  5 | break(bestE>=1,E<0.7b)  1 break(TRAP_KEEP_13)  1 | hp<1% 0
+    underdog  n   9 E 2.22 find 0.112 find>=0.5  0 >=0.7  0 | break(bestE>=1,E<0.7b)  0 break(TRAP_KEEP_13)  0 | hp<1% 0
+    trap      n 157 E 3.00 find 0.140 find>=0.5 12 >=0.7  6 | break(bestE>=1,E<0.7b)  0 break(TRAP_KEEP_13)  0 | hp<1% 38
