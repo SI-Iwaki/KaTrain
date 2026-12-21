@@ -1,6 +1,7 @@
 """難解＋13/19路の「終局レポート引き下げ」（target_accuracy / surplus_trap_max_loss / forced_hp_guard）を、打たれた棋譜の同じ局面で比べる。
 
     PYTHONPATH=. python report_lowering_stock.py --size 19 --out OUT.json SGF:COLOR [SGF:COLOR ...]   # KataGo 起動あり
+    PYTHONPATH=. python report_lowering_stock.py --size 13 --out OUT.json --set enigma13plus_underdog_until_move=50 -- SGF:COLOR ...  # 全腕の設定を上書き
     python report_lowering_stock.py --report OUT.json                                                # 保存した結果の簡易集計
     python report_lowering_agg.py 19 OUT.json [...]                                                  # 本集計（局ごとの差と区間）
 
@@ -48,6 +49,7 @@ def main():
     ap.add_argument("--out")
     ap.add_argument("--size", type=int, default=19, choices=(13, 19))
     ap.add_argument("--report")
+    ap.add_argument("--set", nargs="*", default=[], help="key=val をローカル設定に上書き（全腕共通）")
     a = ap.parse_args()
     if a.report:
         return report(json.load(open(a.report, encoding="utf-8")))
@@ -72,6 +74,14 @@ def main():
     strategy = {13: AI_ENIGMA_13_PLUS, 19: AI_ENIGMA_19_PLUS}[a.size]
     stub = KaTrainStub(os.path.expanduser(os.path.join(DATA_FOLDER, "config.json")), debug_level=1, quiet=True)
     base = dict(stub.config(f"ai/{strategy}"))
+    for kv in a.set:
+        k, v = kv.split("=", 1)
+        try:
+            v = float(v) if "." in v else int(v)
+        except ValueError:
+            pass
+        base[k] = v
+    print("override:", {kv.split("=")[0]: base[kv.split("=")[0]] for kv in a.set}, flush=True)
     arms = {k: {**base, **v} for k, v in arm_settings(a.size).items()}
     thresholds = stub.config("trainer/eval_thresholds")
     engine = KataGoEngine(stub, stub.config("engine"))
@@ -156,6 +166,8 @@ def main():
                         "kind": next((k for m, k in KINDS if m in text), "other"),
                         "t": round(time.time() - t, 2),
                         "active": s._report_lowering_active(),
+                        "surplus": text.count("] Surplus: lead="),
+                        "reserve_sp": text.count("surplus probe"),
                     }
                 rec["yose"] = bool(getattr(game, f"_enigma{a.size}plus_endgame", False))
                 moves = [

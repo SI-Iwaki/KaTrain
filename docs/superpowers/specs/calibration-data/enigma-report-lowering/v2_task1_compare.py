@@ -1,6 +1,7 @@
 """難解＋ 第2世代 Task 1 の前後比較（KataGo 不要）: 旧コードの report_lowering_stock 結果と新コードの結果を、同じ局面（game, depth）で並べる。
 
     python v2_task1_compare.py 13 report-lowering-13-20261221.json report-lowering-13-v2t1-20261221.json
+    python v2_task1_compare.py 19 --old report-lowering-19-smoke-20261221.json report-lowering-19a-20261221.json report-lowering-19b-20261221.json --new report-lowering-19a-v2t1-20261221.json report-lowering-19b-v2t1-20261221.json
 
 腕の名前は 旧 off/on → o_off/o_on、新 off/on → n_off/n_on。OFF はコード上ビット同一なので n_off − o_off が探索の揺れの物差し。
 局ごとの差の平均と、局を単位にしたブートストラップの 95% 区間を出す（report_lowering_agg.py と同じ式）。標準出力は ASCII のみ。
@@ -14,8 +15,13 @@ import sys
 
 size = int(sys.argv[1])
 W = {13: 50, 19: 110}[size]
-old = json.load(open(sys.argv[2], encoding="utf-8"))["rows"]
-new = json.load(open(sys.argv[3], encoding="utf-8"))["rows"]
+if "--old" in sys.argv:
+    i, j = sys.argv.index("--old"), sys.argv.index("--new")
+    old_files, new_files = sys.argv[i + 1 : j], sys.argv[j + 1 :]
+else:
+    old_files, new_files = [sys.argv[2]], [sys.argv[3]]
+old = [r for f in old_files for r in json.load(open(f, encoding="utf-8"))["rows"]]
+new = [r for f in new_files for r in json.load(open(f, encoding="utf-8"))["rows"]]
 key = lambda r: (r["game"], r["depth"])
 O = {key(r): r for r in old}
 rows = [(O[key(r)], r) for r in new if key(r) in O]
