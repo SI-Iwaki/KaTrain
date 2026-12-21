@@ -2150,18 +2150,8 @@ ENIGMA_DEFICIT_REPORT_CLEAR_MIN_HP = 0.04   # 最善手が 9段の本命（CLEAR
 ENIGMA_DEFICIT_REPORT_HARD_E_RATIO = 0.20   # 難しい手に要る E >= これ × 損（同 HARD_E_RATIO 0.30）
 # 第3世代 Task B（同 §4.1(a)）: レポート引き下げ ON・ヨセ前・持碁狙いでない手番で、正確度が目標に届いていないかリードが目標差を
 # 超えている間は、序盤の劣勢と劣勢演出の罠の窓を設定の手数の後も閉じない（延長区間）。延長区間の序盤の劣勢は負けすぎないよう絞る
-# 仕上げパッチ（2026-12-22・spec 2026-12-21-enigma-plus-v3-competitive-lowering-design.md §7.1）: 延長区間のブレーキをリード側に置く。stop は「リード <= −stop で止める」、
-# limit は「正しく応じられた後のリード >= −limit」の符号のまま負値と 0 を入れる＝リード +1.5 目以下で止め、応じられた後も
-# マイナスへは落とさない（旧 2.0 / 3.0 は 2 目の劣勢まで削った＝19路の自己対局で 110 手にリードしていた 3 局を落とした形）。
-# 延長区間でマイナスへ踏み込むのは「引っかかればリードが残る」劣勢演出の罠だけ
-ENIGMA_DEFICIT_EXTEND_STOP = -1.5   # 延長区間の実効 stop = min(opening_deficit_stop, これ)＝リード +1.5 目以下で止める
-ENIGMA_DEFICIT_EXTEND_LIMIT = 0.0   # 延長区間の実効 limit = min(opening_deficit_limit, これ)＝応じられた後のリード >= 0
-# 大劣勢の cap 締め（同 §7.2）: レポート引き下げ ON・持碁狙いでない手番で、着手前リードが LEAD 以下に沈んでいたら通常の罠探索の
-# cap を CAP までに絞る（負けた碁で 5〜22 目の罠を続けて −30 目まで崩れるのを止める。−5 目以内の接戦・微劣勢は従来どおり）
-ENIGMA_REPORT_DEEP_BEHIND_LEAD_13 = -6.0
-ENIGMA_REPORT_DEEP_BEHIND_CAP_13 = 3.0
-ENIGMA_REPORT_DEEP_BEHIND_LEAD_19 = -8.0
-ENIGMA_REPORT_DEEP_BEHIND_CAP_19 = 4.0
+ENIGMA_DEFICIT_EXTEND_STOP = 2.0    # 延長区間の実効 stop = min(opening_deficit_stop, これ)
+ENIGMA_DEFICIT_EXTEND_LIMIT = 3.0   # 延長区間の実効 limit = min(opening_deficit_limit, これ)
 # 最善手の差し替え（同 spec §8）: 窓の中で結局最善手を打つ手番だけ、受けにくさを落とさずに替えられる自然な手へ替える。
 # 大きい罠どうしなら、リードが前者以上のとき損は後者まで（ユーザーの決定＝勝勢なら自然な罠で 10 目の損も可）、届かなければ 2 目まで
 ENIGMA_DEFICIT_SWAP_WINNING_LEAD = 15.0
@@ -3840,10 +3830,6 @@ class Enigma9Strategy(AIStrategy):
 
     # True なら、劣勢でも罠と外しを続ける（下の `_winrate_floor` とヨセの予算）。基底は False＝従来どおり最善手で粘る
     TRAPS_WHEN_BEHIND = False
-    # 大劣勢の cap 締め（難解＋第3世代の仕上げ・spec 2026-12-21-enigma-plus-v3-competitive-lowering-design.md §7.2）: レポート引き下げ ON・持碁狙いでない手番で、
-    # 着手前リードが DEEP_BEHIND_LEAD 以下なら通常の罠探索の cap を DEEP_BEHIND_CAP までに絞る。基底は None＝ビット同一
-    DEEP_BEHIND_LEAD = None
-    DEEP_BEHIND_CAP = None
 
     def _winrate_floor(self, player):
         """外す手に要る着手後勝率の下限（`min_winrate`）。`TRAPS_WHEN_BEHIND` の戦略は、負けている手番（root 勝率 50% 未満）で 0。
@@ -4872,21 +4858,6 @@ class Enigma9Strategy(AIStrategy):
                         f"{target:.1f}), playing best move."
                     )
 
-        # ---- 大劣勢の cap 締め（難解＋13/19路・レポート引き下げ ON のみ・spec 2026-12-21-enigma-plus-v3-competitive-lowering-design.md §7.2）----
-        # 着手前リード（ヨセはヨセ予算のリード、ヨセ前は通常解析 root）が DEEP_BEHIND_LEAD 以下に沈んだ手番は、通常の罠探索の
-        # cap を DEEP_BEHIND_CAP までに絞る（ヨセの「負けているので max_loss まで払う」も同じ）。余剰リードの罠・捨て身の罠・
-        # 劣勢演出の罠はリードが無いので開かない。持碁狙いは自分の cap 締めがある。束 OFF と基底は通らない＝ビット同一
-        deep_lead = yose_lead if in_yose else lead_now
-        if (
-            self.DEEP_BEHIND_CAP is not None and deep_lead is not None and not aim_jigo
-            and deep_lead <= self.DEEP_BEHIND_LEAD + 1e-9 and cap > self.DEEP_BEHIND_CAP
-            and self._report_lowering_active()
-        ):
-            self._log(
-                f"Deep behind: lead {deep_lead:.2f} <= {self.DEEP_BEHIND_LEAD:.1f} -> cap {cap:.2f} -> {self.DEEP_BEHIND_CAP:.2f}"
-            )
-            cap = self.DEEP_BEHIND_CAP
-
         # ---- 接戦の損の重み（難解＋ `close_cost_weight`・既定 1.0＝OFF・ヨセ前のみ）----
         # net の損失項の重みを min(cost_weight, price) に下げる＝損を軽く数えて、接戦でも罠に払いやすくする
         # （spec 2026-12-17-enigma-best-reduction-design.md。13路の反実仮想 2026-11-16 で price 0.5 は接戦の
@@ -5801,8 +5772,7 @@ class EnigmaDeficitMixin(EnigmaPlusMixin):
         打つ手（`ENIGMA9_NATURAL_FORCED_HP` 以上）の手番は見送る。窓の外・OFF・リードが stop まで沈んだ手番は追加クエリ 0 本。
         調べた候補は `_deficit_entries` に残し、結局最善手を打つ手番の `_deficit_swap` が使う（追加クエリ 0 本）。
         レポート引き下げ ON は設定の手数の後も、`_window_extended` が真の間は続ける（延長区間・第3世代 Task B）。
-        延長区間は stop を ENIGMA_DEFICIT_EXTEND_STOP、limit を ENIGMA_DEFICIT_EXTEND_LIMIT までに絞る（仕上げパッチ §7.1 から
-        リード +1.5 目以下で止め、正しく応じられた後のリードは 0 以上＝延長区間ではマイナスへ削らない）。
+        延長区間は stop を ENIGMA_DEFICIT_EXTEND_STOP、limit を ENIGMA_DEFICIT_EXTEND_LIMIT までに絞る。
         """
         self._deficit_entries = []
         depth = self.cn.depth
@@ -6039,8 +6009,6 @@ class Enigma13PlusStrategy(EnigmaDeficitMixin, Enigma13Strategy):
     SURPLUS_RESERVE = ENIGMA_REPORT_SURPLUS_RESERVE_13
     SURPLUS_LOW_RESERVE = ENIGMA_REPORT_SURPLUS_LOW_RESERVE_13
     TRAP_KEEP = ENIGMA_REPORT_TRAP_KEEP_13  # 13路は要求 E に天井（<= 1.25）・受けやすい手の禁止は維持（2026-12-21）
-    DEEP_BEHIND_LEAD = ENIGMA_REPORT_DEEP_BEHIND_LEAD_13  # 大劣勢の cap 締め（−6 目以下で cap 3 目・2026-12-22）
-    DEEP_BEHIND_CAP = ENIGMA_REPORT_DEEP_BEHIND_CAP_13
     SETTING_DEFAULTS = {
         **Enigma13Strategy.SETTING_DEFAULTS,
         **EnigmaPlusMixin.PLUS_DEFAULTS,
@@ -6107,8 +6075,6 @@ class Enigma19PlusStrategy(EnigmaDeficitMixin, Enigma19Strategy):
     KEY_PREFIX = "enigma19plus"
     LABEL = "Enigma19Plus"
     TRAP_KEEP = ENIGMA_REPORT_TRAP_KEEP_19  # 19路は要求 E に天井（<= 1.8）・受けやすい手の禁止（2026-12-21）
-    DEEP_BEHIND_LEAD = ENIGMA_REPORT_DEEP_BEHIND_LEAD_19  # 大劣勢の cap 締め（−8 目以下で cap 4 目・2026-12-22）
-    DEEP_BEHIND_CAP = ENIGMA_REPORT_DEEP_BEHIND_CAP_19
     SETTING_DEFAULTS = {
         **Enigma19Strategy.SETTING_DEFAULTS,
         **EnigmaPlusMixin.PLUS_DEFAULTS,
