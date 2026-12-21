@@ -26,3 +26,35 @@
   task1 -> task2: changed 186 (dev->best 63, best->dev 21, dev->other dev 102)
   user-swapped deviations (24): task1 no longer plays the logged move 13, plays the user's move 4
   user-swapped deviations (24): task2 no longer plays the logged move 19, plays the user's move 7
+
+#### same, with locality prox converted to the current local sigma (19: 5.0, 13: 1.0)
+== 19: prox rescaled to sigma 5.0 (logged sigma per file {3: 6, 4: 1}); (net reconstructed with the logged prox)
+== 19: rows 348  reconstructed 347 (bad fit 1)  w_own=0 (yose) 2
+  replay of logged net: 341/347 turns match the logged move
+  logged  dev 218/347 (62.8%)  hp<5% 139 (63.8%)  <2% 116 (53.2%)  <0.5% 81 (37.2%)  >=25% 28 (12.8%)  mean hp 0.097
+          dev: E 3.66 find 0.085 vloss 3.60  | all turns: E 2.92 vloss 2.26  | E<best 3  break(best>=0.5,E<0.7b) 0  routes {'cheap': 13, 'dE': 205}
+          small tricks (E<0.60, find<=0.25) 9  ring trap: old rule 184 / report rule 187
+  task1   dev 197/347 (56.8%)  hp<5% 80 (40.6%)  <2% 37 (18.8%)  <0.5% 0 (0.0%)  >=25% 35 (17.8%)  mean hp 0.147
+          dev: E 3.21 find 0.119 vloss 2.88  | all turns: E 2.56 vloss 1.64  | E<best 9  break(best>=0.5,E<0.7b) 0  routes {'cheap': 17, 'dE': 172, 'abs': 8}
+          small tricks (E<0.60, find<=0.25) 11  ring trap: old rule 143 / report rule 152
+  task2   dev 187/347 (53.9%)  hp<5% 51 (27.3%)  <2% 23 (12.3%)  <0.5% 0 (0.0%)  >=25% 64 (34.2%)  mean hp 0.230
+          dev: E 3.26 find 0.104 vloss 2.76  | all turns: E 2.54 vloss 1.49  | E<best 5  break(best>=0.5,E<0.7b) 0  routes {'cheap': 14, 'dE': 169, 'abs': 4}
+          small tricks (E<0.60, find<=0.25) 10  ring trap: old rule 142 / report rule 151
+  task1 -> task2: changed 59 (dev->best 21, best->dev 11, dev->other dev 27)
+  user-swapped deviations (6): task1 no longer plays the logged move 5, plays the user's move 1
+  user-swapped deviations (6): task2 no longer plays the logged move 6, plays the user's move 1
+== 13: prox rescaled to sigma 1.0 (logged sigma per file {3: 20, 2: 1, 4: 2}); (net reconstructed with the logged prox)
+== 13: rows 927  reconstructed 926 (bad fit 1)  w_own=0 (yose) 164
+  replay of logged net: 892/926 turns match the logged move
+  logged  dev 547/926 (59.1%)  hp<5% 337 (61.6%)  <2% 253 (46.3%)  <0.5% 152 (27.8%)  >=25% 76 (13.9%)  mean hp 0.111
+          dev: E 2.01 find 0.169 vloss 1.59  | all turns: E 1.78 vloss 0.94  | E<best 34  break(best>=0.5,E<0.7b) 3  routes {'dE': 429, 'cheap': 118}
+          small tricks (E<0.60, find<=0.25) 76  ring trap: old rule 326 / report rule 323
+  task1   dev 505/926 (54.5%)  hp<5% 272 (53.9%)  <2% 189 (37.4%)  <0.5% 94 (18.6%)  >=25% 88 (17.4%)  mean hp 0.133
+          dev: E 2.01 find 0.165 vloss 1.46  | all turns: E 1.71 vloss 0.80  | E<best 27  break(best>=0.5,E<0.7b) 1  routes {'dE': 398, 'cheap': 103, 'abs': 4}
+          small tricks (E<0.60, find<=0.25) 71  ring trap: old rule 299 / report rule 297
+  task2   dev 477/926 (51.5%)  hp<5% 199 (41.7%)  <2% 140 (29.4%)  <0.5% 76 (15.9%)  >=25% 132 (27.7%)  mean hp 0.190
+          dev: E 2.14 find 0.158 vloss 1.47  | all turns: E 1.71 vloss 0.76  | E<best 11  break(best>=0.5,E<0.7b) 0  routes {'cheap': 95, 'dE': 379, 'abs': 3}
+          small tricks (E<0.60, find<=0.25) 44  ring trap: old rule 301 / report rule 300
+  task1 -> task2: changed 129 (dev->best 46, best->dev 18, dev->other dev 65)
+  user-swapped deviations (24): task1 no longer plays the logged move 16, plays the user's move 5
+  user-swapped deviations (24): task2 no longer plays the logged move 19, plays the user's move 7

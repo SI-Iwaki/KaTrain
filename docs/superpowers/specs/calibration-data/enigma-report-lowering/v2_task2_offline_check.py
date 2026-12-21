@@ -63,8 +63,9 @@ def spec_task2_net(loss, e, find, own_hp, w_nat, cw, prox):
     return e + eff_reply + nat - cw * max(0.0, loss)
 
 
-def old_bonus(s, w_own):
-    return rarity(s["find"]) + w_own * s["prox"] * gate(s["find"]) * rarity(s["own_hp"])
+def old_bonus(s, w_own, logged=False):
+    prox = s.get("prox_log", s["prox"]) if logged else s["prox"]
+    return rarity(s["find"]) + w_own * prox * gate(s["find"]) * rarity(s["own_hp"])
 
 
 def reconstruct(row):
@@ -72,7 +73,7 @@ def reconstruct(row):
     sc = row["scores"]
     best_fit = None
     for w_own in (1.0, 0.0):
-        res = {g: s["net"] - s["E"] - old_bonus(s, w_own) for g, s in sc.items()}
+        res = {g: s["net"] - s["E"] - old_bonus(s, w_own, logged=True) for g, s in sc.items()}
         free = [abs(res[g]) for g, s in sc.items() if s["vloss"] <= 0]
         paid = [(-res[g] / s["vloss"]) for g, s in sc.items() if s["vloss"] > 0.05]
         cw = st.median(paid) if paid else 1.0
@@ -188,9 +189,47 @@ def summarize(label, picks, rows_by_id):
     )
 
 
-def run(board, slack, floor):
+def infer_sigma(rows):
+    """ファイルごとに記録時の局所性 σ を推定する（prox = exp(-d^2 / 2σ^2) の d^2 が整数に最も近い σ）。"""
+    import collections
+    import math
+
+    byfile = collections.defaultdict(list)
+    for r in rows:
+        for s in r["scores"].values():
+            if 0.02 < s["prox"] < 0.98:
+                byfile[r["file"]].append(s["prox"])
+    out = {}
+    for fn, ps in byfile.items():
+        cands = [1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6]
+        out[fn] = min(cands, key=lambda sg: sum(abs(x - round(x)) for x in (-2 * sg * sg * math.log(p) for p in ps)))
+    return out
+
+
+def rescale_prox(rows, sigma_now):
+    """記録時の σ の prox を、いまのローカル設定の σ の prox に換算する（最寄りのアンカーは σ に依らない）。"""
+    sig = infer_sigma(rows)
+    for r in rows:
+        so = sig.get(r["file"])
+        if not so or sigma_now <= 0:
+            continue
+        k = (so / sigma_now) ** 2
+        for s in r["scores"].values():
+            s["prox_log"] = s["prox"]
+            if s["prox"] < 0.999:
+                s["prox"] = s["prox"] ** k if s["prox"] > 0 else 0.0
+    return sig
+
+
+def run(board, slack, floor, sigma_now=0.0):
     rows = json.load(open(os.path.join(NF, f"e{board}.json"), encoding="utf-8"))
     rows = [r for r in rows if r["kind"] in ("deviate", "best") and r.get("best") in r.get("scores", {})]
+    if sigma_now > 0:
+        import collections
+
+        sig = rescale_prox(rows, sigma_now)
+        print(f"== {board}: prox rescaled to sigma {sigma_now} (logged sigma per file {dict(collections.Counter(sig.values()))});"
+              " (net reconstructed with the logged prox)")
     rows_by_id = {}
     fits = {}
     bad = 0
@@ -247,9 +286,15 @@ def main():
     ap.add_argument("--slack13", type=float, default=0.3)
     ap.add_argument("--floor19", type=float, default=0.01)
     ap.add_argument("--floor13", type=float, default=0.001)
+    ap.add_argument("--sigma19", type=float, default=5.0)
+    ap.add_argument("--sigma13", type=float, default=1.0)
     a = ap.parse_args()
     run("19", a.slack19, a.floor19)
     run("13", a.slack13, a.floor13)
+    print()
+    print("#### same, with locality prox converted to the current local sigma (19: 5.0, 13: 1.0)")
+    run("19", a.slack19, a.floor19, a.sigma19)
+    run("13", a.slack13, a.floor13, a.sigma13)
 
 
 if __name__ == "__main__":
