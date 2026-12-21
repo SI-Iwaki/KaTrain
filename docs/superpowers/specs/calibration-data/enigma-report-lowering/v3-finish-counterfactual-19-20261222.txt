@@ -1,0 +1,13 @@
+run 20261221_2241_19-v3  games 12  ai turns 1597
+
+(1) extension-zone deficit moves: 80 (realized loss 245.7)
+    held by the new stop (lead <= +1.5): 13 (realized loss 20.5)
+    dropped by the new limit (answered lead < 0.0): 5 (realized loss 27.4)
+    per game: {3501: 12, 3502: 3, 3504: 1, 3510: 2}
+
+(2) turns with lead <= -8.0: 444 (realized loss 338.2)
+    moves with vloss > cap 4.0 (not deficit/underdog): 22 (vloss 118.5, over cap 30.5, realized loss 105.7)  routes {'Deviate': 20, 'Near': 2}
+    deficit moves in these turns (not capped by the patch): 48 (realized loss 124.4)
+    per game: {3500: 4, 3503: 4, 3504: 1, 3506: 4, 3509: 3, 3511: 6}
+
+losses (seed): 19 = 3500 3502 3507 3509 3511 / 13 = 5000 5005 5010 5014 5015 5018 5019 5020 5023

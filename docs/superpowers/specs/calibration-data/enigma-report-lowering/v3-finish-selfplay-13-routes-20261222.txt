@@ -1,0 +1,39 @@
+# OLD = V3 (20261221_2123_13-v3)
+run 20261221_2123_13-v3  games 24  ai turns 1618
+
+(1) extension-zone deficit moves: 73 (realized loss 246.4)
+    held by the new stop (lead <= +1.5): 6 (realized loss 9.6)
+    dropped by the new limit (answered lead < 0.0): 10 (realized loss 49.7)
+    per game: {5001: 3, 5002: 2, 5003: 1, 5006: 3, 5007: 2, 5008: 2, 5013: 1, 5016: 1, 5022: 1}
+
+(2) turns with lead <= -6.0: 402 (realized loss 330.4)
+    moves with vloss > cap 3.0 (not deficit/underdog): 47 (vloss 203.3, over cap 62.3, realized loss 201.8)  routes {'Deviate': 45, 'Near': 2}
+    deficit moves in these turns (not capped by the patch): 12 (realized loss 9.7)
+    per game: {5000: 6, 5010: 8, 5014: 4, 5018: 11, 5019: 8, 5020: 4, 5023: 6}
+
+routes by phase (moves, realized loss): window < 50 <= extension < 75 <= after
+  window: Deficit 293/616, best/other 183/15, Deviate 67/108, Natural 28/4, Underdog 12/52, Near 10/13, Report fallback 5/9, Deficit swap 2/-0
+  extension: Deviate 107/281, best/other 84/20, Deficit 73/246, Underdog 12/72, Report fallback 11/15, Near 11/30, Deficit swap 1/2
+  after: best/other 368/-49, Deviate 239/189, Report fallback 72/112, Natural 21/10, Terminal swap 15/-0, Near 4/7
+  turns lead < -2.0: 593 (realized loss 600, realized > 3.0: 84)
+  turns lead <= -6.0: 402 (realized loss 330, realized > 3.0: 52)
+
+# NEW = V3F (20261222_0137_13-v3-finish)
+run 20261222_0137_13-v3-finish  games 24  ai turns 1496
+
+(1) extension-zone deficit moves: 42 (realized loss 122.6)
+    held by the new stop (lead <= +1.5): 0 (realized loss 0.0)
+    dropped by the new limit (answered lead < 0.0): 0 (realized loss 0.0)
+    per game: {}
+
+(2) turns with lead <= -6.0: 207 (realized loss 90.0)
+    moves with vloss > cap 3.0 (not deficit/underdog): 0 (vloss 0.0, over cap 0.0, realized loss 0.0)  routes {}
+    deficit moves in these turns (not capped by the patch): 17 (realized loss 26.4)
+    per game: {}
+
+routes by phase (moves, realized loss): window < 50 <= extension < 75 <= after
+  window: best/other 240/17, Deficit 232/473, Deviate 70/95, Natural 25/6, Underdog 14/59, Near 9/21, Report fallback 8/12, Deficit swap 2/1
+  extension: best/other 122/-3, Deviate 98/183, Deficit 42/123, Report fallback 20/48, Underdog 7/26, Near 5/10
+  after: best/other 292/-57, Deviate 201/138, Report fallback 84/130, Natural 17/7, Near 4/12, Terminal swap 4/0
+  turns lead < -2.0: 374 (realized loss 339, realized > 3.0: 41)
+  turns lead <= -6.0: 207 (realized loss 90, realized > 3.0: 8)

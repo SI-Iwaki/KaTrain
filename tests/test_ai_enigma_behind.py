@@ -128,3 +128,60 @@ class TestYose:
         s, _logs = make(monkeypatch, Enigma19Strategy, yose=True)
         move, reason = s.generate_move()
         assert move.gtp() == "G7" and "securing result" in reason
+
+
+# ---- 大劣勢の cap 締め（難解＋第3世代の仕上げ・spec 2026-12-21-enigma-plus-v3-competitive-lowering-design.md §7.2）----
+_ON = "forced_hp_guard"  # 束（終局レポート引き下げ）を ON にする最小の組（歯止め 0.95・正確度の目標と余剰の罠は無し）
+
+
+def _deep_table(lead, k10_loss=4.5):
+    """G7 が最善手。K10 は損 k10_loss・E 6.0 の大きい罠（cap 5 なら打つ）、C3 は損 0.2 の割に合わない手。"""
+    return {"G7": (lead, 0.10, 0.3, 0.80), "C3": (lead - 0.2, 0.09, 0.3, 0.80), "K10": (lead - k10_loss, 0.02, 6.0, 0.02)}
+
+
+def _deep(monkeypatch, cls, lead, *, on=True, yose=False, settings=None):
+    extra = {f"{cls.KEY_PREFIX}_{_ON}": 0.95} if on else {}
+    return make(monkeypatch, cls, lead=lead, yose=yose, table=_deep_table(lead), settings={**extra, **(settings or {})})
+
+
+class TestDeepBehindCap:
+    """束 ON・持碁狙いでない手番で、着手前リードが 13路 −6／19路 −8 以下なら通常の罠探索の cap を 3／4 目に絞る。"""
+
+    @pytest.mark.parametrize("cls, lead, cap", [(Enigma13PlusStrategy, -6.0, 3.0), (Enigma19PlusStrategy, -8.0, 4.0)])
+    def test_cap_is_cut_when_deep_behind(self, monkeypatch, cls, lead, cap):
+        s, logs = _deep(monkeypatch, cls, lead)
+        assert s.generate_move()[0].gtp() != "K10"
+        assert any(f"Deep behind: lead {lead:.2f} <= {lead:.1f} -> cap 5.00 -> {cap:.2f}" in m for m in logs)
+        assert any(f"Pool: cap={cap:.2f}" in m for m in logs)
+
+    @pytest.mark.parametrize("cls, lead", [(Enigma13PlusStrategy, -5.9), (Enigma19PlusStrategy, -7.9)])
+    def test_close_and_slightly_behind_games_keep_the_full_cap(self, monkeypatch, cls, lead):
+        s, logs = _deep(monkeypatch, cls, lead)
+        assert s.generate_move()[0].gtp() == "K10"
+        assert not any("Deep behind" in m for m in logs)
+
+    @pytest.mark.parametrize("cls", [Enigma13PlusStrategy, Enigma19PlusStrategy])
+    def test_bundle_off_is_unchanged(self, monkeypatch, cls):
+        s, logs = _deep(monkeypatch, cls, -12.0, on=False)
+        assert s.generate_move()[0].gtp() == "K10"
+        assert not any("Deep behind" in m for m in logs)
+
+    def test_aim_jigo_is_left_alone(self, monkeypatch):
+        s, logs = _deep(monkeypatch, Enigma13PlusStrategy, -8.0, settings={"enigma13plus_aim_jigo": True})
+        s.generate_move()
+        assert not any("Deep behind" in m for m in logs)
+
+    def test_yose_behind_budget_is_cut_too(self, monkeypatch):
+        s, logs = _deep(monkeypatch, Enigma13PlusStrategy, -6.0, yose=True)
+        assert s.generate_move()[0].gtp() != "K10"
+        assert any("Endgame budget: lead=-6.00 target=2.0 cap=5.00" in m for m in logs)
+        assert any("Deep behind: lead -6.00 <= -6.0 -> cap 5.00 -> 3.00" in m for m in logs)
+
+    def test_no_cut_when_the_cap_is_already_small(self, monkeypatch):
+        s, logs = _deep(monkeypatch, Enigma13PlusStrategy, -8.0, settings={"enigma13plus_max_loss": 2.0})
+        s.generate_move()
+        assert not any("Deep behind" in m for m in logs) and any("Pool: cap=2.00" in m for m in logs)
+
+    def test_only_13plus_and_19plus_have_it(self):
+        on = {c.__name__ for c in STRATEGY_REGISTRY.values() if getattr(c, "DEEP_BEHIND_CAP", None) is not None}
+        assert on == {"Enigma13PlusStrategy", "Enigma19PlusStrategy"}

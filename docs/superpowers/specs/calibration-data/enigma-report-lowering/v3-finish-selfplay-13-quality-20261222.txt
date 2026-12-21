@@ -1,0 +1,49 @@
+== 20261221_2123_13-v3: AI turns 1618  games 24
+  route       /game  late/game  find>=0.5 find>=0.7  hp<1%  hp<4%   find   own_hp  vloss     E   real loss
+  deficit     15.25      3.04          4         0      0     40  0.209  0.179  2.372  1.488    2.36
+  underdog     1.00      0.50          0         0      0     10  0.113  0.130  4.535  2.877    5.16
+  fallback     3.67      3.46         13         8      0      7  0.272  0.289  1.698  1.422    1.54
+  natural      2.04      0.88          5         3      0      0  0.428  0.220  0.355  0.326    0.29
+  near         1.04      0.62          5         1      0      0  0.260      -  2.098  1.259    1.98
+  trap        17.21     14.42         39        25      0      0  0.148      -  1.370  2.311    1.40
+  swap         0.12      0.04          2         2      0      0  0.593  0.197  0.163  1.443    0.64
+  terminal     0.62      0.62          0         0      0      0      - 22.147      -      -   -0.02
+  other        5.00      1.71          0         0      0      0      -      -      -      -    0.12
+  best        21.46     17.12          0         0      0      0      -      -      -      -   -0.05
+  turns at depth >= until: 1018  with 'extended past' log 270  top1 there 40.4%  (ext but not late: 0 = 0 when the underdog and deficit windows share --until; 19-ro local: underdog 100 / deficit 110)
+  by lead before the AI move (AI view): turns / sum of real loss (pts) per route
+    behind<-2   turns  593 loss   666 (/game  27.7) : trap 245/461, deficit 63/133, near 15/31, best 203/29, natural 15/8, fallback 9/4
+    close-2..5  turns  532 loss   611 (/game  25.5) : deficit 229/425, trap 46/71, underdog 16/66, other 79/15, near 9/14, best 118/13
+    ahead>=5    turns  493 loss   636 (/game  26.5) : deficit 74/307, fallback 75/135, trap 122/97, underdog 8/58, best 194/30, near 1/4
+  lost games 9: lead before AI move at 30/50/70/90/110, first move behind < -3, top 3 own losses at move >= 50
+    5000 rank_5d final -5.7 | -0.8 -6.5 -7.1 -11.0 -7.0 | first<-3 at 29 | 5.4@69 trap, 5.4@67 trap, 4.3@55 trap
+    5005 rank_5d final -9.8 | -1.0 -6.4 -4.4 -9.1 -10.0 | first<-3 at 34 | 5.2@58 trap, 3.9@86 trap, 2.5@64 trap
+    5010 rank_9d final -3.9 | -1.8 -10.5 -3.2 -2.8 -4.0 | first<-3 at 25 | 9.7@71 best, 5.5@63 trap, 4.0@61 trap
+    5014 rank_9d final -5.8 | -3.9 -6.2 -11.4 -3.1 -4.4 | first<-3 at 29 | 6.4@81 trap, 5.2@83 trap, 5.0@59 trap
+    5015 rank_9d final -11.8 | +5.5 +0.3 -7.8 -10.0 -10.0 | first<-3 at 48 | 6.1@62 trap, 5.8@64 near, 5.3@60 trap
+    5018 rank_9d final -29.8 | -1.6 -10.2 -22.6 -29.0 -28.6 | first<-3 at 33 | 10.8@79 trap, 5.0@81 trap, 4.6@53 near
+    5019 rank_9d final -13.8 | -5.1 -12.4 -10.1 -13.0 -12.2 | first<-3 at 24 | 5.3@68 trap, 5.1@64 trap, 5.0@70 trap
+    5020 rank_5d final -9.7 | -0.6 -15.7 -7.9 -7.0 -8.6 | first<-3 at 17 | 4.6@61 trap, 3.3@95 trap, 3.2@51 trap
+    5023 rank_9d final -13.9 | -4.2 -7.7 -17.2 -6.5 -10.6 | first<-3 at 30 | 6.8@64 trap, 5.8@58 trap, 5.7@66 trap
+== 20261222_0137_13-v3-finish: AI turns 1496  games 24
+  route       /game  late/game  find>=0.5 find>=0.7  hp<1%  hp<4%   find   own_hp  vloss     E   real loss
+  deficit     11.42      1.75          4         1      0     45  0.219  0.175  2.155  1.458    2.17
+  underdog     0.88      0.29          0         0      0      8  0.141  0.104  3.505  2.142    4.07
+  fallback     4.67      4.33          7         3      0      6  0.178  0.313  1.915  2.009    1.70
+  natural      1.75      0.71          8         1      0      0  0.444  0.247  0.265  0.454    0.31
+  near         0.75      0.38          3         1      0      0  0.296      -  2.188  1.391    2.36
+  trap        15.38     12.46         29        11      0      0  0.142      -  1.096  2.201    1.13
+  swap         0.08      0.00          1         1      0      0  0.488  0.310  0.775  1.450    0.38
+  terminal     0.17      0.17          0         0      0      0      - 19.600      -      -    0.03
+  other        5.12      0.96          0         0      0      0      -      -      -      -    0.15
+  best        22.12     16.29          0         0      0      0      -      -      -      -   -0.11
+  turns at depth >= until: 896  with 'extended past' log 274  top1 there 43.6%  (ext but not late: 0 = 0 when the underdog and deficit windows share --until; 19-ro local: underdog 100 / deficit 110)
+  by lead before the AI move (AI view): turns / sum of real loss (pts) per route
+    behind<-2   turns  374 loss   385 (/game  16.1) : trap 146/203, deficit 59/139, best 134/22, fallback 8/13, near 2/4, natural 12/3
+    close-2..5  turns  600 loss   572 (/game  23.9) : deficit 178/339, trap 77/102, underdog 17/56, near 12/24, other 102/19, best 173/17
+    ahead>=5    turns  522 loss   560 (/game  23.3) : fallback 93/192, trap 146/168, deficit 37/121, best 224/32, underdog 4/30, near 4/14
+  lost games 4: lead before AI move at 30/50/70/90/110, first move behind < -3, top 3 own losses at move >= 50
+    5004 rank_5d final -9.8 | +5.0 -6.2 -3.6 -6.9 -9.7 | first<-3 at 37 | 4.4@73 near, 2.8@51 trap, 2.0@107 trap
+    5010 rank_9d final -9.8 | -6.3 -9.8 -6.9 -6.4 -8.3 | first<-3 at 23 | 2.5@55 trap, 2.3@77 trap, 2.3@63 trap
+    5019 rank_9d final -3.9 | -3.6 -4.6 -2.0 -2.4 -5.4 | first<-3 at 26 | 6.1@50 deficit, 3.7@66 trap, 3.0@72 trap
+    5023 rank_9d final -15.8 | +3.4 -8.4 -10.0 -14.7 -17.0 | first<-3 at 36 | 2.9@72 trap, 2.7@98 trap, 2.0@90 trap

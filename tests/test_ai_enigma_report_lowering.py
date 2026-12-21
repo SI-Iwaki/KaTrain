@@ -1945,35 +1945,47 @@ _EXT = {
 }
 
 
+# _HARD_TABLE をリード +4.5 目へずらした組（Q16 5.0・C3 3.0・D4 1.5）＝延長区間でも応じられた後のリードがプラスに残る
+_EXT_TABLE = {k: (v[0] + 4.5, *v[1:]) for k, v in _HARD_TABLE.items()}
+
+
 class TestV3DeficitExtension:
-    """延長区間: 束 ON・ヨセ前・持碁狙いでない手番は、正確度が目標超かリードが目標差超の間、序盤の劣勢を続ける。"""
+    """延長区間: 束 ON・ヨセ前・持碁狙いでない手番は、正確度が目標超かリードが目標差超の間、序盤の劣勢を続ける。
+    仕上げパッチ（2026-12-22・spec §7.1）からブレーキはリード側＝リード +1.5 目以下で止め、応じられた後のリードは 0 以上。"""
 
     def test_constants(self):
-        assert (ENIGMA_DEFICIT_EXTEND_STOP, ENIGMA_DEFICIT_EXTEND_LIMIT) == (2.0, 3.0)
+        assert (ENIGMA_DEFICIT_EXTEND_STOP, ENIGMA_DEFICIT_EXTEND_LIMIT) == (-1.5, 0.0)
 
     def test_continues_past_the_window_while_accuracy_is_above_target(self, monkeypatch):
-        s, logs, queries = _OD.make(monkeypatch, _EXT, depth=60, table=_HARD_TABLE)
+        s, logs, queries = _OD.make(monkeypatch, _EXT, depth=60, lead=5.0, table=_EXT_TABLE)
         assert s._opening_deficit_move("W")[0].gtp() == "C3"
-        assert any("Deficit: extended past move 50 (lead 0.50, stop 2.0, limit 3.0)" in m for m in logs)
+        assert any("Deficit: extended past move 50 (lead 5.00, stop -1.5, limit 0.0)" in m for m in logs)
 
     def test_limit_and_stop_are_clamped_only_in_the_extension(self, monkeypatch):
-        table = {"Q16": (0.5, 0.52, 0.2, 0.8), "C3": (-4.0, 0.30, 1.6, 0.2), "D4": (-0.5, 0.45, 0.1, 0.9)}
-        s, _logs, _q = _OD.make(monkeypatch, _EXT, depth=20, table=table)
+        table = {"Q16": (3.5, 0.52, 0.2, 0.8), "C3": (-0.5, 0.30, 1.6, 0.2), "D4": (3.0, 0.45, 0.1, 0.9)}
+        s, _logs, _q = _OD.make(monkeypatch, _EXT, depth=20, lead=3.5, table=table)
         assert s._opening_deficit_move("W")[0].gtp() == "C3"  # 窓の中は limit 25
-        s, _logs, _q = _OD.make(monkeypatch, _EXT, depth=60, table=table)
-        assert s._opening_deficit_move("W") is None  # 延長区間は limit 3（応じられたら −4 目）
-        s, logs, queries = _OD.make(monkeypatch, _EXT, depth=60, lead=-2.5, table=_HARD_TABLE)
-        assert s._opening_deficit_move("W") is None and queries == []
-        assert any("Deficit: hold (lead -2.50)" in m for m in logs)  # 延長区間の stop は 2 目
+        s, _logs, _q = _OD.make(monkeypatch, _EXT, depth=60, lead=3.5, table=table)
+        assert s._opening_deficit_move("W") is None  # 延長区間は応じられた後のリード >= 0（C3 は −0.5 目）
+        edge = {**table, "C3": (0.0, 0.30, 1.6, 0.2)}
+        s, _logs, _q = _OD.make(monkeypatch, _EXT, depth=60, lead=3.5, table=edge)
+        assert s._opening_deficit_move("W")[0].gtp() == "C3"  # ちょうど 0 目は打つ（境界は inclusive）
+        for lead in (1.5, -2.5):
+            s, logs, queries = _OD.make(monkeypatch, _EXT, depth=60, lead=lead, table=_EXT_TABLE)
+            assert s._opening_deficit_move("W") is None and queries == []
+            assert any(f"Deficit: hold (lead {lead:.2f})" in m for m in logs)  # 延長区間の stop はリード +1.5 目
+        s, logs, queries = _OD.make(monkeypatch, _EXT, depth=60, lead=1.6, table=_EXT_TABLE)
+        s._opening_deficit_move("W")
+        assert queries and not any("hold" in m for m in logs)
         s, logs, queries = _OD.make(monkeypatch, _EXT, depth=20, lead=-2.5, table=_HARD_TABLE)
         s._opening_deficit_move("W")
         assert queries and not any("hold" in m for m in logs)  # 窓の中は stop 25
 
     def test_lead_over_target_also_extends(self, monkeypatch):
         no_acc = {**_EXT, **_NO_EXTEND}
-        s, _logs, queries = _OD.make(monkeypatch, no_acc, depth=60, lead=0.5, table=_HARD_TABLE)
-        assert s._opening_deficit_move("W") is None and queries == []  # 正確度の目標なし・リード 0.5 <= 目標差 2
-        s, _logs, _q = _OD.make(monkeypatch, no_acc, depth=60, lead=3.0, table=_HARD_TABLE)
+        s, _logs, queries = _OD.make(monkeypatch, no_acc, depth=60, lead=1.8, table=_EXT_TABLE)
+        assert s._opening_deficit_move("W") is None and queries == []  # 正確度の目標なし・リード 1.8 <= 目標差 2
+        s, _logs, _q = _OD.make(monkeypatch, no_acc, depth=60, lead=5.0, table=_EXT_TABLE)
         assert s._opening_deficit_move("W")[0].gtp() == "C3"
 
     @pytest.mark.parametrize(
@@ -1986,7 +1998,7 @@ class TestV3DeficitExtension:
         ],
     )
     def test_closed_cases_cost_no_query(self, monkeypatch, settings, endgame):
-        s, _logs, queries = _OD.make(monkeypatch, {**_EXT, **settings}, depth=60, table=_HARD_TABLE)
+        s, _logs, queries = _OD.make(monkeypatch, {**_EXT, **settings}, depth=60, lead=5.0, table=_EXT_TABLE)
         if endgame:
             s.game._enigma19plus_endgame = True
         assert s._opening_deficit_move("W") is None and queries == []
@@ -2012,13 +2024,16 @@ class TestV3DeficitExtension:
 class TestV3DeferExtension:
     def test_defer_extends_with_the_deficit_and_the_underdog_window(self, monkeypatch):
         for depth in (50, 105):  # 序盤の劣勢の窓（50）の後・劣勢演出の罠の窓（100）の後
-            s, _logs, queries = _OD.make(monkeypatch, _DEFER_ON, depth=depth, lead=0.5)
+            s, _logs, queries = _OD.make(monkeypatch, _DEFER_ON, depth=depth, lead=2.0)
             assert s._defer_opening_deficit_for_underdog("W") is True, depth
             assert queries == []
-            s, _logs, _q = _OD.make(monkeypatch, {**_DEFER_ON, **_NO_EXTEND}, depth=depth, lead=0.5)
+            s, _logs, _q = _OD.make(monkeypatch, {**_DEFER_ON, **_NO_EXTEND}, depth=depth, lead=2.0)
             assert s._defer_opening_deficit_for_underdog("W") is False, depth
-        s, _logs, _q = _OD.make(monkeypatch, _DEFER_ON, depth=60, lead=-2.5)
-        assert s._defer_opening_deficit_for_underdog("W") is False  # 延長区間の stop 2 目
+        for lead in (1.5, -2.5):
+            s, _logs, _q = _OD.make(monkeypatch, _DEFER_ON, depth=60, lead=lead)
+            assert s._defer_opening_deficit_for_underdog("W") is False, lead  # 延長区間の stop はリード +1.5 目
+        s, _logs, _q = _OD.make(monkeypatch, _DEFER_ON, depth=20, lead=0.5)
+        assert s._defer_opening_deficit_for_underdog("W") is True  # 窓の中は従来どおり
 
 
 class TestV3UnderdogExtensionEndToEnd:
