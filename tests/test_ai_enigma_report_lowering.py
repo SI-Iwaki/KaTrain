@@ -1675,3 +1675,38 @@ class TestPonderWave2Report:
         for r in new:
             r["callback"]({}, False)
         assert lanes.done_counts[_W2] == 1
+
+
+class TestPonderWave2ReportRealLanes:
+    """本物の PonderLanes で、束 ON の wave2（親 humanSL を挟む）の後ろの own ジョブまで届く＝レーンが漏れない。"""
+
+    @staticmethod
+    def _drain(engine, game, child_hp):
+        seen = 0
+        while seen < len(engine.requests):
+            r = engine.requests[seen]
+            seen += 1
+            if r["node"] is game.current_node:
+                continue  # 本譜ノードの解析（own）は返さなくてよい
+            if "next_move" in r:
+                r["callback"]({"moveInfos": [], "humanPolicy": []}, False)
+            elif r.get("include_policy"):
+                r["callback"](child_hp, False)  # 親 humanSL
+            else:
+                r["callback"](_E9._ROOT_ANALYSIS, False)
+
+    @pytest.mark.parametrize("child_hp", [{"humanPolicy": _E9._hp_array(9, _CHILD_HP)}, {}])
+    def test_own_node_full_analysis_is_still_issued_last(self, child_hp):
+        game, engine = _E9._ponder_game(watch=True)
+        s = _ReportPonder(game, {})
+        probe = {
+            "clean": {"moveInfos": [{"move": "D5", "visits": 50}]},
+            "hp": {"humanPolicy": _E9._hp_array(9, _E9._REPLY_HP)},
+        }
+        s._ponder_worker(game.current_node, "E5", probe, "B", 0)
+        played = game.play(Move.from_gtp("E5", player="B"))
+        self._drain(engine, game, child_hp)
+        parents = [r for r in engine.requests if "next_move" not in r and r.get("include_policy")]
+        assert len(parents) == 2  # wave2 の 2 手（ENIGMA9_PONDER_WAVE2）だけ親 humanSL を温める
+        own = [r for r in engine.requests if r["node"] is played]
+        assert len(own) == 1 and own[0] is engine.requests[-1]

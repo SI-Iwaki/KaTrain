@@ -766,6 +766,8 @@
     - 返す dict の u は従来どおり。加点は順位にだけ使う。
   - 資格の無い手番は、後へ回した序盤の劣勢（hard_mode）が受ける。
   - `Underdog: played` の行の末尾に own_hp を出す（接頭辞は同じ）。
+    - この行は捨て身の罠（`Overdraft: played`）と共用なので、束 OFF の捨て身の罠の行にも own_hp が付く。
+    - calibration-data の解析スクリプトは、接頭辞と直後の手しか読まない（`turn_breakdown.py`・`underdog_by_lead.py`・`window_log_inventory.py`・`log_turns.py`・`report_lowering_stock.py` を確認）。
 - 例（13ud50 の Task 3 の回）:
   - `202253`@49: K7（hp 0.4%）が選ばれた。同じ局面の M6（hp 6.8%・E 2.73・find 0.21）は、応じられた後のリードが +2.08 で帯の外。
     - 床があれば、この手番では劣勢演出の罠を打たない。
@@ -795,7 +797,10 @@
   - 劣勢演出の罠・賭け罠・Near・勝勢の差し替え・出口・外し・最善手は、もともと先読みしている。
   - 終局帯の入れ替え（`Terminal swap:`）は子局面プローブが無いので、先読みできない（範囲外）。
 - 依頼文の「先読みしない手番 19路 235/885・13路 142/577」は、`report-lowering-{19,13}-20261221.txt` に行としては無かった。
-  - 経路の数（序盤の劣勢＋差し替え＋序盤の自然な手）の概算と、同じ大きさ。
+  - 元の回の on 腕で数え直した（`report-lowering-19a/19b-20261221.json` 計 835 手番・`report-lowering-13-20261221.json` 577 手番）。
+    - 序盤の劣勢＋差し替え: 19路 209（25.0%）、13路 130（22.5%）。
+    - natural（序盤の自然な手と、先読みする勝勢の差し替えの両方を含む）を足すと: 236（28.3%）、148（25.6%）。
+  - 依頼文の数字と同じ大きさ。
 
 ### 10.2 wave2 の親 humanSL と注入 9段候補（束 ON のときだけ）
 
@@ -819,7 +824,9 @@
 
 ### 10.3 テスト
 
-`tests/test_ai_enigma_report_lowering.py` の `TestPonderCalls`・`TestPonderWave2Report` に 17 件。旧コードでは 10 件が落ちる。
+`tests/test_ai_enigma_report_lowering.py` の `TestPonderCalls`・`TestPonderWave2Report`・`TestPonderWave2ReportRealLanes` に 19 件。旧コードでは前の 2 クラスの 17 件のうち 10 件が落ちる。
+
+- `TestPonderWave2ReportRealLanes`: 本物の PonderLanes で、親 humanSL を挟んでも後ろの own ジョブ（監視モードの本譜ノードのフル解析）が最後に出る。親 humanSL は wave2 の 2 手（`ENIGMA9_PONDER_WAVE2`）だけに出る。
 
 - `TestPonderCalls`:
   - 3 か所が、打つ手の子局面を渡して先読みする。
@@ -833,7 +840,7 @@
   - 親 humanSL を待っている間の取り消しでも、wave2 の前の取り消しでも、done は 1 回。
   - 対象が空でも done は 1 回。
   - 束 OFF は従来どおり。
-- 関連テスト 1853 件が通る。
+- 関連テスト 1855 件が通る。
 
 ### 10.4 計測
 
