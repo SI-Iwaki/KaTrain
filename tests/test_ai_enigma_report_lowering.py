@@ -1350,3 +1350,98 @@ class TestDeferredDeficitEndToEnd:
         s.generate_move()
         assert not any("deferred" in m for m in logs)
         assert s.run_queries[:1] == ["Deficit hp"]  # 従来どおり序盤の劣勢が先（humanSL が無いので打たない）
+
+
+# ---- 劣勢演出の罠の自然さ（束 ON のときだけ 1% 床＋擬装自然度の加点・2026-12-21 Gemini 案）----
+from katrain.core.ai import (  # noqa: E402
+    ENIGMA_REPORT_UNDERDOG_MIN_HP,
+    enigma9_underdog_pick,
+    enigma9_underdog_probe_picks,
+)
+
+_UD_REPORT_KW = {"min_own_hp": ENIGMA_REPORT_UNDERDOG_MIN_HP, "nat_w": ENIGMA_REPORT_W_DECEPTIVE_NAT}
+
+
+def _ud_entry(gtp, lead_after, e, own_hp, e_fooled=4.0, find=0.1, loss=3.0):
+    return {"gtp": gtp, "lead_after": lead_after, "e": e, "e_fooled": e_fooled, "find": find, "loss": loss,
+            "own_hp": own_hp}
+
+
+def _ud_pick(entries, **kw):
+    # 最善手 E 0.2・帯 [−2, 0)・引っかかった後のリード >= 1・天井 8
+    return enigma9_underdog_pick(entries, 0.2, 2.0, 0.0, 1.0, 8.0, **kw)
+
+
+class TestUnderdogNaturalness:
+    def test_constants(self):
+        assert ENIGMA_REPORT_UNDERDOG_MIN_HP == 0.01
+        assert ENIGMA_REPORT_W_DECEPTIVE_NAT == 0.45 and ENIGMA_REPORT_NAT_HP_REF == 0.20
+
+    def test_floor_drops_moves_the_nine_dan_almost_never_plays(self):
+        # 13ud50 の 202253@49 の型: K7（hp 0.4%）しか資格が無い手番は打たない＝序盤の劣勢へ回る
+        rare = _ud_entry("K7", -0.27, 3.45, 0.004)
+        assert _ud_pick([rare])[0]["gtp"] == "K7"  # 既定（束 OFF）は従来どおり
+        assert _ud_pick([rare], **_UD_REPORT_KW) == (None, [])
+        assert _ud_pick([_ud_entry("K7", -0.27, 3.45, 0.01)], **_UD_REPORT_KW)[0]["gtp"] == "K7"  # 下限は inclusive
+
+    def test_floor_moves_the_pick_to_the_natural_twin(self):
+        # 235424@34 の型: D9（hp 0.2%）と B5（hp 2.1%）はほぼ同じ罠。D9 の u を少し上にしても B5 が選ばれる
+        d9 = _ud_entry("D9", -1.0, 2.0, 0.002)
+        b5 = _ud_entry("B5", -1.06, 1.97, 0.021)
+        assert _ud_pick([d9, b5])[0]["gtp"] == "D9"
+        p, quals = _ud_pick([d9, b5], **_UD_REPORT_KW)
+        assert p["gtp"] == "B5" and [c["gtp"] for c in quals] == ["B5"]
+
+    def test_natural_bonus_breaks_close_traps_but_not_large_gaps(self):
+        rare = _ud_entry("A1", -0.5, 2.0, 0.012)  # u 1.5・加点 0.027
+        natural = _ud_entry("B2", -0.7, 2.0, 0.20)  # u 1.3・加点 0.45（満額）
+        assert _ud_pick([rare, natural])[0]["gtp"] == "A1"
+        assert _ud_pick([rare, natural], **_UD_REPORT_KW)[0]["gtp"] == "B2"
+        big = _ud_entry("C3", -0.5, 2.5, 0.012)  # u 2.0＝自然さの加点 0.45 では覆らない
+        assert _ud_pick([big, natural], **_UD_REPORT_KW)[0]["gtp"] == "C3"
+        # 返す dict は従来どおり u・fooled_lead を持つ（加点は順位にだけ使う）
+        p = _ud_pick([natural], **_UD_REPORT_KW)[0]
+        assert p["u"] == pytest.approx(1.3) and p["fooled_lead"] == pytest.approx(3.3)
+
+    def test_zero_options_are_bit_identical(self):
+        rng = random.Random(20261221)
+        for _ in range(300):
+            entries = [
+                _ud_entry(f"T{i}", rng.uniform(-2.5, 0.5), rng.uniform(0.0, 4.0), rng.choice([0.0, 0.003, 0.02, 0.3]),
+                          e_fooled=rng.uniform(0.0, 6.0), find=rng.uniform(0.0, 0.4), loss=rng.uniform(0.5, 9.0))
+                for i in range(rng.randint(0, 6))
+            ]
+            assert _ud_pick(entries, min_own_hp=0.0, nat_w=0.0) == _ud_pick(entries)
+
+    def test_probe_picks_skip_rare_moves_only_with_the_floor(self):
+        cands = [{"gtp": g, "loss": loss, "visits": 1} for g, loss in
+                 (("A1", 1.5), ("B2", 2.0), ("C3", 2.5), ("E5", 3.0))]
+        hp = {"A1": 0.002, "B2": 0.05, "C3": 0.009, "E5": 0.01}
+        plain = enigma9_underdog_probe_picks(cands, "D4", set(), 1.0, 3.0, 6)
+        assert [c["gtp"] for c in plain] == ["A1", "B2", "C3", "E5"]
+        assert enigma9_underdog_probe_picks(cands, "D4", set(), 1.0, 3.0, 6, hp_of=hp.get, min_hp=0.0) == plain
+        floored = enigma9_underdog_probe_picks(cands, "D4", set(), 1.0, 3.0, 6, hp_of=hp.get,
+                                               min_hp=ENIGMA_REPORT_UNDERDOG_MIN_HP)
+        assert [c["gtp"] for c in floored] == ["B2", "E5"]
+
+
+class TestUnderdogNaturalnessEndToEnd:
+    def test_natural_enough_trap_is_still_played_and_logged_with_own_hp(self):
+        s, logs = _deferred_strategy(_UD_ON)  # G7 の親 humanSL は 5%
+        assert s.generate_move()[0].gtp() == "G7"
+        assert any("Underdog: played G7" in m and "own_hp=0.050" in m for m in logs)
+
+    def test_rare_trap_is_neither_probed_nor_played(self):
+        hp = {"D4": 0.60, "K10": 0.20, "H8": 0.10, "G7": 0.005}
+        s, logs = _deferred_strategy(_UD_ON, parent_hp=hp)
+        move, _thoughts = s.generate_move()
+        assert move.gtp() != "G7"
+        assert any("Underdog: window" in m and "probes +0" in m for m in logs)
+        assert not any("Underdog: played" in m for m in logs)
+        assert "G7" not in [g for batch in s.probed for g in batch]
+
+    def test_report_off_keeps_the_rare_trap(self):
+        # 束 OFF（劣勢演出の罠だけ ON の難解13路）は親 humanSL を見ない＝従来どおり G7
+        s, logs = _UD._underdog_strategy(_UD.Enigma13Strategy, "enigma13", {"enigma13_underdog_until_move": 50})
+        assert s.generate_move()[0].gtp() == "G7"
+        assert any("Underdog: played G7" in m for m in logs)

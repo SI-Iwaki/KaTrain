@@ -2190,6 +2190,8 @@ ENIGMA_REPORT_TERMINAL_MIN_VISITS = 10   # 終局帯 swap に要る visits（子
 # 擬装自然度（最大 +0.45）に替える。reply_rare は E が小さい手（0.4 目の小技）で E に比例して減らす
 ENIGMA_REPORT_W_DECEPTIVE_NAT = 0.45     # 擬装自然度の重み（目相当・挑戦者だけ・ヨセは 0）
 ENIGMA_REPORT_NAT_HP_REF = 0.20          # 擬装自然度が満額になる自手の 9段 humanPolicy（これ以下は比例）
+ENIGMA_REPORT_UNDERDOG_MIN_HP = 0.01     # 束 ON の劣勢演出の罠: 追加プローブと選択に課す自手の 9段 humanPolicy の下限
+#   （2026-12-21・Gemini 案。13路 15 手中 7 手が hp 0.1〜0.4% だった。順位にも擬装自然度 W_DECEPTIVE_NAT × min(1, hp / NAT_HP_REF) を足す）
 ENIGMA_REPORT_REPLY_RARE_E_REF = 1.0     # reply_rare を満額にする E（目）。これ未満は E / これ 倍（下限 0.25 倍）
 ENIGMA_REPORT_REPLY_RARE_MIN_SCALE = 0.25  # reply_rare の減衰の下限（倍）
 ENIGMA_REPORT_FIND_GATE_START = 0.50     # 擬装自然度を減らし始める find_hp（ここから ENIGMA9_OWN_RARE_FIND_FADE で 0）
@@ -3642,7 +3644,7 @@ def enigma9_underdog_window(depth, until_move, deficit, in_yose, lead, cap, larg
     return min(lead + d, ceiling), ceiling
 
 
-def enigma9_underdog_probe_picks(candidates, best_gtp, taken, lo, hi, k):
+def enigma9_underdog_probe_picks(candidates, best_gtp, taken, lo, hi, k, hp_of=None, min_hp=0.0):
     """劣勢演出の罠の追加プローブ対象を k 手まで返す。
 
     生 loss が (lo, hi] の候補（最善手・pass・taken＝通常の shortlist を除く）を loss 昇順（同着は visits
@@ -3651,14 +3653,18 @@ def enigma9_underdog_probe_picks(candidates, best_gtp, taken, lo, hi, k):
     大半は visits 1 の浅い候補で（反実仮想の再集計 45 手中 35）、生 loss はリード + 0.4 目あたりを中心に
     リード − 0.9〜+1.6 目へ散らばるのに、浅い候補を安い順に埋めると帯の下端に固まる（実局面 2026-11-17:
     `004112`@18 は 6 手とも生 loss 2.79〜2.88、`211800`@28 は帯の上 3.4 目ぶんを 1 手も調べなかった）。
+    hp_of と min_hp > 0 を渡すと（束 ON のときだけ）、自手の 9段 humanPolicy が min_hp 未満の手を帯から除く
+    ＝9段がほぼ打たない手にプローブ枠を使わない。既定（hp_of=None）は従来とビット同一。
     """
     k = int(k or 0)
     if k <= 0:
         return []
+    floor = hp_of is not None and min_hp > 0.0
     band = sorted(
         [
             c for c in candidates
             if c["gtp"] != best_gtp and c["gtp"] != "pass" and c["gtp"] not in taken and lo < c["loss"] <= hi
+            and (not floor or hp_of(c["gtp"]) >= min_hp - 1e-9)
         ],
         key=lambda c: (c["loss"], -c.get("visits", 0)),
     )
@@ -3666,7 +3672,8 @@ def enigma9_underdog_probe_picks(candidates, best_gtp, taken, lo, hi, k):
 
 
 def enigma9_underdog_pick(entries, best_e, deficit, upper, min_fooled_lead, ceiling,
-                          min_delta_e=ENIGMA9_UNDERDOG_MIN_DELTA_E, max_find=ENIGMA9_OVERDRAFT_MAX_FIND):
+                          min_delta_e=ENIGMA9_UNDERDOG_MIN_DELTA_E, max_find=ENIGMA9_OVERDRAFT_MAX_FIND,
+                          min_own_hp=0.0, nat_w=0.0):
     """劣勢演出の罠の資格がある候補から1手選ぶ。返り値 (pick | None, qualifiers)。
 
     資格は捨て身の罠（`enigma9_overdraft_pick`）の4条件（1 手の損失の天井・応じられた後のリードの帯・
@@ -3676,12 +3683,26 @@ def enigma9_underdog_pick(entries, best_e, deficit, upper, min_fooled_lead, ceil
     （どちらも lead_after・e・e_fooled・find・loss を持つ）。最善手の E が無ければ基準が無いので (None, [])。
     ΔE の条件は「最善手自体がより大きい罠」の手番で損をして小さい罠を打つのを塞ぐ（反実仮想で
     条件なしなら資格 31 手番・うち 5 がこれ）。入力の dict は書き換えない。
+
+    束 ON（終局レポート引き下げ）のときだけ呼び出し側が渡す 2 つ（既定 0＝従来とビット同一）:
+      - min_own_hp: 自手の 9段 humanPolicy（own_hp）がこれ未満の手は資格を見ない（無ければ序盤の劣勢へ回る）
+      - nat_w: 順位を u + nat_w × min(1, own_hp / ENIGMA_REPORT_NAT_HP_REF) にする（同じくらいの罠なら自然な手。
+        Task 2 の擬装自然度と同じ尺度）。同点は従来どおり応じられた後のリードが大きいほう
     """
     if best_e is None:
         return None, []
     eps = 1e-9
-    trap = [c for c in entries if c["e"] - best_e >= min_delta_e - eps]
-    return enigma9_overdraft_pick(trap, deficit, upper, min_fooled_lead, ceiling, max_find=max_find)
+    trap = [
+        c for c in entries
+        if c["e"] - best_e >= min_delta_e - eps and (min_own_hp <= 0.0 or c.get("own_hp", 0.0) >= min_own_hp - eps)
+    ]
+    pick, quals = enigma9_overdraft_pick(trap, deficit, upper, min_fooled_lead, ceiling, max_find=max_find)
+    if pick is None or nat_w <= 0.0:
+        return pick, quals
+    return max(
+        quals,
+        key=lambda c: (c["u"] + nat_w * min(1.0, c.get("own_hp", 0.0) / ENIGMA_REPORT_NAT_HP_REF), c["lead_after"]),
+    ), quals
 
 
 @register_strategy(AI_ENIGMA_9)
@@ -4851,10 +4872,14 @@ class Enigma9Strategy(AIStrategy):
             over_k = int(self._setting("underdog_probes" if under_on else "overdraft_probes"))
             over_tag = "Underdog" if under_on else "Overdraft"
             over_pick_fn = enigma9_underdog_probe_picks if under_on else enigma9_overdraft_probe_picks
+            over_kw = {}
+            if under_on and report_active and own_hp_of is not None:
+                # 束 ON: 9段がほぼ打たない手（hp < 1%）に劣勢演出の罠のプローブ枠を使わない
+                over_kw = {"hp_of": own_hp_of, "min_hp": ENIGMA_REPORT_UNDERDOG_MIN_HP}
             over_picks = over_pick_fn(
                 candidates, best_gtp, {c["gtp"] for c in shortlist},
                 over_lo - ENIGMA9_OVERDRAFT_RAW_MARGIN, over_cap + ENIGMA9_OVERDRAFT_RAW_MARGIN,
-                over_k,
+                over_k, **over_kw,
             )
             self._log(
                 f"{over_tag}: window lead={lead_now:.2f} cap={cap:.2f} over_cap={over_cap:.2f} "
@@ -5103,8 +5128,13 @@ class Enigma9Strategy(AIStrategy):
                 o_deficit, o_floor = under_deficit, ENIGMA9_UNDERDOG_MIN_FOOLED_LEAD
                 o_best = next((c for c in scored if c["gtp"] == best_gtp), None)
                 o_pool = over_scored + [c for c in scored if c["gtp"] != best_gtp]
+                under_kw = {}
+                if report_active:
+                    # 束 ON: hp < 1% の手で劣勢を演出しない・同じくらいの罠なら自然な手（擬装自然度と同じ尺度）
+                    under_kw = {"min_own_hp": ENIGMA_REPORT_UNDERDOG_MIN_HP, "nat_w": ENIGMA_REPORT_W_DECEPTIVE_NAT}
                 o_pick, o_quals = enigma9_underdog_pick(
                     o_pool, None if o_best is None else o_best["e"], o_deficit, o_upper, o_floor, over_win[1],
+                    **under_kw,
                 )
                 o_name = "underdog trap"
             else:
@@ -5122,7 +5152,8 @@ class Enigma9Strategy(AIStrategy):
                 self._log(
                     f"{over_tag}: played {o_pick['gtp']} (answered {o_pick['lead_after']:+.2f}, "
                     f"fooled {o_pick['fooled_lead']:+.2f}, vloss={o_pick['loss']:.2f}, E={o_pick['e']:.2f}, "
-                    f"find_hp={o_pick['find']:.3f}, p_fooled={o_pick['p_fooled']:.0%}) instead of {best_gtp}"
+                    f"find_hp={o_pick['find']:.3f}, p_fooled={o_pick['p_fooled']:.0%}, own_hp={o_pick.get('own_hp', 0.0):.3f}) "
+                    f"instead of {best_gtp}"
                 )
                 self._start_ponder(o_pick["gtp"], probes.get(o_pick["gtp"]), player)
                 self.ring_decision = {"kind": "underdog" if under_on else "overdraft", "trap": True}
