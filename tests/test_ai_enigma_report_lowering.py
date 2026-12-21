@@ -206,7 +206,8 @@ class TestReportLoweringSettings:
         for strategy, keys in (("ai:enigma13plus", KEYS_13), ("ai:enigma19plus", KEYS_19)):
             rendered = ai_help.compose_ai_help(strategy, list(keys), t).replace("\u00a0", " ")
             assert "【終局レポート（最善手一致率・正確度）を下げる推奨設定】" in rendered
-            assert "さらに一致率・正確度を下げたい場合" in rendered
+            assert "勝ちを優先する場合" in rendered  # 第3世代 Task C で推奨値を 2 組に分けた
+            assert "一致率・正確度を下げる場合" in rendered
             assert "10 visits 以上" in rendered
 
 

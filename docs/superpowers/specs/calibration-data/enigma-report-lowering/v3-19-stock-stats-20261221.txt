@@ -1,0 +1,24 @@
+#### report-lowering-19-task3-20261221.json  turns 885
+  all    n=885 off 36.8% off2 37.9% on 32.4% | on-off2 -4.6pt (-8.3, -0.7) | on-off -3.6pt (-6.9, -0.3)
+  window n=490 off 31.2% off2 32.2% on 34.7% | on-off2 +2.5pt (-0.7, +5.4) | on-off +3.5pt (+1.1, +5.5)
+  after  n=395 off 43.8% off2 44.8% on 29.6% | on-off2 -16.4pt (-23.3, -10.5) | on-off -15.6pt (-22.8, -9.3)
+  underdog plays 7 | hp<1% 0 hp<10% 5 | hp [0.013, 0.018, 0.03, 0.065, 0.079, 0.258, 0.607]
+  deficit plays 170 | find>=0.5 3 | E 2.48 | loss 3.05 | hp med 0.214
+  breaks (fallback/natural/deficit, best_E>=1, E<0.7 best_E) 24 | trap n 283 hp<5% 99 hp<2% 45 mean hp 0.241 | E/turn on 2.62 off2 2.44
+    deficit   n 170 E 2.48 find 0.117 find>=0.5  3 >=0.7  1 | break(bestE>=1,E<0.7b)  2 break(TRAP_KEEP_19)  3 | hp<1% 0
+    fallback  n  92 E 3.82 find 0.081 find>=0.5  3 >=0.7  1 | break(bestE>=1,E<0.7b) 19 break(TRAP_KEEP_19)  3 | hp<1% 0
+    natural   n  21 E 0.29 find 0.468 find>=0.5  6 >=0.7  5 | break(bestE>=1,E<0.7b)  3 break(TRAP_KEEP_19)  3 | hp<1% 0
+    underdog  n   7 E 2.65 find 0.086 find>=0.5  0 >=0.7  0 | break(bestE>=1,E<0.7b)  0 break(TRAP_KEEP_19)  0 | hp<1% 0
+    trap      n 283 E 3.42 find 0.099 find>=0.5 12 >=0.7  6 | break(bestE>=1,E<0.7b)  2 break(TRAP_KEEP_19)  1 | hp<1% 0
+#### report-lowering-19-v3-20261221.json  turns 885
+  all    n=885 off 34.9% off2 36.0% on 26.1% | on-off2 -9.9pt (-12.8, -7.6) | on-off -8.7pt (-11.5, -6.8)
+  window n=490 off 29.6% off2 31.0% on 27.8% | on-off2 -3.4pt (-6.3, -1.0) | on-off -1.9pt (-4.0, +0.0)
+  after  n=395 off 41.5% off2 42.3% on 24.1% | on-off2 -20.3pt (-27.9, -13.5) | on-off -20.2pt (-27.8, -13.0)
+  underdog plays 9 | hp<1% 0 hp<10% 5 | hp [0.012, 0.018, 0.025, 0.025, 0.045, 0.101, 0.234, 0.371, 0.697]
+  deficit plays 280 | find>=0.5 6 | E 2.44 | loss 3.71 | hp med 0.105
+  breaks (fallback/natural/deficit, best_E>=1, E<0.7 best_E) 21 | trap n 213 hp<5% 77 hp<2% 37 mean hp 0.247 | E/turn on 2.61 off2 2.38
+    deficit   n 280 E 2.44 find 0.141 find>=0.5  6 >=0.7  3 | break(bestE>=1,E<0.7b)  3 break(TRAP_KEEP_19)  4 | hp<1% 0
+    fallback  n  94 E 3.95 find 0.093 find>=0.5  1 >=0.7  0 | break(bestE>=1,E<0.7b) 17 break(TRAP_KEEP_19)  1 | hp<1% 0
+    natural   n  24 E 0.15 find 0.456 find>=0.5  6 >=0.7  4 | break(bestE>=1,E<0.7b)  1 break(TRAP_KEEP_19)  1 | hp<1% 0
+    underdog  n   9 E 2.95 find 0.073 find>=0.5  0 >=0.7  0 | break(bestE>=1,E<0.7b)  0 break(TRAP_KEEP_19)  0 | hp<1% 0
+    trap      n 213 E 3.32 find 0.102 find>=0.5 10 >=0.7  6 | break(bestE>=1,E<0.7b)  1 break(TRAP_KEEP_19)  0 | hp<1% 0

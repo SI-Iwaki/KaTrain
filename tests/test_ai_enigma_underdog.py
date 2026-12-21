@@ -190,7 +190,7 @@ class TestUnderdogSettings:
         until = _plain(f"{p}_underdog_until_move")
         assert until == sorted(until) and len(until) == 5
         assert _plain(f"{p}_underdog_deficit") == [1.0, 1.5, 2.0, 2.5, 3.0]
-        assert _plain(f"{p}_underdog_probes") == [4, 6, 8, 12]
+        assert _plain(f"{p}_underdog_probes") == [4, 6, 8, 10, 12]  # 10 は第3世代 Task C
 
     def test_window_candidates_scale_with_the_board(self):
         assert _plain("enigma9_underdog_until_move")[1:] == [12, 16, 20, 24]

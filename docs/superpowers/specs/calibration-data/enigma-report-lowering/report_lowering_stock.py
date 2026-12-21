@@ -36,10 +36,12 @@ KINDS = (
 SURPLUS = {13: 8.0, 19: 12.0}
 
 
-def arm_settings(size):
+def arm_settings(size, on_arm=None):
+    """4 腕の (target_accuracy, surplus_trap_max_loss, forced_hp_guard)。on_arm を渡すと on をその値にし、lite の guard も揃える（第3世代 Task C）。"""
     k = f"enigma{size}plus_"
     keys = (k + "target_accuracy", k + "surplus_trap_max_loss", k + "forced_hp_guard")
-    off, lite, on = (0, 0.0, 0.7), (0, 0.0, 0.9), (50, SURPLUS[size], 0.9)
+    on = tuple(on_arm) if on_arm else (50, SURPLUS[size], 0.9)
+    off, lite = (0, 0.0, 0.7), (0, 0.0, on[2])
     return {a: dict(zip(keys, v)) for a, v in (("off", off), ("off2", off), ("lite", lite), ("on", on))}
 
 
@@ -50,6 +52,7 @@ def main():
     ap.add_argument("--size", type=int, default=19, choices=(13, 19))
     ap.add_argument("--report")
     ap.add_argument("--set", nargs="*", default=[], help="key=val をローカル設定に上書き（全腕共通）")
+    ap.add_argument("--on", help="on 腕の target_accuracy,surplus_trap_max_loss,forced_hp_guard（既定 50,SURPLUS,0.9・lite の guard も揃う）")
     a = ap.parse_args()
     if a.report:
         return report(json.load(open(a.report, encoding="utf-8")))
@@ -82,7 +85,15 @@ def main():
             pass
         base[k] = v
     print("override:", {kv.split("=")[0]: base[kv.split("=")[0]] for kv in a.set}, flush=True)
-    arms = {k: {**base, **v} for k, v in arm_settings(a.size).items()}
+    on_arm = None
+    if a.on:
+        ta, sp, gd = a.on.split(",")
+        on_arm = (int(ta), float(sp), float(gd))
+    arms = {k: {**base, **v} for k, v in arm_settings(a.size, on_arm).items()}
+    for k, v in arms.items():
+        print(f"arm {k}: " + ", ".join(f"{kk}={vv}" for kk, vv in sorted(v.items()) if any(
+            t in kk for t in ("target_accuracy", "surplus", "guard", "max_loss", "close_cost", "near_margin", "natural", "underdog",
+                              "deficit"))), flush=True)
     thresholds = stub.config("trainer/eval_thresholds")
     engine = KataGoEngine(stub, stub.config("engine"))
     data = {"rows": [], "reports": {}}

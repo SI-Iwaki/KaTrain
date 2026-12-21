@@ -229,7 +229,7 @@ _ENIGMA_UNDERDOG_UNTIL_MOVE = {
     19: [(0, "OFF"), (60, "60"), (80, "80"), (100, "100"), (120, "120")],
 }
 _ENIGMA_UNDERDOG_DEFICIT = [1.0, 1.5, 2.0, 2.5, 3.0]
-_ENIGMA_UNDERDOG_PROBES = [4, 6, 8, 12]
+_ENIGMA_UNDERDOG_PROBES = [4, 6, 8, 10, 12]  # 10 は第3世代 Task C（13路＋のユーザー設定）
 # 自然さの床（enigma*_min_own_hp・spec 2026-12-17-enigma-natural-floor-design.md）: 外す先に要る 9段 humanPolicy の下限
 _ENIGMA_MIN_OWN_HP = [(0.0, "OFF"), (0.002, "0.2%"), (0.005, "0.5%"), (0.01, "1%"), (0.02, "2%"), (0.05, "5%")]
 # 難解＋の点差の許容・接戦の損の重み（enigma*plus_near_margin / enigma*plus_close_cost_weight・

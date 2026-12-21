@@ -1,0 +1,37 @@
+== 20261219_2107_deficit-user25: AI turns 534  games 8
+  route       /game  late/game  find>=0.5 find>=0.7  hp<1%  hp<4%   find   own_hp  vloss     E   real loss
+  deficit     17.38      0.00         44        30      0      0  0.382  0.295  1.962  1.226    1.73
+  underdog     0.12      0.00          0         0      0      0  0.021      -  4.330  7.240    3.59
+  natural      3.25      1.25          7         5      0      0  0.468  0.333  0.333  1.281    0.15
+  trap        14.75      7.62         12         6      0      0  0.166      -  1.232  2.453    1.01
+  other        3.12      0.00          0         0      0      0      -      -      -      -    0.12
+  best        28.12      7.38          0         0      0      0      -      -      -      -   -0.11
+  turns at depth >= until: 130  with 'extended past' log 0  top1 there 45.4%  (ext but not late: 0 = 0 when the underdog and deficit windows share --until; 19-ro local: underdog 100 / deficit 110)
+  by lead before the AI move (AI view): turns / sum of real loss (pts) per route
+    behind<-2   turns   38 loss    56 (/game   6.9) : deficit 18/45, trap 9/10, best 11/1
+    close-2..5  turns  230 loss   126 (/game  15.8) : deficit 62/96, trap 33/21, underdog 1/4, other 25/3, best 100/3, natural 9/0
+    ahead>=5    turns  266 loss   255 (/game  31.9) : trap 76/114, deficit 59/100, best 114/32, natural 17/9
+  lost games 0: lead before AI move at 30/50/70/90/110, first move behind < -3, top 3 own losses at move >= 50
+== 20261221_2241_19-v3: AI turns 1597  games 12
+  route       /game  late/game  find>=0.5 find>=0.7  hp<1%  hp<4%   find   own_hp  vloss     E   real loss
+  deficit     34.33      6.67          7         1      0     67  0.157  0.177  2.894  1.963    2.78
+  underdog     2.58      1.33          0         0      0     13  0.057  0.143  5.629  4.023    6.28
+  fallback     5.33      4.50         10         3      0      3  0.284  0.310  1.299  1.241    0.77
+  natural      4.00      2.42         11         4      0      0  0.428  0.230  0.254  0.304    0.11
+  near         3.00      1.42         12         4      0      0  0.357      -  1.762  1.298    1.61
+  trap        38.75     32.42         37        17      0      0  0.128      -  1.347  2.509    1.26
+  swap         0.25      0.00          2         2      0      0  0.721  0.503  0.470  0.963    0.59
+  terminal     0.25      0.25          0         0      0      0      - 21.600      -      -   -0.03
+  other        7.00      3.58          0         0      0      0      -      -      -      -    0.04
+  best        37.58     25.50          0         0      0      0      -      -      -      -   -0.15
+  turns at depth >= until: 937  with 'extended past' log 286  top1 there 32.7%  (ext but not late: 28 = 0 when the underdog and deficit windows share --until; 19-ro local: underdog 100 / deficit 110)
+  by lead before the AI move (AI view): turns / sum of real loss (pts) per route
+    behind<-2   turns  773 loss   912 (/game  76.0) : trap 295/435, deficit 169/417, near 14/28, best 218/15, fallback 10/10, natural 22/5
+    close-2..5  turns  472 loss   625 (/game  52.1) : deficit 145/363, trap 89/132, underdog 19/97, near 16/16, best 134/8, other 41/4
+    ahead>=5    turns  352 loss   621 (/game  51.7) : deficit 98/371, underdog 12/98, trap 81/74, fallback 48/54, near 6/14, best 99/9
+  lost games 5: lead before AI move at 30/50/70/90/110, first move behind < -3, top 3 own losses at move >= 50
+    3500 rank_5d final -12.0 | -2.7 -1.8 -4.4 -1.1 +0.7 | first<-3 at 29 | 10.7@137 deficit, 10.7@187 trap, 9.2@91 deficit
+    3502 rank_9d final -5.8 | -1.4 -0.3 +2.9 +6.2 +5.6 | first<-3 at 29 | 7.5@147 underdog, 7.5@177 underdog, 6.7@179 underdog
+    3507 rank_9d final -14.2 | +0.7 +23.4 +0.5 +17.3 +19.5 | first<-3 at 196 | 22.8@214 trap, 13.6@68 deficit, 13.3@50 deficit
+    3509 rank_5d final -9.8 | +0.4 -2.2 -2.2 -4.9 -9.1 | first<-3 at 44 | 6.7@200 trap, 5.8@92 deficit, 5.3@144 trap
+    3511 rank_9d final -9.9 | -0.4 -9.1 -9.9 -15.2 -12.4 | first<-3 at 44 | 9.2@110 deficit, 6.9@104 deficit, 6.9@106 deficit
