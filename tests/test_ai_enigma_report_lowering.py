@@ -19,6 +19,7 @@ from katrain.core.ai import (
     ENIGMA_REPORT_SURPLUS_RESERVE_13,
     ENIGMA_REPORT_TRAP_KEEP,
     ENIGMA_REPORT_TRAP_KEEP_13,
+    ENIGMA_REPORT_TRAP_KEEP_19,
     ENIGMA_REPORT_TERMINAL_MIN_VISITS,
     ENIGMA_REPORT_NAT_HP_REF,
     ENIGMA_REPORT_W_DECEPTIVE_NAT,
@@ -789,7 +790,7 @@ class TestTrapKeep13:
 
     def test_class_attributes(self):
         assert Enigma13PlusStrategy.TRAP_KEEP is ENIGMA_REPORT_TRAP_KEEP_13
-        assert Enigma19PlusStrategy.TRAP_KEEP is ENIGMA_REPORT_TRAP_KEEP
+        assert Enigma19PlusStrategy.TRAP_KEEP is ENIGMA_REPORT_TRAP_KEEP_19
 
     def test_keep_trap_13_rescues_hard_moves_next_to_huge_trap(self):
         # 実戦の例（13路・劣勢演出 50 手の比較）: 最善手 K7 は E 7.99。19路の条件（0.7 倍＝5.59）では A3 も落ちる
@@ -872,12 +873,20 @@ class TestTrapKeep13:
         class Keep13On19(Enigma19PlusStrategy):
             TRAP_KEEP = ENIGMA_REPORT_TRAP_KEEP_13
 
+        class Keep1On19(Enigma19PlusStrategy):  # 第2世代 Task 1 の組（関数の既定）
+            TRAP_KEEP = ENIGMA_REPORT_TRAP_KEEP
+
         w = TestV2Wiring()
         for punish in (1.6, 0.45):  # E ~1.4（0.7 倍には届かず 1.25 以上）／E ~0.4（絶対救済: E >= 0.30・find 0.10）
             node, fake_probe = w._winning_setup(with_keeper=True, keeper_punish=punish)
             logs = []
-            mv, _ = w._winning_strat(node, fake_probe, logs, report_on=True).generate_move()
+            mv, _ = w._winning_strat(node, fake_probe, logs, report_on=True, cls=Keep1On19).generate_move()
             assert mv.gtp() != "K10", punish
+            # 19路の組（2026-12-21）: E ~1.4 は 0.6 × min(4, 3) = 1.8 に届かないが、E >= 0.80・find 0.10 の絶対救済で残る
+            node, fake_probe = w._winning_setup(with_keeper=True, keeper_punish=punish)
+            logs = []
+            mv, _ = w._winning_strat(node, fake_probe, logs, report_on=True).generate_move()
+            assert (mv.gtp() == "K10") == (punish == 1.6), (punish, [m for m in logs if "Natural" in m or "fallback" in m])
             node, fake_probe = w._winning_setup(with_keeper=True, keeper_punish=punish)
             logs = []
             mv, _ = w._winning_strat(node, fake_probe, logs, report_on=True, cls=Keep13On19).generate_move()
@@ -1041,3 +1050,37 @@ class TestDeceptiveNaturalWiring:
         assert gtp_on != "Q16" and gtp_off != "Q16"
         assert strat_on.ring_decision["delta_e"] >= 0.5 and strat_on.ring_decision["trap"] is False
         assert strat_off.ring_decision["trap"] is True
+
+
+class TestTrapKeep19:
+    """19路の「罠を壊さない」条件の天井（2026-12-21・Gemini 案・要求 E = 0.6 × min(best_E, 3.0)・受けやすい手の禁止・絶対救済 0.80/0.20）。"""
+
+    def test_values(self):
+        tk = ENIGMA_REPORT_TRAP_KEEP_19
+        assert (tk["ratio"], tk["e_cap"], tk["min_e"], tk["semi_ratio"]) == (0.60, 3.0, 1.0, 0.65)
+        assert tk["easy_find_follows_best"] is True
+        assert (tk["keep_find"], tk["keep_find_max"], tk["abs_e"], tk["abs_find"]) == (0.40, 0.50, 0.80, 0.20)
+
+    def test_keep_trap_19_keeps_hard_natural_traps_next_to_huge_trap(self):
+        # 最善手の E 7.6: Task 1（0.7 倍＝5.32）は自然な罠を全部落とす。19路の組は 1.8 以上で受けにくい手を残す
+        best = _entry("BEST", 0.0, 7.60, 0.05, 0.30)
+        trap = _entry("TRAP", 1.0, 2.41, 0.00, 0.40)   # E >= 1.8・find 0
+        tight = _entry("TIGHT", 1.0, 1.79, 0.30, 0.40)  # E < 1.8・find > 0.20 で絶対救済にも届かない
+        small = _entry("SMALL", 1.0, 0.85, 0.15, 0.40)  # E >= 0.80・find <= 0.20 ＝絶対救済
+        easy = _entry("EASY", 1.0, 3.00, 0.45, 0.40)   # find > min(0.50, max(0.40, 0.10)) = 0.40 は残さない
+        ents = [best, trap, tight, small, easy]
+        got = [c["gtp"] for c in enigma_report_keep_trap(ents, "BEST", ENIGMA_REPORT_TRAP_KEEP_19)]
+        assert got == ["BEST", "TRAP", "SMALL"]
+        assert [c["gtp"] for c in enigma_report_keep_trap(ents, "BEST")] == ["BEST"]
+
+    def test_fallback_19_requires_capped_ratio_and_not_easy(self):
+        best = _entry("BEST", 0.0, 7.6, 0.00, 0.30, lead_after=40.0)
+        kw = dict(lead=40.0, surplus_max_loss=12.0, forced_hp_guard=0.9, need_acc_drop=True)
+        trap = _entry("TRAP", 3.0, 1.90, 0.05, 0.20, lead_after=37.0)
+        assert enigma_report_fallback_pick([best, trap], "BEST", **kw) is None
+        pick = enigma_report_fallback_pick([best, trap], "BEST", trap_keep=ENIGMA_REPORT_TRAP_KEEP_19, **kw)
+        assert pick is not None and pick["gtp"] == "TRAP"
+        low = _entry("TRAP", 3.0, 1.70, 0.05, 0.20, lead_after=37.0)  # < 0.6 × 3.0
+        assert enigma_report_fallback_pick([best, low], "BEST", trap_keep=ENIGMA_REPORT_TRAP_KEEP_19, **kw) is None
+        easy = _entry("TRAP", 3.0, 2.50, 0.55, 0.20, lead_after=37.0)  # 受けやすい手は罠の手番でも替えない
+        assert enigma_report_fallback_pick([best, easy], "BEST", trap_keep=ENIGMA_REPORT_TRAP_KEEP_19, **kw) is None

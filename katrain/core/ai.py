@@ -2184,7 +2184,7 @@ ENIGMA_REPORT_REPLY_RARE_MIN_SCALE = 0.25  # reply_rare の減衰の下限（倍
 ENIGMA_REPORT_FIND_GATE_START = 0.50     # 擬装自然度を減らし始める find_hp（ここから ENIGMA9_OWN_RARE_FIND_FADE で 0）
 ENIGMA_REPORT_RING_EASY_FIND = 0.50      # 罠の輪: これ以上の find_hp（受けやすい手）は E が増えても罠と表示しない
 # 「罠を壊さない」条件の盤ごとの組（`enigma_report_fallback_pick` / `enigma_report_keep_trap` に渡す・クラス属性 TRAP_KEEP）。
-# 既定（19路）は第2世代 Task 1 のまま＝差し替え先の E >= 0.70 × 最善手（頭打ちなし）。13路は 2026-12-21 に緩めた:
+# 既定（関数の trap_keep=None）は第2世代 Task 1 のまま＝差し替え先の E >= 0.70 × 最善手（頭打ちなし）。13路は 2026-12-21 に緩めた:
 # 13路では最善手の E が 3.5〜8 と大きい手番が多く、0.7 倍の条件がそれ自体十分受けにくい手（find_hp <= 0.1）まで落として
 # 一致率を戻していた（劣勢演出 50 手で束の下げ幅 −4.1pt → −0.8pt）。要求 E に天井を入れ（0.5 × min(best_E, 2.5) <= 1.25）、
 # 受けやすい手（find_hp > 0.5。最善手自身がそれより受けやすければ最善手の find_hp 超）へは替えない条件を全分岐に掛け、
@@ -2194,6 +2194,10 @@ ENIGMA_REPORT_RING_EASY_FIND = 0.50      # 罠の輪: これ以上の find_hp（
 #   easy_find_follows_best: 最善手が罠の手番も find_hp <= max(0.5, 最善手の find_hp) を要求する（False は罠でない手番だけ 0.5）
 #   keep_find / keep_find_max: 勝勢の差し替えの find_hp 上限 = min(keep_find_max, max(keep_find, 最善手 + 0.05))
 #   abs_e / abs_find: 勝勢の差し替えの絶対救済（None = なし）
+# 19路（`ENIGMA_REPORT_TRAP_KEEP_19`）も 2026-12-21 に 13路より一段厳しい天井を入れた（Gemini 案）: 大差・勝勢で最善手の
+# E が 2.3〜7.6 の手番に、0.7 倍の条件が十分受けにくい自然な罠（find_hp <= 0.1）まで落としていた。要求 E = 0.6 × min(best_E, 3.0)
+# （<= 1.8）・半強制帯 max(0.8, 0.65 × min(best_E, 3.0))・下限 1.0、受けやすい手の禁止は最善手が罠の手番にも掛け、
+# 勝勢の差し替えでは E >= 0.80 かつ find_hp <= 0.20 の手を残す。
 ENIGMA_REPORT_TRAP_KEEP = {
     "ratio": ENIGMA_REPORT_SURPLUS_E_RATIO, "e_cap": math.inf, "min_e": ENIGMA_REPORT_SURPLUS_MIN_E,
     "semi_ratio": ENIGMA_REPORT_SEMI_FORCED_E_RATIO, "easy_find_follows_best": False,
@@ -2203,6 +2207,11 @@ ENIGMA_REPORT_TRAP_KEEP_13 = {
     "ratio": 0.50, "e_cap": 2.5, "min_e": 1.0,
     "semi_ratio": 0.50, "easy_find_follows_best": True,
     "keep_find": 0.45, "keep_find_max": 0.50, "abs_e": 0.30, "abs_find": 0.25,
+}
+ENIGMA_REPORT_TRAP_KEEP_19 = {
+    "ratio": 0.60, "e_cap": 3.0, "min_e": 1.0,
+    "semi_ratio": 0.65, "easy_find_follows_best": True,
+    "keep_find": 0.40, "keep_find_max": 0.50, "abs_e": 0.80, "abs_find": 0.20,
 }
 
 # 「二段の漏斗」: 9路の通常解析（1000visits・wRN=0.04）は visits を1〜3手に集中させる
@@ -3252,7 +3261,8 @@ def enigma_report_fallback_pick(
     `loss >= 3.5` の強い罠を、False（正確度が目標に届いた後）は損の少ない手を優先する（違うのは順位だけ）。
     trap_keep（既定 `ENIGMA_REPORT_TRAP_KEEP`）で罠の条件を盤ごとに変える。13路（`ENIGMA_REPORT_TRAP_KEEP_13`）は
     要求 E = 0.5 × min(best_E, 2.5)（余剰リードの罠と救済の下限 1.0・半強制帯も同じ比率）、受けやすい手の禁止は最善手が罠の
-    手番にも掛ける（find_hp <= max(0.5, 最善手の find_hp)）。既定の値で呼べば上の説明どおり＝19路はビット同一。
+    手番にも掛ける（find_hp <= max(0.5, 最善手の find_hp)）。19路（`ENIGMA_REPORT_TRAP_KEEP_19`）は要求 E = 0.6 × min(best_E, 3.0)
+    （半強制帯 0.65 倍・下限 1.0）で同じく受けやすい手を禁止する。trap_keep=None は上の説明どおり（Task 1 の値）。
     """
     eps = 1e-9
     best = next((c for c in entries if c["gtp"] == best_gtp), None)
@@ -5664,6 +5674,7 @@ class Enigma19PlusStrategy(EnigmaDeficitMixin, Enigma19Strategy):
 
     KEY_PREFIX = "enigma19plus"
     LABEL = "Enigma19Plus"
+    TRAP_KEEP = ENIGMA_REPORT_TRAP_KEEP_19  # 19路は要求 E に天井（<= 1.8）・受けやすい手の禁止（2026-12-21）
     SETTING_DEFAULTS = {
         **Enigma19Strategy.SETTING_DEFAULTS,
         **EnigmaPlusMixin.PLUS_DEFAULTS,
