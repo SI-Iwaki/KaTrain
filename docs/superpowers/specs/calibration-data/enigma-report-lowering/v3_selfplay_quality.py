@@ -40,7 +40,7 @@ def parse(line):
     return out
 
 
-def load(d, until):
+def load(d, until, only_arm=None):
     moves = collections.defaultdict(list)
     trailing = collections.Counter()  # 終局のパス（AI の手番だが集計から外す。ログの「着手決定」には入る＝末尾の区切り）
     for line in open(os.path.join(d, "moves.jsonl"), encoding="utf-8"):
@@ -53,6 +53,8 @@ def load(d, until):
     for f in sorted(glob.glob(os.path.join(d, "logs", "*.log"))):
         arm, seed, _color = os.path.basename(f)[:-4].rsplit("_", 2)
         seed = int(seed)
+        if only_arm is not None and arm != only_arm:
+            continue
         segs, cur = [], []
         for line in open(f, encoding="utf-8", errors="replace"):
             cur.append(line)
@@ -113,11 +115,12 @@ def report(name, rows, games):
               + ", ".join(f"{k} {v[0]}/{v[1]:.0f}" for k, v in items))
 
 
-def lost_games(d, rows):
+def lost_games(d, rows, only_arm=None):
     games = {}
     for line in open(os.path.join(d, "games.jsonl"), encoding="utf-8"):
         g = json.loads(line)
-        games[g["seed"]] = g
+        if only_arm is None or g["arm"] == only_arm:
+            games[g["seed"]] = g
     by_seed = collections.defaultdict(list)
     for r in rows:
         by_seed[r["seed"]].append(r)
@@ -141,12 +144,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("dirs", nargs="+")
     ap.add_argument("--until", type=int, default=50)
+    ap.add_argument("--arm", default=None, help="複数アームの実行ディレクトリでこのアームだけ（全ディレクトリに掛かる）")
     a = ap.parse_args()
     for d in a.dirs:
-        rows, mismatch = load(d, a.until)
+        rows, mismatch = load(d, a.until, a.arm)
         games = len({r["seed"] for r in rows}) or 1
-        report(os.path.basename(d.rstrip("/")), rows, games)
-        lost_games(d, rows)
+        report(os.path.basename(d.rstrip("/")) + (f" [{a.arm}]" if a.arm else ""), rows, games)
+        lost_games(d, rows, a.arm)
         if mismatch:
             print(f"  WARN log segments != AI moves + trailing passes in {len(mismatch)} files: {mismatch[:3]}")
 

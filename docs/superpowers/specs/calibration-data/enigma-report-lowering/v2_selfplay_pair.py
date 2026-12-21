@@ -18,6 +18,8 @@ ap = argparse.ArgumentParser()
 ap.add_argument("old")
 ap.add_argument("new")
 ap.add_argument("--until", type=int, default=50)
+ap.add_argument("--old-arm", default=None, help="OLD の実行ディレクトリのうちこのアームだけ（複数アームの実行用・省略で全部）")
+ap.add_argument("--new-arm", default=None, help="NEW の実行ディレクトリのうちこのアームだけ")
 args = ap.parse_args()
 
 ROUTES = [
@@ -30,15 +32,18 @@ ROUTES = [
 ]
 
 
-def load(d):
+def load(d, only_arm=None):
     games = {}
     for ln in open(os.path.join(d, "games.jsonl"), encoding="utf-8"):
         r = json.loads(ln)
-        games[r["seed"]] = r
+        if only_arm is None or r["arm"] == only_arm:
+            games[r["seed"]] = r
     acc = json.load(open(os.path.join(d, "v2_acc.json"), encoding="utf-8"))
     leads = {}
     for ln in open(os.path.join(d, "moves.jsonl"), encoding="utf-8"):
         r = json.loads(ln)
+        if (only_arm is not None and r.get("arm") != only_arm) or r.get("seed") not in games:
+            continue
         if r.get("is_ai") and r["depth"] <= args.until and r.get("lead_before_ai") is not None:
             leads.setdefault(r["seed"], []).append(r["lead_before_ai"])
     out = {}
@@ -72,7 +77,7 @@ def boot(xs, n=4000, seed=1):
     return ms[int(0.025 * n)], ms[int(0.975 * n)]
 
 
-A, B = load(args.old), load(args.new)
+A, B = load(args.old, args.old_arm), load(args.new, args.new_arm)
 seeds = sorted(set(A) & set(B))
 print("pairs: %d (old %d / new %d)" % (len(seeds), len(A), len(B)))
 KEYS = [
