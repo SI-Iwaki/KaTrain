@@ -1,0 +1,70 @@
+== all 11 games 577 turns
+  o_off top1 40.9% acc 69.9 | E/turn 1.80 loss/turn 0.89 | t med 0.35 p95 0.96
+  n_off top1 42.3% acc 68.4 | E/turn 1.82 loss/turn 0.94 | t med 0.38 p95 1.19
+  o_on  top1 35.9% acc 66.1 | E/turn 1.90 loss/turn 1.01 | t med 0.08 p95 0.19
+  n_on  top1 39.0% acc 66.7 | E/turn 1.91 loss/turn 1.00 | t med 0.08 p95 0.23
+  n_off - o_off top1 +2.0pt (-0.1, 4.2) acc -0.2 (-4.7, 5.0) E/turn +0.02
+  n_on - o_on top1 +3.4pt (1.2, 5.4) acc +1.0 (-1.0, 2.9) E/turn +0.00
+  o_on - o_off top1 -4.8pt (-6.3, -3.1) acc -4.0 (-7.9, -0.2) E/turn +0.11
+  n_on - n_off top1 -3.4pt (-5.2, -1.5) acc -2.8 (-6.9, 0.6) E/turn +0.10
+== depth<50 11 games 275 turns
+  o_off top1 28.0% acc 61.1 | E/turn 1.02 loss/turn 1.06 | t med 0.39 p95 0.87
+  n_off top1 30.2% acc 60.5 | E/turn 1.00 loss/turn 1.08 | t med 0.46 p95 1.34
+  o_on  top1 26.9% acc 62.1 | E/turn 1.06 loss/turn 1.04 | t med 0.06 p95 0.18
+  n_on  top1 28.0% acc 61.7 | E/turn 1.03 loss/turn 1.06 | t med 0.07 p95 0.23
+  n_off - o_off top1 +2.2pt (-1.1, 5.5) acc -0.7 (-7.6, 6.9) E/turn -0.02
+  n_on - o_on top1 +1.1pt (-0.7, 2.9) acc -0.8 (-4.5, 3.1) E/turn -0.03
+  o_on - o_off top1 -1.1pt (-3.6, 1.1) acc +0.4 (-3.0, 4.2) E/turn +0.04
+  n_on - n_off top1 -2.2pt (-4.7, 0.4) acc +0.3 (-4.6, 4.5) E/turn +0.02
+== depth>=50 11 games 302 turns
+  o_off top1 52.6% acc 76.1 | E/turn 2.50 loss/turn 0.73 | t med 0.30 p95 0.99
+  n_off top1 53.3% acc 73.8 | E/turn 2.57 loss/turn 0.80 | t med 0.30 p95 1.06
+  o_on  top1 44.0% acc 68.8 | E/turn 2.67 loss/turn 0.98 | t med 0.09 p95 0.20
+  n_on  top1 49.0% acc 70.0 | E/turn 2.72 loss/turn 0.94 | t med 0.09 p95 0.23
+  n_off - o_off top1 +1.0pt (-1.0, 3.3) acc -1.7 (-4.8, 1.2) E/turn +0.03
+  n_on - o_on top1 +5.2pt (1.6, 9.1) acc +2.0 (-0.7, 5.0) E/turn +0.03
+  o_on - o_off top1 -10.4pt (-15.6, -6.5) acc -8.7 (-14.5, -3.8) E/turn +0.22
+  n_on - n_off top1 -6.2pt (-12.7, -1.2) acc -5.0 (-9.8, -0.4) E/turn +0.22
+== yose 8 games 136 turns
+  o_off top1 59.6% acc 98.1 | E/turn 1.25 loss/turn 0.07 | t med 0.29 p95 0.99
+  n_off top1 61.0% acc 98.0 | E/turn 1.29 loss/turn 0.07 | t med 0.29 p95 1.03
+  o_on  top1 50.0% acc 89.2 | E/turn 1.36 loss/turn 0.26 | t med 0.09 p95 0.19
+  n_on  top1 54.4% acc 87.2 | E/turn 1.41 loss/turn 0.30 | t med 0.09 p95 0.20
+  n_off - o_off top1 +1.1pt (-1.2, 4.7) acc -0.1 (-0.4, 0.2) E/turn -0.05
+  n_on - o_on top1 +3.3pt (-0.4, 6.7) acc +0.2 (-7.5, 7.0) E/turn -0.05
+  o_on - o_off top1 -9.5pt (-16.3, -3.6) acc -7.0 (-13.3, -1.9) E/turn +0.11
+  n_on - n_off top1 -7.3pt (-14.6, -1.0) acc -6.8 (-15.9, -0.7) E/turn +0.11
+== lead -999..0 9 games 100 turns
+  o_off top1 32.0% acc 74.7 | E/turn 0.50 loss/turn 0.59 | t med 0.39 p95 0.91
+  n_off top1 34.0% acc 76.3 | E/turn 0.53 loss/turn 0.57 | t med 0.41 p95 1.55
+  o_on  top1 33.0% acc 74.0 | E/turn 0.51 loss/turn 0.60 | t med 0.07 p95 0.17
+  n_on  top1 33.0% acc 75.3 | E/turn 0.50 loss/turn 0.59 | t med 0.08 p95 0.24
+== lead 0..6 11 games 163 turns
+  o_off top1 30.1% acc 64.9 | E/turn 0.93 loss/turn 0.98 | t med 0.38 p95 0.91
+  n_off top1 31.3% acc 69.1 | E/turn 0.91 loss/turn 0.87 | t med 0.46 p95 1.17
+  o_on  top1 28.2% acc 66.7 | E/turn 0.97 loss/turn 0.92 | t med 0.06 p95 0.18
+  n_on  top1 28.8% acc 71.3 | E/turn 0.92 loss/turn 0.82 | t med 0.08 p95 0.21
+== lead 6..10 11 games 81 turns
+  o_off top1 54.3% acc 66.2 | E/turn 1.71 loss/turn 1.00 | t med 0.35 p95 1.00
+  n_off top1 56.8% acc 65.2 | E/turn 1.75 loss/turn 1.04 | t med 0.32 p95 1.00
+  o_on  top1 43.2% acc 67.2 | E/turn 1.78 loss/turn 0.99 | t med 0.07 p95 0.23
+  n_on  top1 50.6% acc 67.6 | E/turn 1.71 loss/turn 0.98 | t med 0.07 p95 0.23
+== lead 10..20 11 games 118 turns
+  o_off top1 30.5% acc 59.0 | E/turn 2.13 loss/turn 1.21 | t med 0.39 p95 0.99
+  n_off top1 31.4% acc 50.3 | E/turn 2.13 loss/turn 1.56 | t med 0.47 p95 1.19
+  o_on  top1 25.4% acc 52.8 | E/turn 2.32 loss/turn 1.48 | t med 0.08 p95 0.19
+  n_on  top1 31.4% acc 52.1 | E/turn 2.38 loss/turn 1.51 | t med 0.09 p95 0.21
+== lead 20..50 8 games 83 turns
+  o_off top1 66.3% acc 80.2 | E/turn 3.86 loss/turn 0.73 | t med 0.21 p95 0.77
+  n_off top1 67.5% acc 79.3 | E/turn 3.95 loss/turn 0.77 | t med 0.22 p95 0.82
+  o_on  top1 56.6% acc 71.9 | E/turn 4.04 loss/turn 1.09 | t med 0.10 p95 0.19
+  n_on  top1 57.8% acc 68.5 | E/turn 4.17 loss/turn 1.24 | t med 0.09 p95 0.25
+== lead 50..999 4 games 32 turns
+  o_off top1 62.5% acc 90.5 | E/turn 3.90 loss/turn 0.32 | t med 0.30 p95 1.34
+  n_off top1 62.5% acc 90.1 | E/turn 4.07 loss/turn 0.33 | t med 0.28 p95 1.50
+  o_on  top1 50.0% acc 76.9 | E/turn 4.18 loss/turn 0.83 | t med 0.12 p95 0.25
+  n_on  top1 59.4% acc 80.8 | E/turn 4.26 loss/turn 0.68 | t med 0.13 p95 0.27
+kinds {'o_off': {'other': 270, 'deficit': 127, 'natural': 35, 'trap': 141, 'swap': 4}, 'n_off': {'other': 279, 'deficit': 121, 'trap': 134, 'natural': 39, 'swap': 4}, 'o_on': {'other': 239, 'deficit': 129, 'natural': 18, 'trap': 156, 'fallback': 34, 'swap': 1}, 'n_on': {'other': 260, 'deficit': 124, 'fallback': 32, 'trap': 145, 'natural': 15, 'swap': 1}}
+n_on turns with Surplus probes 23 | yose 20 | reserve(surplus probe) lines 31 | of which played via fallback 7
+o_on fallback+natural swaps 52, trap-destroying 21 (best E>=1: 11)
+n_on fallback+natural swaps 47, trap-destroying 10 (best E>=1: 3)
