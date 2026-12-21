@@ -20,16 +20,24 @@ from katrain.core.ai import (
     ENIGMA_REPORT_TRAP_KEEP,
     ENIGMA_REPORT_TRAP_KEEP_13,
     ENIGMA_REPORT_TERMINAL_MIN_VISITS,
+    ENIGMA_REPORT_NAT_HP_REF,
+    ENIGMA_REPORT_W_DECEPTIVE_NAT,
     Enigma9PlusStrategy,
     Enigma13PlusStrategy,
     Enigma19PlusStrategy,
     Enigma19Strategy,
+    enigma9_deceptive_natural_score,
     enigma9_delta_e_filter,
+    enigma9_net_score,
+    enigma9_rarity,
     enigma_deficit_pick,
     enigma_inject_human_candidates,
     enigma_live_report,
     enigma_report_fallback_pick,
     enigma_report_keep_trap,
+    enigma_report_nat_gate,
+    enigma_report_reply_rare_scale,
+    enigma_report_ring_trap,
     enigma_surplus_cap,
     enigma_surplus_probe_picks,
     enigma_terminal_swap,
@@ -895,3 +903,141 @@ class TestTrapKeep13:
         monkeypatch.setattr(Enigma19PlusStrategy, "TRAP_KEEP", ENIGMA_REPORT_TRAP_KEEP_13)
         TestV2Wiring().test_surplus_picks_routed_to_verified_all_only_and_preserve_verified_cap()
         assert seen and all(tk is ENIGMA_REPORT_TRAP_KEEP_13 for tk in seen)
+
+
+class TestDeceptiveNaturalScore:
+    """第2世代 Task 2: レポート引き下げ ON の net は own_rare の代わりに擬装自然度、reply_rare は E で減らす。"""
+
+    def test_report_off_prefers_rare_but_report_on_prefers_natural(self):
+        rare = dict(loss=1.0, e_punish=2.0, reply_findability=0.10, own_hp=0.012)
+        natural = dict(loss=1.0, e_punish=2.0, reply_findability=0.10, own_hp=0.25)
+        assert enigma9_net_score(**rare) > enigma9_net_score(**natural)  # 従来: 9段が打たない手ほど加点
+        assert enigma9_deceptive_natural_score(**natural) > enigma9_deceptive_natural_score(**rare)
+        # 差は擬装自然度だけ（0.45 × (1 − 0.012 / 0.20)）
+        diff = enigma9_deceptive_natural_score(**natural) - enigma9_deceptive_natural_score(**rare)
+        assert diff == pytest.approx(ENIGMA_REPORT_W_DECEPTIVE_NAT * (1 - 0.012 / ENIGMA_REPORT_NAT_HP_REF))
+
+    def test_best_move_gets_no_natural_bonus(self):
+        # 最善手は呼び出し側が w_nat=0 を渡す＝E + reply_rare − 損だけ（own_hp に依らない）
+        a = enigma9_deceptive_natural_score(0.0, 2.0, 0.10, 0.012, w_nat=0.0)
+        b = enigma9_deceptive_natural_score(0.0, 2.0, 0.10, 0.60, w_nat=0.0)
+        assert a == b == pytest.approx(2.0 + enigma9_rarity(0.10))
+
+    def test_reply_rare_scales_down_for_small_e(self):
+        def reply_part(e):
+            return enigma9_deceptive_natural_score(0.0, e, 0.10, 0.0, w_nat=0.0) - e
+
+        full = enigma9_rarity(0.10)
+        assert reply_part(0.35) == pytest.approx(0.35 * full)
+        assert reply_part(1.50) == pytest.approx(1.0 * full)
+        assert reply_part(1.00) == pytest.approx(1.0 * full)
+        assert reply_part(0.05) == pytest.approx(0.25 * full)  # 下限 0.25 倍
+        assert enigma_report_reply_rare_scale(None) == 0.25
+
+    def test_natural_bonus_fades_for_easy_replies(self):
+        def nat(find, hp=0.30, locality=1.0):
+            return enigma9_deceptive_natural_score(0.0, 2.0, find, hp, locality=locality) - (
+                enigma9_deceptive_natural_score(0.0, 2.0, find, hp, w_nat=0.0)
+            )
+
+        assert nat(0.10) == pytest.approx(ENIGMA_REPORT_W_DECEPTIVE_NAT)
+        assert nat(0.50) == pytest.approx(ENIGMA_REPORT_W_DECEPTIVE_NAT)
+        assert nat(0.675) == pytest.approx(ENIGMA_REPORT_W_DECEPTIVE_NAT * 0.5)
+        assert nat(0.85) == 0.0
+        assert nat(0.95) == 0.0
+        assert nat(0.10, hp=0.10) == pytest.approx(ENIGMA_REPORT_W_DECEPTIVE_NAT * 0.5)  # 0.20 未満は比例
+        assert nat(0.10, locality=0.5) == pytest.approx(ENIGMA_REPORT_W_DECEPTIVE_NAT * 0.5)
+        assert enigma_report_nat_gate(None) == 1.0
+
+    def test_ring_trap_rule(self):
+        assert enigma_report_ring_trap(0.6, 1.0, 0.45) is True
+        assert enigma_report_ring_trap(0.6, 1.0, 0.55) is False  # 受けやすい手は E が増えても罠と出さない
+        assert enigma_report_ring_trap(0.6, 1.0, 0.50) is False
+        assert enigma_report_ring_trap(0.1, 2.0, 0.25) is True  # 強い罠は E の上積みが無くても罠
+        assert enigma_report_ring_trap(-1.0, 2.5, 0.10) is True
+        assert enigma_report_ring_trap(None, 2.5, 0.10) is True
+        assert enigma_report_ring_trap(0.1, 1.9, 0.10) is False
+        assert enigma_report_ring_trap(0.1, 2.5, 0.30) is False
+        assert enigma_report_ring_trap(None, 1.0, 0.10) is False
+
+
+class TestDeceptiveNaturalWiring:
+    """着手生成の配線: ON は擬装自然度の net で挑戦者を選び、OFF は従来の net（新しい関数を呼ばない）。"""
+
+    BASE = {
+        "enigma19plus_opening_humanstyle_moves": 0,
+        "enigma19plus_opening_deficit_until_move": 0,
+        "enigma19plus_underdog_until_move": 0,
+        "enigma19plus_endgame_move": 180,
+        "enigma19plus_min_winrate": 0.25,
+        "enigma19plus_net_margin": 0.0,
+        "enigma19plus_locality_stddev": 0.0,
+        "enigma19plus_winning_natural_lead": 0.0,
+        "enigma19plus_max_loss": 10.0,
+        "enigma19plus_large_lead_max_loss": 14.0,
+    }
+
+    def _setup(self, correct_hp=0.10):
+        """黒番・リード 28 目。最善手 Q16 は罠でない（E 0）。K10（hp 1.2%）と C3（hp 25%）は同じ 1 目損・同じ罠。"""
+        root = GameNode(properties={"SZ": 19, "RU": "japanese", "KM": 6.5})
+        node = root.play(Move.from_gtp("D4", player="W"))
+        node.analysis["root"] = {"scoreLead": 28.0, "winrate": 0.99}
+        node.analysis["moves"] = {
+            "Q16": {"move": "Q16", "order": 0, "prior": 0.5, "pointsLost": 0.0, "scoreLead": 28.0, "winrate": 0.99, "visits": 400},
+            "C3": {"move": "C3", "order": 1, "prior": 0.2, "pointsLost": 1.0, "scoreLead": 27.0, "winrate": 0.99, "visits": 100},
+            "K10": {"move": "K10", "order": 2, "prior": 0.2, "pointsLost": 1.0, "scoreLead": 27.0, "winrate": 0.99, "visits": 100},
+        }
+        node.analysis["completed"] = True
+        parent_vec = _hp_vec({"Q16": 0.40, "C3": 0.25, "K10": 0.012})
+        child_hp = _hp_vec({"R14": correct_hp, "R15": 1.0 - correct_hp})
+
+        def fake_probe(gtps, player, parent_hp=False):
+            res = {}
+            for g in gtps:
+                if g == "Q16":
+                    res[g] = _child(28.0, 0.99, 0.0, child_hp)
+                elif g in ("C3", "K10"):
+                    res[g] = _child(27.0, 0.99, 4.0, child_hp)
+                else:
+                    res[g] = _child(0.0, 0.5, 4.0, child_hp)
+            return res, ({"humanPolicy": parent_vec} if parent_hp else None)
+
+        return node, fake_probe
+
+    def _run(self, report_on, correct_hp=0.10):
+        node, fake_probe = self._setup(correct_hp)
+        settings = dict(self.BASE)
+        if report_on:
+            settings["enigma19plus_target_accuracy"] = 50
+        logs = []
+        strat = _prep(Enigma19PlusStrategy(_fake_game(node, logs), settings), fake_probe)
+        mv, _ = strat.generate_move()
+        return mv.gtp(), strat, logs
+
+    def test_report_on_picks_the_natural_trap(self):
+        gtp, strat, logs = self._run(report_on=True)
+        assert gtp == "C3"
+        assert any("Deviate: played C3" in m for m in logs)
+        assert any("Score C3" in m and "(w_own=0.0)" in m and "w_nat=0.45" in m for m in logs)
+        assert any("Score Q16" in m and "w_nat=0.00" in m for m in logs)  # 最善手には付けない
+        assert strat.ring_decision["trap"] is True
+
+    def test_report_off_keeps_the_rare_choice_and_never_calls_new_score(self, monkeypatch):
+        import katrain.core.ai as ai_mod
+
+        def boom(*a, **k):
+            raise AssertionError("enigma9_deceptive_natural_score must not run when report lowering is OFF")
+
+        monkeypatch.setattr(ai_mod, "enigma9_deceptive_natural_score", boom)
+        gtp, strat, logs = self._run(report_on=False)
+        assert gtp == "K10"
+        assert not any("w_nat=" in m for m in logs)
+        assert strat.ring_decision["trap"] is True
+
+    def test_ring_hides_trap_on_easy_reply_only_when_report_on(self):
+        # 正しい受け R14 の hp 0.60＝find 0.60（受けやすい）。E は 1.6 で最善手より大きい
+        gtp_on, strat_on, _ = self._run(report_on=True, correct_hp=0.60)
+        gtp_off, strat_off, _ = self._run(report_on=False, correct_hp=0.60)
+        assert gtp_on != "Q16" and gtp_off != "Q16"
+        assert strat_on.ring_decision["delta_e"] >= 0.5 and strat_on.ring_decision["trap"] is False
+        assert strat_off.ring_decision["trap"] is True

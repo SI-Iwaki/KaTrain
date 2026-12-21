@@ -2174,6 +2174,15 @@ ENIGMA_REPORT_SEMI_FORCED_CLOSE_LOSS = 3.0  # 同帯で接戦側に許す損
 ENIGMA_REPORT_MID_SWAP_LOSS = 2.5        # 0.5 <= best_E < 2.0 橋渡し・不自然最善救済の上限（目）
 ENIGMA_REPORT_TERMINAL_MIN_HP = 0.05     # 終局帯 swap の humanPolicy 下限
 ENIGMA_REPORT_TERMINAL_MIN_VISITS = 10   # 終局帯 swap に要る visits（子プローブ無しの生 loss 蜃気楼を防ぐ・VEIL_TERMINAL_MIN_VISITS と同値）
+# 挑戦者の net（レポート引き下げ ON のときだけ・2026-12-21 第2世代 Task 2・`enigma9_deceptive_natural_score`）:
+# 「9段が打たない手ほど加点」（own_rare・最大 +1.0）をやめ、「9段が自然に打つ手ほど加点・ただし受けやすい手には付けない」
+# 擬装自然度（最大 +0.45）に替える。reply_rare は E が小さい手（0.4 目の小技）で E に比例して減らす
+ENIGMA_REPORT_W_DECEPTIVE_NAT = 0.45     # 擬装自然度の重み（目相当・挑戦者だけ・ヨセは 0）
+ENIGMA_REPORT_NAT_HP_REF = 0.20          # 擬装自然度が満額になる自手の 9段 humanPolicy（これ以下は比例）
+ENIGMA_REPORT_REPLY_RARE_E_REF = 1.0     # reply_rare を満額にする E（目）。これ未満は E / これ 倍（下限 0.25 倍）
+ENIGMA_REPORT_REPLY_RARE_MIN_SCALE = 0.25  # reply_rare の減衰の下限（倍）
+ENIGMA_REPORT_FIND_GATE_START = 0.50     # 擬装自然度を減らし始める find_hp（ここから ENIGMA9_OWN_RARE_FIND_FADE で 0）
+ENIGMA_REPORT_RING_EASY_FIND = 0.50      # 罠の輪: これ以上の find_hp（受けやすい手）は E が増えても罠と表示しない
 # 「罠を壊さない」条件の盤ごとの組（`enigma_report_fallback_pick` / `enigma_report_keep_trap` に渡す・クラス属性 TRAP_KEEP）。
 # 既定（19路）は第2世代 Task 1 のまま＝差し替え先の E >= 0.70 × 最善手（頭打ちなし）。13路は 2026-12-21 に緩めた:
 # 13路では最善手の E が 3.5〜8 と大きい手番が多く、0.7 倍の条件がそれ自体十分受けにくい手（find_hp <= 0.1）まで落として
@@ -2759,6 +2768,72 @@ def enigma9_net_score(loss, e_punish, reply_findability, own_hp,
         + w_reply * enigma9_rarity(reply_findability)
         + w_own * locality * enigma9_own_rare_find_gate(reply_findability) * enigma9_rarity(own_hp)
         - cost_weight * max(0.0, loss)
+    )
+
+
+def enigma_report_reply_rare_scale(e_punish, e_ref=ENIGMA_REPORT_REPLY_RARE_E_REF,
+                                   min_scale=ENIGMA_REPORT_REPLY_RARE_MIN_SCALE):
+    """reply_rare の E による減衰係数 min_scale〜1（E >= e_ref は 1.0）。
+
+    応手が見つけにくくても、間違えた相手の損が小さい手（E 0.35 の小技）は罠の価値が小さい。
+    実測（spec 2026-08-10 追記12 実測1・13路 154 手番の OLS）: 相手の実損失を E・reply_rare・own_rare で
+    回帰すると reply_rare は t=−0.4＝E を与件にすると寄与ゼロ。E の小さい手ほど reply_rare が net の
+    大半を占めて目数を払う（2026-12-21 第2世代 Task 2）。
+    """
+    if e_punish is None:
+        return min_scale
+    return min(1.0, max(min_scale, e_punish / e_ref))
+
+
+def enigma_report_nat_gate(reply_findability, start=ENIGMA_REPORT_FIND_GATE_START,
+                           fade=ENIGMA9_OWN_RARE_FIND_FADE):
+    """擬装自然度の「受けやすい手」減衰 0〜1（find_hp <= start は 1.0・fade 以上は 0.0・間は線形）。"""
+    if reply_findability is None or reply_findability <= start:
+        return 1.0
+    if fade <= start:
+        return 0.0
+    return max(0.0, (fade - reply_findability) / (fade - start))
+
+
+def enigma9_deceptive_natural_score(loss, e_punish, reply_findability, own_hp, *,
+                                    w_reply=ENIGMA9_W_REPLY_RARE, w_nat=ENIGMA_REPORT_W_DECEPTIVE_NAT,
+                                    cost_weight=1.0, locality=1.0):
+    """レポート引き下げ ON の net（目相当）＝ E + 減衰した reply_rare + 擬装自然度 − 損失×重み。
+
+    `enigma9_net_score` の own_rare（9段の humanPolicy が低いほど最大 +1.0）を、9段が自然に打つ手ほど
+    加点する擬装自然度 w_nat × locality × 受けやすさの減衰 × min(1, own_hp / 0.20) に替える。
+    最善手とヨセの手は呼び出し側が w_nat=0 を渡す（最善手は E + reply_rare だけ）。
+    reply_rare は E < 1.0 の手で E に比例して減らす（`enigma_report_reply_rare_scale`）。
+    根拠（2026-12-21 第2世代 Task 2）: レポート引き下げ ON の同じ局面の比較で、通常の外しの約半数が
+    own_hp < 5%（19路 143/298・13路 80/156）。own_rare の加点は E の同じ手なら hp の低い手を選ぶ。
+    spec 2026-12-17-enigma-natural-floor-design.md §4.2（19路）では hp < 0.5% の外しが払った損に
+    見合わず（gain −0.86 目）、25% 以上の外しが +1.23 目。13路は帯ごとに単調でない（同 §4.2）。
+    """
+    eff_reply = w_reply * enigma9_rarity(reply_findability) * enigma_report_reply_rare_scale(e_punish)
+    nat = 0.0
+    if w_nat:
+        hp = 0.0 if own_hp is None else max(0.0, own_hp)
+        nat = (
+            w_nat * locality * enigma_report_nat_gate(reply_findability)
+            * min(1.0, hp / ENIGMA_REPORT_NAT_HP_REF)
+        )
+    return e_punish + eff_reply + nat - cost_weight * max(0.0, loss)
+
+
+def enigma_report_ring_trap(delta_e, chosen_e, chosen_find, min_delta_e=TRAP_MIN_DELTA_E):
+    """レポート引き下げ ON の「罠」の輪の判定。
+
+    従来（E が最善手より min_delta_e 以上大きい）に「受けやすい手（find_hp >= 0.50）は除く」を足し、
+    E >= 2.0 かつ find_hp <= 0.25 の強い罠は E の上積みが無くても罠と表示する（ΔE 床の絶対罠免除と同じ値）。
+    """
+    if chosen_find is None:
+        return delta_e is not None and delta_e >= min_delta_e
+    if delta_e is not None and delta_e >= min_delta_e and chosen_find < ENIGMA_REPORT_RING_EASY_FIND:
+        return True
+    return (
+        chosen_e is not None
+        and chosen_e >= ENIGMA_REPORT_ABS_TRAP_E
+        and chosen_find <= ENIGMA_REPORT_ABS_TRAP_MAX_FIND
     )
 
 
@@ -3727,6 +3802,16 @@ class Enigma9Strategy(AIStrategy):
         """レポート引き下げ機能が 1 つ以上 ON か。基底は False＝ビット同一。難解＋13/19路だけが上書きする。"""
         return False
 
+    def _ring_trap(self, delta_e, chosen_e=None, chosen_find=None):
+        """外し・差し替えの手を盤面監視の輪で「罠」と表示するか。
+
+        従来は E が最善手より TRAP_MIN_DELTA_E 以上大きいとき。レポート引き下げ ON は
+        `enigma_report_ring_trap`（受けやすい手 find_hp >= 0.50 を除き、E >= 2.0・find_hp <= 0.25 の強い罠を足す）。
+        """
+        if self._report_lowering_active():
+            return enigma_report_ring_trap(delta_e, chosen_e, chosen_find)
+        return delta_e is not None and delta_e >= TRAP_MIN_DELTA_E
+
     def _try_report_fallback(
         self, entries, best_gtp, *, lead, target, in_yose, min_wr,
         surplus_trap_max_loss, forced_hp_guard, need_acc_drop, min_own_hp, player, probes,
@@ -3755,7 +3840,8 @@ class Enigma9Strategy(AIStrategy):
         self._start_ponder(pick["gtp"], (probes or {}).get(pick["gtp"]), player)
         delta_e = 0.0 if best_entry is None else pick["e"] - best_entry["e"]
         self.ring_decision = {
-            "kind": "natural", "phase": "report", "delta_e": delta_e, "trap": delta_e >= TRAP_MIN_DELTA_E,
+            "kind": "natural", "phase": "report", "delta_e": delta_e,
+            "trap": self._ring_trap(delta_e, pick["e"], pick["find"]),
         }
         return (
             Move.from_gtp(pick["gtp"], player=player),
@@ -4916,10 +5002,21 @@ class Enigma9Strategy(AIStrategy):
                 )
                 continue
             entry_w_own = 0.0 if (report_active and c["gtp"] == best_gtp) else w_own
-            net = enigma9_net_score(
-                vloss, e_punish, findability, own_hp, w_own=entry_w_own, cost_weight=net_cost_weight,
-                locality=prox,
-            )
+            entry_w_nat = None
+            if report_active:
+                # レポート引き下げ ON（第2世代 Task 2）: own_rare の代わりに擬装自然度（挑戦者だけ・ヨセは 0）、
+                # reply_rare は E < 1.0 で減らす。OFF は従来の net＝ビット同一
+                entry_w_own = 0.0
+                entry_w_nat = 0.0 if (c["gtp"] == best_gtp or in_yose) else ENIGMA_REPORT_W_DECEPTIVE_NAT
+                net = enigma9_deceptive_natural_score(
+                    vloss, e_punish, findability, own_hp, w_nat=entry_w_nat, cost_weight=net_cost_weight,
+                    locality=prox,
+                )
+            else:
+                net = enigma9_net_score(
+                    vloss, e_punish, findability, own_hp, w_own=entry_w_own, cost_weight=net_cost_weight,
+                    locality=prox,
+                )
             entry = {**c, "loss": vloss, "raw_loss": c["loss"], "wr_after": wr_after,
                      "e": e_punish, "cov": coverage, "find": findability,
                      "own_hp": own_hp, "reply": best_reply, "net": net, "prox": prox}
@@ -4937,6 +5034,7 @@ class Enigma9Strategy(AIStrategy):
                 f"Score {c['gtp']}: vloss={vloss:.2f} (raw {c['loss']:.2f}) wr={wr_txt} "
                 f"E={e_punish:.2f} cov={coverage:.2f} find_hp={findability:.3f} "
                 f"own_hp={own_hp:.3f} (w_own={entry_w_own:.1f}) prox={prox:.2f} reply={best_reply} net={net:.2f}"
+                + ("" if entry_w_nat is None else f" w_nat={entry_w_nat:.2f}")
             )
 
         if over_win is not None:
@@ -5034,7 +5132,9 @@ class Enigma9Strategy(AIStrategy):
                 )
                 self._start_ponder(near["gtp"], probes.get(near["gtp"]), player)
                 delta_e = near["e"] - best_entry["e"]
-                self.ring_decision = {"kind": "near", "delta_e": delta_e, "trap": delta_e >= TRAP_MIN_DELTA_E}
+                self.ring_decision = {
+                    "kind": "near", "delta_e": delta_e, "trap": self._ring_trap(delta_e, near["e"], near["find"]),
+                }
                 return (
                     Move.from_gtp(near["gtp"], player=player),
                     f"{self.LABEL}: near-tie deviation to {near['gtp']} (verified loss {near['loss']:.2f}, "
@@ -5103,7 +5203,8 @@ class Enigma9Strategy(AIStrategy):
                     self._start_ponder(pick["gtp"], probes.get(pick["gtp"]), player)
                     delta_e = pick["e"] - best_entry["e"]
                     self.ring_decision = {
-                        "kind": "natural", "phase": phase, "delta_e": delta_e, "trap": delta_e >= TRAP_MIN_DELTA_E,
+                        "kind": "natural", "phase": phase, "delta_e": delta_e,
+                        "trap": self._ring_trap(delta_e, pick["e"], pick["find"]),
                     }
                     return (
                         Move.from_gtp(pick["gtp"], player=player),
@@ -5144,7 +5245,7 @@ class Enigma9Strategy(AIStrategy):
         self.ring_decision = {
             "kind": "deviate",
             "delta_e": delta_e,
-            "trap": delta_e is not None and delta_e >= TRAP_MIN_DELTA_E,
+            "trap": self._ring_trap(delta_e, chosen["e"], chosen["find"]),
         }
         return (
             Move.from_gtp(chosen["gtp"], player=player),
@@ -5468,7 +5569,8 @@ class EnigmaDeficitMixin(EnigmaPlusMixin):
         )
         delta_e = pick["e"] - best["e"]
         self.ring_decision = {
-            "kind": "natural", "phase": "deficit swap", "delta_e": delta_e, "trap": delta_e >= TRAP_MIN_DELTA_E,
+            "kind": "natural", "phase": "deficit swap", "delta_e": delta_e,
+            "trap": self._ring_trap(delta_e, pick["e"], pick["find"]),
         }
         return (
             Move.from_gtp(pick["gtp"], player=player),
