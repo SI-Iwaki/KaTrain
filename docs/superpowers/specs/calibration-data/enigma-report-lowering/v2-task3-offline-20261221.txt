@@ -1,0 +1,10 @@
+== deficit-swap-stock-real-20261220.json: turns 184 (best hp >= 0.9: 0 skipped)  limit 25.0  max_loss 15.0
+  old (hard_mode=False): fires 60  loss 2.83  E 1.60  find 0.288  own_hp 0.273  find>=0.7 9  find>=0.5 12  break(bestE>=1, E<0.7b) 5  E<0.5 13
+  new (hard_mode=True) : fires 49  loss 2.83  E 1.97  find 0.151  own_hp 0.249  find>=0.7 0  find>=0.5 2  break(bestE>=1, E<0.7b) 0  E<0.5 3
+  old -> new: changed 4  no longer fires 11  newly fires 0
+  old picks that were easy (find>=0.5, E<1.5) 10 of 60 old picks
+== deficit-swap-stock-13-real-20261220.json: turns 335 (best hp >= 0.9: 0 skipped)  limit 10.0  max_loss 8.0
+  old (hard_mode=False): fires 144  loss 1.88  E 1.14  find 0.363  own_hp 0.304  find>=0.7 26  find>=0.5 44  break(bestE>=1, E<0.7b) 8  E<0.5 46
+  new (hard_mode=True) : fires 107  loss 1.91  E 1.44  find 0.173  own_hp 0.280  find>=0.7 0  find>=0.5 1  break(bestE>=1, E<0.7b) 0  E<0.5 16
+  old -> new: changed 16  no longer fires 37  newly fires 0
+  old picks that were easy (find>=0.5, E<1.5) 43 of 144 old picks

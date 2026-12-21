@@ -1084,3 +1084,269 @@ class TestTrapKeep19:
         assert enigma_report_fallback_pick([best, low], "BEST", trap_keep=ENIGMA_REPORT_TRAP_KEEP_19, **kw) is None
         easy = _entry("TRAP", 3.0, 2.50, 0.55, 0.20, lead_after=37.0)  # 受けやすい手は罠の手番でも替えない
         assert enigma_report_fallback_pick([best, easy], "BEST", trap_keep=ENIGMA_REPORT_TRAP_KEEP_19, **kw) is None
+
+
+# ---- 第2世代 Task 3: 序盤の劣勢を劣勢演出の罠の後へ回す・難解度重み付きの選び方・確定廃棄プローブの削減 ----
+import importlib.util as _ilu  # noqa: E402
+from pathlib import Path as _Path  # noqa: E402
+
+import katrain.core.ai as _ai3  # noqa: E402
+
+
+def _load_test_module(name, alias):
+    spec = _ilu.spec_from_file_location(alias, _Path(__file__).with_name(name))
+    mod = _ilu.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_OD = _load_test_module("test_ai_enigma_opening_deficit.py", "_od_helpers_task3")
+_UD = _load_test_module("test_ai_enigma_underdog.py", "_ud_helpers_task3")
+
+
+def _dentry(gtp, loss, own_hp, e, find, best_lead=0.0):
+    return {"gtp": gtp, "loss": loss, "lead": best_lead - loss, "own_hp": own_hp, "e": e, "find": find}
+
+
+class TestDeficitHardMode:
+    """`enigma_deficit_pick(hard_mode=True)`: 受けやすい損な手で劣勢を作らない・中くらいの罠を壊さない。"""
+
+    def test_hard_mode_false_is_the_default(self):
+        rng = random.Random(3)
+        for _ in range(500):
+            best = _dentry("B", 0.0, rng.choice([0.2, 0.55, 0.8]), rng.uniform(0.0, 2.5), rng.uniform(0.0, 1.0))
+            ents = [best] + [
+                _dentry(f"A{i}", rng.uniform(0.0, 16.0), rng.uniform(0.0, 0.6), rng.uniform(0.0, 4.0), rng.uniform(0.0, 1.0))
+                for i in range(rng.randint(1, 6))
+            ]
+            semi = rng.random() < 0.3
+            assert enigma_deficit_pick(ents, "B", 10.0, 15.0, semi_forced=semi) == enigma_deficit_pick(
+                ents, "B", 10.0, 15.0, semi_forced=semi, hard_mode=False
+            )
+
+    def test_middle_trap_of_the_best_move_is_kept(self):
+        best = _dentry("B", 0.0, 0.3, 1.5, 0.20)
+        weak = _dentry("WEAK", 2.0, 0.3, 0.8, 0.10)    # E < 0.7 × 1.5
+        kept = _dentry("KEPT", 1.0, 0.3, 1.1, 0.25)    # E >= 1.05・find <= max(0.35, 0.25)
+        easy = _dentry("EASYF", 2.0, 0.3, 1.2, 0.40)   # find > 0.35
+        pick, _g = enigma_deficit_pick([best, weak, kept, easy], "B", 10.0, hard_mode=True)
+        assert pick["gtp"] == "KEPT"
+        assert enigma_deficit_pick([best, weak, easy], "B", 10.0, hard_mode=True) == (None, [])
+        old, _g = enigma_deficit_pick([best, weak, kept, easy], "B", 10.0)
+        assert old["gtp"] in ("WEAK", "EASYF")  # 従来は損の大きい手で罠を潰す
+
+    def test_easy_losing_move_is_dropped_for_a_hard_one(self):
+        best = _dentry("B", 0.0, 0.3, 0.4, 0.50)
+        sweet = _dentry("SWEET", 4.0, 0.3, 0.3, 0.65)  # 受けやすい甘い損手
+        hard = _dentry("HARD", 3.0, 0.3, 2.2, 0.15)
+        old, _g = enigma_deficit_pick([best, sweet, hard], "B", 10.0)
+        assert old["gtp"] == "SWEET"  # 従来は 損 + 0.5 × E = 4.15 > 4.10
+        new, _g = enigma_deficit_pick([best, sweet, hard], "B", 10.0, hard_mode=True)
+        assert new["gtp"] == "HARD"
+        # 受けやすくても E >= 1.5 なら残る（その場合の順位は find で割り引いた損 + 0.9 × E）
+        strong = _dentry("STRONG", 4.0, 0.3, 1.6, 0.60)
+        new, _g = enigma_deficit_pick([best, sweet, strong], "B", 10.0, hard_mode=True)
+        assert new["gtp"] == "STRONG"
+
+    def test_ranking_discounts_the_loss_by_findability(self):
+        best = _dentry("B", 0.0, 0.3, 0.2, 0.50)
+        a = _dentry("A", 5.0, 0.3, 0.5, 0.45)  # 5 × (1 − 0.315) + 0.45 = 3.875
+        b = _dentry("B2", 3.0, 0.3, 1.2, 0.05)  # 3 × (1 − 0.035) + 1.08 = 3.975
+        pick, _g = enigma_deficit_pick([best, a, b], "B", 10.0, hard_mode=True)
+        assert pick["gtp"] == "B2"
+        assert enigma_deficit_pick([best, a, b], "B", 10.0)[0]["gtp"] == "A"
+
+    def test_nothing_left_returns_none_and_keeps_the_guard_log(self):
+        best = _dentry("B", 0.0, 0.55, 0.4, 0.50)
+        rare = _dentry("RARE", 2.0, 0.12, 1.0, 0.10)    # 最善手が本命の手番は 15% 未満を外す（guarded）
+        sweet = _dentry("SWEET", 2.0, 0.30, 0.3, 0.80)  # 受けやすい
+        pick, guarded = enigma_deficit_pick([best, rare, sweet], "B", 10.0, hard_mode=True)
+        assert pick is None and [c["gtp"] for c in guarded] == ["RARE"]
+
+    def test_big_trap_of_the_best_move_is_still_kept_whole(self):
+        best = _dentry("B", 0.0, 0.3, 2.0, 0.1)
+        alt = _dentry("ALT", 2.0, 0.3, 3.0, 0.05)
+        assert enigma_deficit_pick([best, alt], "B", 10.0, hard_mode=True) == (None, [])
+
+    def test_property_picks_are_hard_and_keep_middle_traps(self):
+        rng = random.Random(2112)
+        n = 0
+        for _ in range(3000):
+            best = _dentry("B", 0.0, rng.choice([0.2, 0.55]), rng.choice([0.0, 0.4, rng.uniform(0.5, 2.5)]),
+                           rng.uniform(0.0, 0.9))
+            ents = [best] + [
+                _dentry(f"A{i}", rng.uniform(0.0, 9.0), rng.uniform(0.04, 0.6), rng.uniform(0.0, 4.0), rng.uniform(0.0, 1.0))
+                for i in range(rng.randint(1, 8))
+            ]
+            pick, _g = enigma_deficit_pick(ents, "B", 10.0, 8.0, hard_mode=True)
+            if pick is None:
+                continue
+            n += 1
+            assert pick["find"] < 0.5 or pick["e"] >= 1.5 - 1e-9
+            if best["e"] >= 1.0:
+                assert pick["e"] >= 0.7 * best["e"] - 1e-9
+                assert pick["find"] <= max(0.35, best["find"] + 0.05) + 1e-9
+        assert n >= 300
+
+
+_P19 = "enigma19plus_"
+_DEFER_ON = {
+    _P19 + "opening_deficit_until_move": 50,
+    _P19 + "target_accuracy": 50,
+    _P19 + "underdog_until_move": 100,
+    _P19 + "underdog_deficit": 3.0,
+    _P19 + "opening_humanstyle_moves": 0,
+}
+
+
+class TestDeferOpeningDeficit:
+    """`_defer_opening_deficit_for_underdog`: 全条件がそろう手番だけ序盤の劣勢を劣勢演出の罠の後へ回す。"""
+
+    def test_all_conditions_met(self, monkeypatch):
+        s, _logs, queries = _OD.make(monkeypatch, _DEFER_ON, lead=0.5)
+        assert s._defer_opening_deficit_for_underdog("W") is True
+        assert queries == []  # 判定はクエリ 0 本
+
+    @pytest.mark.parametrize(
+        "settings, kw, endgame",
+        [
+            ({_P19 + "target_accuracy": 0}, {}, False),           # レポート引き下げ OFF
+            ({_P19 + "underdog_until_move": 0}, {}, False),       # 劣勢演出の罠 OFF
+            ({_P19 + "underdog_until_move": 20}, {}, False),      # 劣勢演出の罠の窓の外（20 手目）
+            ({}, {"depth": 3}, False),                             # 序盤の劣勢の窓の前
+            ({}, {"depth": 50}, False),                            # 序盤の劣勢の窓の後
+            ({_P19 + "opening_humanstyle_moves": 30}, {}, False),  # 9段委譲の窓の中
+            ({_P19 + "endgame_move": 20}, {}, False),              # ヨセ（手数）
+            ({}, {}, True),                                        # ヨセ（sticky フラグ）
+            ({_P19 + "aim_jigo": True}, {}, False),                # 持碁狙い
+            ({}, {"lead": -0.5}, False),                           # リードしていない＝罠の窓が閉じる
+            ({}, {"lead": -5.0}, False),                           # stop まで沈んだ
+        ],
+    )
+    def test_any_missing_condition_keeps_the_old_order(self, monkeypatch, settings, kw, endgame):
+        s, _logs, queries = _OD.make(monkeypatch, {**_DEFER_ON, **settings}, **kw)
+        if endgame:
+            s.game._enigma19plus_endgame = True
+        assert s._defer_opening_deficit_for_underdog("W") is False
+        assert queries == []
+
+    def test_no_lead_reading_and_other_boards(self, monkeypatch):
+        s, _logs, _q = _OD.make(monkeypatch, _DEFER_ON)
+        s.cn.analysis = {"root": {}}
+        assert s._defer_opening_deficit_for_underdog("W") is False
+        assert Enigma19Strategy._defer_opening_deficit_for_underdog(s, "W") is False  # 基底（難解）は常に False
+
+
+# 序盤の劣勢の子局面ごとの (打った後のリード, 勝率, E, find)。最善手 Q16 のリード 0.5 が基準
+_HARD_TABLE = {"Q16": (0.5, 0.52, 0.2, 0.8), "C3": (-1.5, 0.35, 1.2, 0.2), "D4": (-3.0, 0.30, 0.3, 0.7)}
+
+
+class TestOpeningDeficitReportActive:
+    """`_opening_deficit_move` の レポート引き下げ ON の分岐（直接呼び出しでも安全・キャッシュ・確定廃棄プローブの削減）。"""
+
+    def test_direct_call_is_safe_and_uses_hard_mode(self, monkeypatch):
+        on = {**_OD.ON, _P19 + "target_accuracy": 50}
+        s, logs, queries = _OD.make(monkeypatch, on, table=_HARD_TABLE)
+        for attr in ("_turn_parent_hp", "_turn_probe_cache"):
+            if attr in vars(s):
+                delattr(s, attr)
+        move, _reason = s._opening_deficit_move("W")
+        assert move.gtp() == "C3"  # 受けやすい D4（損 3.5・find 0.7）ではなく受けにくい C3
+        assert queries == ["Deficit hp", ["Q16", "D4", "C3"]]
+        assert set(s._turn_probe_cache) == {"Q16", "D4", "C3"} and s._turn_parent_hp is not None
+        off, _l, _q = _OD.make(monkeypatch, _OD.ON, table=_HARD_TABLE)
+        assert off._opening_deficit_move("W")[0].gtp() == "D4"  # OFF は従来の順位（損 + 0.5 × E）
+
+    def test_cached_parent_hp_and_children_are_reused(self, monkeypatch):
+        on = {**_OD.ON, _P19 + "target_accuracy": 50}
+        s, _logs, queries = _OD.make(monkeypatch, on, table=_HARD_TABLE)
+        array = _OD.H._hp_array(19, _OD.HP)
+
+        def child(g):
+            return {"clean": {"moveInfos": [{"tag": g}], "tag": g}, "hp": {"humanPolicy": array}}
+
+        s._turn_parent_hp = {"humanPolicy": array}
+        s._turn_probe_cache = {"Q16": child("Q16"), "D4": child("D4")}
+        assert s._opening_deficit_move("W")[0].gtp() == "C3"
+        assert queries == [["C3"]]  # 親 humanSL も Q16・D4 も読み直さない
+        assert set(s._turn_probe_cache) == {"Q16", "D4", "C3"}
+
+    def test_clear_floor_skips_probes_that_would_be_dropped(self, monkeypatch):
+        hp = {"Q16": 0.55, "C3": 0.12, "D4": 0.20}
+        table = {"Q16": (0.5, 0.52, 0.2, 0.8), "C3": (-1.5, 0.35, 1.2, 0.2), "D4": (-0.5, 0.45, 1.0, 0.2)}
+        on = {**_OD.ON, _P19 + "target_accuracy": 50}
+        s, logs, queries = _OD.make(monkeypatch, on, hp=hp, table=table)
+        assert s._opening_deficit_move("W")[0].gtp() == "D4"
+        assert queries == ["Deficit hp", ["Q16", "D4"]]  # C3（hp 12% < 15%）は読まない
+        assert not any("guard dropped" in m for m in logs)
+        # OFF は従来どおり読んでから外してログに残す
+        s, logs, queries = _OD.make(monkeypatch, _OD.ON, hp=hp, table=table)
+        assert s._opening_deficit_move("W")[0].gtp() == "D4"
+        assert queries == ["Deficit hp", ["Q16", "D4", "C3"]]
+        assert any("Deficit: guard dropped [('C3', 0.12)]" in m for m in logs)
+
+
+_P13 = "enigma13plus_"
+_UD_ON = {
+    _P13 + "underdog_until_move": 50,
+    _P13 + "underdog_deficit": 2.0,
+    _P13 + "opening_deficit_until_move": 50,
+    _P13 + "opening_deficit_stop": 10.0,
+    _P13 + "opening_deficit_limit": 10.0,
+    _P13 + "target_accuracy": 50,
+    _P13 + "gamble_until_move": 0,
+    _P13 + "min_own_hp": 0.0,
+}
+
+
+def _deferred_strategy(settings, parent_hp=None, **kw):
+    """13路＋・黒 +3 目・30 手目（劣勢演出の罠の窓の中）。G7 は応じられたら g7_lead の本物の罠（`_underdog_strategy`）。"""
+    s, logs = _UD._underdog_strategy(Enigma13PlusStrategy, "enigma13plus", settings, **kw)
+    s.cn.nodes_from_root = []
+    s._start_ponder = lambda *a, **k: None
+    s.run_queries = []
+
+    def run_query(label, **k):
+        s.run_queries.append(label)
+        return None
+
+    s._run_query = run_query
+    if parent_hp is not None:
+        inner = s._probe_children
+
+        def probe(gtps, player, parent_hp_flag=False):
+            probes, parent = inner(gtps, player, parent_hp_flag)
+            if parent is not None:
+                parent = {"humanPolicy": _UD._hp(13, parent_hp)}
+            return probes, parent
+
+        s._probe_children = lambda gtps, player, parent_hp=False: probe(gtps, player, parent_hp)
+    return s, logs
+
+
+class TestDeferredDeficitEndToEnd:
+    def test_underdog_trap_wins_the_turn(self):
+        s, logs = _deferred_strategy(_UD_ON)
+        move, _thoughts = s.generate_move()
+        assert move.gtp() == "G7"
+        assert any("Deficit: deferred to the underdog trap" in m for m in logs)
+        assert any("Underdog: played G7" in m for m in logs)
+        assert "Deficit hp" not in s.run_queries and not any("Deficit: played" in m for m in logs)
+
+    def test_no_underdog_trap_falls_to_the_deficit_with_the_turn_cache(self):
+        # G7 は応じられても +0.3 目＝劣勢演出の罠の資格なし。序盤の劣勢が同じ手番のキャッシュで G7 を選ぶ
+        hp = {"D4": 0.45, "K10": 0.20, "H8": 0.20, "G7": 0.05}
+        s, logs = _deferred_strategy(_UD_ON, parent_hp=hp, g7_lead=0.3)
+        move, _thoughts = s.generate_move()
+        assert any("Underdog: band" in m and "qualifiers=[]" in m for m in logs)
+        assert any("Deficit: played G7" in m for m in logs), [m for m in logs if "Deficit" in m]
+        assert move.gtp() == "G7" and s.ring_decision["kind"] == "deficit"
+        assert "Deficit hp" not in s.run_queries  # 親 humanSL は罠の探索が取ったものを使う
+        flat = [g for batch in s.probed for g in batch]
+        assert len(flat) == len(set(flat))  # 同じ子局面を二度読まない
+
+    def test_closed_underdog_window_keeps_the_old_order(self):
+        s, logs = _deferred_strategy({**_UD_ON, _P13 + "underdog_until_move": 0})
+        s.generate_move()
+        assert not any("deferred" in m for m in logs)
+        assert s.run_queries[:1] == ["Deficit hp"]  # 従来どおり序盤の劣勢が先（humanSL が無いので打たない）

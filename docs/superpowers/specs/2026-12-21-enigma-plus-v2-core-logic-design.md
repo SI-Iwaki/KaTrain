@@ -549,3 +549,95 @@
   - 実戦の同じ局面で変わらないのは、この 11 局では低 hp の外しの E の上積みが大きく、加点で順位が決まる手番が少ないため。
   - オフラインの効果は対局の母集団に強く依存する。オフライン検算だけで採否を決めないこと。
 - 勝敗・展開は未計測。
+
+## 9. 19路の「罠を壊さない」条件の天井と Task 3 の実装記録（2026-12-21・Claude）
+
+### 9.1 19路の TRAP_KEEP の天井（コミット `ab1f83fc`・Gemini 案）
+
+- Task 2 の再計測の後に Gemini が判断した。
+  - Task 2 はそのまま残す（revert・重み変更・19路限定の分岐はしない）。
+  - 13路の低 hp の外しは、加点ではなくローカル設定の `min_own_hp` で必要なときに調整する。
+  - 19路の一致率の戻り（+2.4pt）は、0.70 × 最善手の E（上限なし）が大差・勝勢の手番で受けにくい自然な罠まで落としていたためとした。
+- `ENIGMA_REPORT_TRAP_KEEP_19` を追加し、`Enigma19PlusStrategy.TRAP_KEEP` に載せた。
+  - 要求 E = 0.6 × min(best_E, 3.0)、半強制帯 0.65 倍、下限 1.0。
+  - 受けやすい手の禁止は、最善手が罠の手番にも掛ける。
+  - 勝勢の差し替えの find 上限は min(0.50, max(0.40, 最善手 + 0.05))。絶対救済は E >= 0.80 かつ find <= 0.20。
+  - 関数の既定（trap_keep=None）は Task 1 のまま。
+- extend-stock-19 の出口（need_acc_drop）での検算:
+  - 251 → 262 手。
+  - hp < 5% は 0 のまま。
+  - find > 0.5 は 1 → 4。
+  - 平均 find は 0.059 → 0.066、E は 4.45 → 4.33。
+  - 0.7 倍未満は 0 → 11。Gemini の試算は 257 → 270 手・find > 0.5 の増加 0 で、同じ向き。
+
+### 9.2 Task 3 で実装したこと
+
+すべて束（`_report_lowering_active()`）が ON のときだけ。OFF はビット同一。
+
+- **劣勢演出の罠を先に**: `_defer_opening_deficit_for_underdog(player)`（基底は False）。
+  - 次の条件が全部そろう手番だけ True を返す:
+    - 束 ON。
+    - 序盤の劣勢の窓の中。
+    - 9段委譲の窓の外。
+    - ヨセ前（sticky フラグと `endgame_move` の両方）。
+    - 持碁狙い（aim_jigo）でない。
+    - リードが `-opening_deficit_stop` より上。
+    - `enigma9_underdog_window` が開く。cap は `enigma9_spending_plan` から取る。
+  - 設計書の 6 条件に「持碁狙いでない」を足した。持碁狙いは cap と target を変えて早く返ることがあり、後へ回すと序盤の劣勢が試されないため。
+  - True の手番は、劣勢演出の罠の判定の後（賭け罠・Deviate より前）と、候補が空の早期出口で `_opening_deficit_move` を呼ぶ。
+    - 罠の判定の後の呼び出しは、`if over_win is not None:` の外に置いた。判定の cap と本体の cap がずれて罠の窓が開かなかった手番でも、序盤の劣勢が試される。
+  - ログ `Deficit: deferred to the underdog trap (move N)` を足した。既存の接頭辞は変えていない。
+- **キャッシュ**: 本体が取った親 humanSL を `_turn_parent_hp` に残す（同条件のクエリ）。
+  - `_opening_deficit_move` は ON のとき、`getattr` でそれと `_turn_probe_cache` を使う。読むのはキャッシュに無い子局面だけ。
+  - 直接呼び出し（`TestHook`）でも `setattr` で作る。
+- **確定廃棄プローブの削減**: ON かつ最善手の hp >= 0.50 の手番は、hp 0.15 未満の手を読まない。
+  - 上位 10 手のうち 0.15 以上の手は同じなので、選ぶ手は同じ。
+  - ただし、その手は出口（Report fallback）の在庫 `_deficit_entries` からも消える。
+- **`enigma_deficit_pick(hard_mode=True)`**:
+  - 最善手の E >= 2.0 は従来どおり見送る。
+  - 最善手の E が [1.0, 2.0) なら、E >= 0.70 × 最善手 かつ find <= max(0.35, 最善手 + 0.05) の手だけ残す。
+  - find >= 0.50 の手は、E >= 1.5 のときだけ残す。
+    - 設計書の `not (loss >= 1.5 and find >= 0.50 and E < 1.5)` は、この条件に含まれる。
+  - 順位は 損 × (1 − 0.70 × min(1, find)) + 0.90 × E の最大。
+  - 設計書の第2優先プール mild_ok（損 <= 2.5 かつ find < 0.50）は持たない。
+    - mild_ok は上の find の条件を通る手の部分集合なので、上で何も残らない手番では必ず空になる。
+    - 試作で確かめても 0 回だった。
+    - そのため、プランの Step 1 の「hard_ok が空で mild_ok が選ばれる」テストは成り立たない。代わりに「何も残らなければ (None, guarded)」を確かめた。
+- テスト: `tests/test_ai_enigma_report_lowering.py`（`TestDeficitHardMode` / `TestDeferOpeningDeficit` / `TestOpeningDeficitReportActive` / `TestDeferredDeficitEndToEnd`・計 26 件）。
+  - 難解系・盤面監視・自己対局のテスト 1826 件が通る。`test_ai_enigma_opening_deficit.py` は無修正で通る。
+- 先読み（`_start_ponder`）は Task 4 の範囲なので触っていない。
+
+### 9.3 オフライン検算（KataGo 不要）
+
+`calibration-data/enigma-report-lowering/v2_task3_offline_check.py`。結果は `v2-task3-offline-20261221.txt`。
+
+- 入力は `enigma-opening-deficit/deficit-swap-stock-{real,13-real}-20261220.json`（窓の AI の手番・検証済みの候補つき）。
+- 本体の `enigma_deficit_pick` を hard_mode=False / True で呼んで比べた。
+
+| | 19路 従来 | 19路 Task 3 | 13路 従来 | 13路 Task 3 |
+|---|---|---|---|---|
+| 打つ手番 | 60 | 49 | 144 | 107 |
+| 損 | 2.83 | 2.83 | 1.88 | 1.91 |
+| E | 1.60 | **1.97** | 1.14 | **1.44** |
+| find | 0.288 | **0.151** | 0.363 | **0.173** |
+| find >= 0.7 | 9 | **0** | 26 | **0** |
+| find >= 0.5 | 12 | 2 | 44 | 1 |
+| 罠を壊す手（最善手 E >= 1 で E < 0.7 倍） | 5 | **0** | 8 | **0** |
+| E < 0.5 | 13 | 3 | 46 | 16 |
+
+- 合格基準（find >= 0.70 が 0・罠破壊 0・平均 E の上昇）は満たした。
+- 設計書の試算（19路 打つ手番 60 → 59・E 2.56、13路 E 1.68）とは数が違う。設計書の式どおりに組むとこの表になる。
+- 打たなくなった手番は 19路 11・13路 37（打つ手番の 18% と 26%）。
+  - この手番は罠の探索（劣勢演出の罠・通常の外し・出口）へ回る。
+  - 劣勢を作る回数は減りうる。実戦の同じ局面の再計測で、劣勢演出の罠と出口の数と合わせて見る。
+- 劣勢演出の罠を先にした効果は、このデータでは測れない（局面ごとに 1 回だけ走らせた記録で、罠の候補を持たない）。
+
+### 9.4 再計測で見ること
+
+- 19路は TRAP_KEEP_19 と Task 3 が同時に入る。経路ごとに分けて読む。
+  - fallback と natural は TRAP_KEEP。
+  - deficit と underdog は Task 3。
+- 劣勢演出の罠の発動（Task 2 の回は 19路 885 手番で 1 回）。
+- deficit の find >= 0.5（Task 2 の回は 19路 39/218・13路 40/129）。
+- on の一致率・E/手を Task 2 の回と並べる。
+- fallback の数（hp 0.05〜0.15 の在庫が減った影響）。

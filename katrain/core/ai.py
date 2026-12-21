@@ -2131,6 +2131,17 @@ ENIGMA_DEFICIT_HARD_E_RATIO = 0.3  # 難しい手: E が max(0.5 目, 損 × こ
 # 珍しい手を打つと不自然に見える）。前者が ENIGMA9_NATURAL_FORCED_HP 以上なら手番ごと見送る
 ENIGMA_DEFICIT_CLEAR_HP = 0.50
 ENIGMA_DEFICIT_CLEAR_MIN_HP = 0.15
+# 難解度重み付きの選び方（レポート引き下げ ON のときだけ＝`enigma_deficit_pick(hard_mode=True)`・第2世代 Task 3・2026-12-21）:
+# 受けやすい損な手で劣勢を作らない。実戦の在庫（deficit-swap-stock-*-real-20261220.json）で旧規則の 19路 60 手中 12・13路 144 手中 44 が
+# find_hp >= 0.5（相手の 9段が 50% 以上で咎める手）、最善手の E >= 1 の罠を 0.7 倍未満に下げた手が 5・8 手あった
+ENIGMA_DEFICIT_REPORT_KEEP_E = 1.0          # 最善手の E がこれ以上（< ENIGMA_DEFICIT_BEST_TRAP_E）の手番は罠を壊さない手だけ
+ENIGMA_DEFICIT_REPORT_KEEP_E_RATIO = 0.70   # その手番の E の下限 = これ × 最善手の E
+ENIGMA_DEFICIT_REPORT_KEEP_FIND = 0.35      # その手番の find_hp の上限 = max(これ, 最善手 + SLACK)
+ENIGMA_DEFICIT_REPORT_KEEP_FIND_SLACK = 0.05
+ENIGMA_DEFICIT_REPORT_EASY_FIND = 0.50      # find_hp がこれ以上の手は E >= EASY_E のときだけ（受けやすい甘い損手の追放）
+ENIGMA_DEFICIT_REPORT_EASY_E = 1.5
+ENIGMA_DEFICIT_REPORT_FIND_DISCOUNT = 0.70  # 順位 = 損 × (1 − これ × find_hp) + E_WEIGHT × E（同じ損なら相手が間違えやすい手）
+ENIGMA_DEFICIT_REPORT_E_WEIGHT = 0.90
 # 最善手の差し替え（同 spec §8）: 窓の中で結局最善手を打つ手番だけ、受けにくさを落とさずに替えられる自然な手へ替える。
 # 大きい罠どうしなら、リードが前者以上のとき損は後者まで（ユーザーの決定＝勝勢なら自然な罠で 10 目の損も可）、届かなければ 2 目まで
 ENIGMA_DEFICIT_SWAP_WINNING_LEAD = 15.0
@@ -2999,7 +3010,7 @@ def enigma9_natural_pick(scored, best_gtp, max_loss, min_hp, guard_trap=True, tr
     return max(ok, key=lambda c: (c["own_hp"], -c["loss"]))
 
 
-def enigma_deficit_pick(entries, best_gtp, limit, max_loss=ENIGMA_DEFICIT_MAX_LOSS, semi_forced=False):
+def enigma_deficit_pick(entries, best_gtp, limit, max_loss=ENIGMA_DEFICIT_MAX_LOSS, semi_forced=False, hard_mode=False):
     """序盤の劣勢（難解＋13/19路 `opening_deficit_*`）で打つ手を選ぶ純関数。返り値 (pick | None, guarded)。
 
     entries は子局面で検証済みの {"gtp", "loss", "lead"（正しく応じられた後のリード）, "own_hp", "e", "find"}（最善手を含む）。
@@ -3010,6 +3021,13 @@ def enigma_deficit_pick(entries, best_gtp, limit, max_loss=ENIGMA_DEFICIT_MAX_LO
     semi_forced=True（forced_hp_guard 引き上げ時、best の hp が [0.70, forced_hp_guard)）では、
     hp >= 10%・find <= 0.35・E >= max(0.8, 0.75 * min(best_E, 4.0)) を満たす手だけ残す。
     リードの多さでは止めない（大きいリードが縮むのも狙い＝ユーザーの決定 2026-12-19）。境界は inclusive。spec 2026-12-19-enigma-opening-deficit-design.md。
+    hard_mode=True（レポート引き下げ ON・第2世代 Task 3）は資格を通った手をさらに絞り、順位を変える:
+      - 最善手の E が [ENIGMA_DEFICIT_REPORT_KEEP_E, ENIGMA_DEFICIT_BEST_TRAP_E) なら E >= 0.70 × 最善手 かつ
+        find_hp <= max(0.35, 最善手 + 0.05) の手だけ（中くらいの罠を甘い損手で潰さない）
+      - find_hp >= 0.50 の手は E >= 1.5 のときだけ（受けやすい損な手で劣勢を作らない）
+      - 順位は 損 × (1 − 0.70 × find_hp) + 0.90 × E の最大。残らなければ (None, guarded)＝通常の罠探索へ
+    設計書の「第2優先プール mild_ok（損 <= 2.5 かつ find_hp < 0.50）」は上の 2 つ目を通る手の部分集合＝上で何も残らない手番では
+    必ず空なので持たない（2026-12-21 確認）。hard_mode=False（既定）は従来とビット同一。
     """
     best = next((c for c in entries if c["gtp"] == best_gtp), None)
     if best is None or best["e"] >= ENIGMA_DEFICIT_BEST_TRAP_E:
@@ -3043,7 +3061,21 @@ def enigma_deficit_pick(entries, best_gtp, limit, max_loss=ENIGMA_DEFICIT_MAX_LO
     if best["own_hp"] >= ENIGMA_DEFICIT_CLEAR_HP - eps:
         guarded = [c for c in ok if c["own_hp"] < ENIGMA_DEFICIT_CLEAR_MIN_HP - eps]
         ok = [c for c in ok if c["own_hp"] >= ENIGMA_DEFICIT_CLEAR_MIN_HP - eps]
-    return max(ok, key=lambda c: c["loss"] + ENIGMA_DEFICIT_E_WEIGHT * c["e"], default=None), guarded
+    if not hard_mode:
+        return max(ok, key=lambda c: c["loss"] + ENIGMA_DEFICIT_E_WEIGHT * c["e"], default=None), guarded
+    if best["e"] >= ENIGMA_DEFICIT_REPORT_KEEP_E - eps:
+        keep_find = max(ENIGMA_DEFICIT_REPORT_KEEP_FIND, best["find"] + ENIGMA_DEFICIT_REPORT_KEEP_FIND_SLACK)
+        ok = [
+            c for c in ok
+            if c["e"] >= ENIGMA_DEFICIT_REPORT_KEEP_E_RATIO * best["e"] - eps and c["find"] <= keep_find + eps
+        ]
+    ok = [c for c in ok if c["find"] < ENIGMA_DEFICIT_REPORT_EASY_FIND or c["e"] >= ENIGMA_DEFICIT_REPORT_EASY_E - eps]
+    return max(
+        ok,
+        key=lambda c: c["loss"] * (1.0 - ENIGMA_DEFICIT_REPORT_FIND_DISCOUNT * min(1.0, c["find"]))
+        + ENIGMA_DEFICIT_REPORT_E_WEIGHT * c["e"],
+        default=None,
+    ), guarded
 
 
 def enigma_deficit_swap_pick(entries, best_gtp, max_loss=ENIGMA_DEFICIT_MAX_LOSS):
@@ -3784,6 +3816,10 @@ class Enigma9Strategy(AIStrategy):
         """序盤の劣勢（spec 2026-12-19-enigma-opening-deficit-design.md）で打つ手。基底は None＝OFF（ビット同一）。難解＋13/19路だけが上書きする。"""
         return None
 
+    def _defer_opening_deficit_for_underdog(self, player):
+        """序盤の劣勢を劣勢演出の罠の後へ回す手番か（第2世代 Task 3）。基底は False＝従来の順（ビット同一）。難解＋13/19路だけが上書きする。"""
+        return False
+
     def _deficit_swap(self, best_gtp, player):
         """最善手の差し替え（同 spec §8）。結局最善手を打つ手番で呼ばれる。基底は None＝OFF（ビット同一）。難解＋13/19路だけが上書きする。"""
         return None
@@ -4462,10 +4498,16 @@ class Enigma9Strategy(AIStrategy):
             return self._best_move(f"{self.LABEL}: not a {side}x{side} board, playing best move.")
 
         # ---- ゲート1の次: 序盤の劣勢（難解＋13/19路 `opening_deficit_until_move`・既定 0=OFF・spec 2026-12-19-enigma-opening-deficit-design.md）----
-        # 9段委譲より前＝委譲の窓の中でも 4 手目から働く。打つ手が無ければ従来の流れ（委譲・罠・net 比較）へ落ちる
-        deficit = self._opening_deficit_move(player)
-        if deficit is not None:
-            return deficit
+        # 9段委譲より前＝委譲の窓の中でも 4 手目から働く。打つ手が無ければ従来の流れ（委譲・罠・net 比較）へ落ちる。
+        # レポート引き下げ ON で劣勢演出の罠の窓が開いている手番は、罠を先に探して、打てなかったときだけ後で呼ぶ
+        # （`_defer_opening_deficit_for_underdog`・第2世代 Task 3。先に呼ぶと 19路 885 手番で劣勢演出の罠が 1 回しか打たれなかった）
+        deferred_deficit = self._defer_opening_deficit_for_underdog(player)
+        if deferred_deficit:
+            self._log(f"Deficit: deferred to the underdog trap (move {self.cn.depth})")
+        else:
+            deficit = self._opening_deficit_move(player)
+            if deficit is not None:
+                return deficit
 
         # ---- ゲート1a: 序盤の HumanStyle 9段委譲（`<prefix>_opening_humanstyle_moves`・0=OFF） ----
         # 対局の手数がスライダー値未満の手番は難解さの選択に入らず、素の 9 段（rank_9d・
@@ -4752,6 +4794,7 @@ class Enigma9Strategy(AIStrategy):
                 stage_hp = self._turn_parent_hp
             else:
                 _, stage_hp = self._probe_children([], player, parent_hp=True)
+                self._turn_parent_hp = stage_hp  # 後で呼ぶ序盤の劣勢が同じ親 humanSL を使う（同条件のクエリ）
             if not stage_hp or "humanPolicy" not in stage_hp:
                 self._log("HumanSL unavailable -> best move")
                 return self._best_move(f"{self.LABEL}: humanSL unavailable, playing best move.")
@@ -4849,6 +4892,10 @@ class Enigma9Strategy(AIStrategy):
                 )
 
         if not pool and not over_picks and not surplus_picks and not injected:
+            if deferred_deficit:
+                deficit = self._opening_deficit_move(player)  # 後へ回した序盤の劣勢（出口と差し替えが _deficit_entries を読む）
+                if deficit is not None:
+                    return deficit
             if report_active and self._deficit_entries:
                 fb_entries = [
                     {
@@ -5085,6 +5132,12 @@ class Enigma9Strategy(AIStrategy):
                     f"lead {o_pick['lead_after']:+.2f} if answered correctly, {o_pick['fooled_lead']:+.2f} if the "
                     f"opponent falls for it, reply findability {o_pick['find']:.1%}) instead of {best_gtp}.",
                 )
+
+        if deferred_deficit:
+            # 劣勢演出の罠を打たなかった手番だけ、後へ回した序盤の劣勢を試す（子局面はこの手番のキャッシュを使う）
+            deficit = self._opening_deficit_move(player)
+            if deficit is not None:
+                return deficit
 
         if gamble_on:
             # 賭け罠: 資格（勝率フロア・ΔE・応手の見つけにくさ）のある挑戦者が居れば、net 比較・
@@ -5483,13 +5536,18 @@ class EnigmaDeficitMixin(EnigmaPlusMixin):
             self._log(f"Deficit: hold (lead {lead:.2f})")
             return None
         best_gtp = cands[0]["move"]
-        stage_hp = self._run_query(
-            "Deficit hp",
-            include_policy=True,
-            ownership=False,
-            visits=ENIGMA9_HP_CHILD_VISITS,
-            extra_settings={"humanSLProfile": ENIGMA9_HUMAN_PROFILE, "ignorePreRootHistory": False},
-        )
+        report_active = self._report_lowering_active()
+        # レポート引き下げ ON: 同じ手番で取った親 humanSL があれば使う（後へ回した手番は罠の探索が取ったもの）。
+        # getattr なのは `_generate_move` を通らない直接呼び出し（テスト）でも動くように
+        stage_hp = getattr(self, "_turn_parent_hp", None) if report_active else None
+        if not stage_hp or "humanPolicy" not in stage_hp:
+            stage_hp = self._run_query(
+                "Deficit hp",
+                include_policy=True,
+                ownership=False,
+                visits=ENIGMA9_HP_CHILD_VISITS,
+                extra_settings={"humanSLProfile": ENIGMA9_HUMAN_PROFILE, "ignorePreRootHistory": False},
+            )
         if not stage_hp or "humanPolicy" not in stage_hp:
             self._log("Deficit: none (humanSL unavailable)")
             return None
@@ -5499,16 +5557,29 @@ class EnigmaDeficitMixin(EnigmaPlusMixin):
             self._log(f"Deficit: none ({best_gtp} is a near-forced 9d move, hp={hp_of(best_gtp):.0%})")
             return None
         points = (Move((x, y), player=player).gtp() for x in range(size[0]) for y in range(size[1]))
-        natural = [g for g in points if g != best_gtp and hp_of(g) >= ENIGMA_DEFICIT_HARD_MIN_HP]
+        # レポート引き下げ ON で最善手が 9段の本命（ENIGMA_DEFICIT_CLEAR_HP 以上）なら、`enigma_deficit_pick` が必ず外す
+        # ENIGMA_DEFICIT_CLEAR_MIN_HP 未満の手は読まない（上位 ENIGMA_DEFICIT_PROBES 手のうち 0.15 以上の手は同じ＝選ぶ手は同じ）
+        min_hp = ENIGMA_DEFICIT_HARD_MIN_HP
+        if report_active and hp_of(best_gtp) >= ENIGMA_DEFICIT_CLEAR_HP - 1e-9:
+            min_hp = ENIGMA_DEFICIT_CLEAR_MIN_HP
+        natural = [g for g in points if g != best_gtp and hp_of(g) >= min_hp]
         natural = sorted(natural, key=lambda g: -hp_of(g))[:ENIGMA_DEFICIT_PROBES]
         if not natural:
             self._log(f"Deficit: none (no other 9d move, {best_gtp} hp={hp_of(best_gtp):.0%})")
             return None
-        probes, _ = self._probe_children([best_gtp] + natural, player)
-        report_active = self._report_lowering_active()
         if report_active:
-            self._turn_parent_hp = stage_hp
-            self._turn_probe_cache.update(probes)
+            # 同じ手番で読んだ子局面は読み直さない（後へ回した手番は罠の探索が読んだ手を含む）
+            probes = getattr(self, "_turn_probe_cache", None)
+            if probes is None:
+                probes = {}
+                setattr(self, "_turn_probe_cache", probes)
+            missing = [g for g in [best_gtp] + natural if g not in probes]
+            if missing:
+                new_probes, _ = self._probe_children(missing, player)
+                probes.update(new_probes)
+            setattr(self, "_turn_parent_hp", stage_hp)
+        else:
+            probes, _ = self._probe_children([best_gtp] + natural, player)
         opponent = "W" if player == "B" else "B"
         entries, best_lead = [], None
         for gtp in [best_gtp] + natural:
@@ -5536,7 +5607,7 @@ class EnigmaDeficitMixin(EnigmaPlusMixin):
         semi_forced = report_active and entries[0]["own_hp"] >= ENIGMA9_NATURAL_FORCED_HP - 1e-9
         pick, guarded = enigma_deficit_pick(
             entries, best_gtp, float(self._setting("opening_deficit_limit")), self.DEFICIT_MAX_LOSS,
-            semi_forced=semi_forced,
+            semi_forced=semi_forced, hard_mode=report_active,
         )
         if guarded:
             self._log(
@@ -5561,6 +5632,42 @@ class EnigmaDeficitMixin(EnigmaPlusMixin):
             f"{self.LABEL}: opening deficit move {pick['gtp']} (verified loss {pick['loss']:.2f}, lead "
             f"{lead:.2f} -> {pick['lead']:.2f} if answered correctly, 9d policy {pick['own_hp']:.1%}) instead of {best_gtp}.",
         )
+
+    def _defer_opening_deficit_for_underdog(self, player):
+        """序盤の劣勢を劣勢演出の罠の後へ回す手番か（第2世代 Task 3・spec 2026-12-21-enigma-plus-v2-core-logic-design.md 改修2）。
+
+        全部 AND: レポート引き下げ ON ／ 序盤の劣勢の窓の中（ENIGMA_DEFICIT_START <= 手数 < opening_deficit_until_move）／
+        9段委譲の窓の外 ／ ヨセ前（sticky フラグも手数も）／ 持碁狙い（aim_jigo）でない ／ リードが opening_deficit_stop より上 ／
+        劣勢演出の罠の窓（`enigma9_underdog_window`・cap は消費モードの計画 `enigma9_spending_plan`）が開いている。
+        どれかが欠ければ False＝従来どおり序盤の劣勢を先に試す（窓が閉じた手番に罠のプローブを増やさない）。
+        True の手番は `_generate_move` が劣勢演出の罠を先に探し、打たなかったときに `_opening_deficit_move` を呼ぶ。
+        """
+        if not self._report_lowering_active():
+            return False
+        depth = self.cn.depth
+        if not ENIGMA_DEFICIT_START <= depth < int(self._setting("opening_deficit_until_move") or 0):
+            return False
+        if enigma9_opening_handoff(depth, self._setting("opening_humanstyle_moves")):
+            return False
+        if bool(getattr(self.game, f"_{self.KEY_PREFIX}_endgame", False)) or depth >= int(self._setting("endgame_move")):
+            return False
+        if bool(self._setting("aim_jigo")):
+            return False  # 持碁狙いは cap と target を変えて早く返ることがある＝後へ回すと序盤の劣勢が試されない
+        root_lead = (self.cn.analysis.get("root") or {}).get("scoreLead")
+        cands = self.cn.candidate_moves
+        if root_lead is None or not cands or cands[0]["move"] == "pass":
+            return False
+        lead = root_lead * (1 if player == "B" else -1)
+        if lead <= -float(self._setting("opening_deficit_stop")):
+            return False
+        target = float(self._setting("target_score"))
+        large_cap = float(self._setting("large_lead_max_loss"))
+        cap, _cw, _budget = enigma9_spending_plan(lead, target, float(self._setting("max_loss")), large_cap)
+        win = enigma9_underdog_window(
+            depth, self._setting("underdog_until_move"), self._setting("underdog_deficit"), False, lead, cap,
+            large_cap, min(target, ENIGMA9_UNDERDOG_UPPER),
+        )
+        return win is not None
 
     def _deficit_swap(self, best_gtp, player):
         """最善手の差し替え: 受けにくさを落とさずに替えられる自然な手を返す（無ければ None＝最善手のまま）。
