@@ -1,0 +1,264 @@
+# 難解＋（13/19路）第2世代コアロジック刷新 実装設計書
+（擬装自然度スコア・難解劣勢統合・余剰リード連続消費・罠破壊ゼロ化・先読み完全同期）
+
+状態: 📝 設計済み・実装待ち（2026-12-21・コード／既存テスト照合レビュー済み）
+対象: `ai:enigma13plus` / `ai:enigma19plus`（`katrain/core/ai.py`・`EnigmaDeficitMixin`・`_report_lowering_active()` ON 時のみ有効）
+段階的実装プラン: `docs/superpowers/plans/2026-12-21-enigma-plus-v2-core-logic.md`（Task 1〜Task 5・1タスクずつ独立に検証・コミット可能）
+基準コミット: `7eeef06a`
+関連 spec: `2026-12-21-enigma-report-lowering-design.md` / `2026-12-19-enigma-opening-deficit-design.md` / `2026-12-17-enigma-natural-floor-design.md` / `2026-12-17-enigma-best-reduction-design.md` / `2026-11-17-enigma-underdog-design.md` / `2026-12-20-enigma-opening-fast-design.md`
+
+---
+
+## 0. 作業前の必読ルールと絶対不変条件
+
+作業前に `.claude/rules/ai-strategies.md`、`.claude/rules/ai-parameters.md`、`docs/superpowers/specs/2026-12-21-enigma-report-lowering-design.md` を確認すること。
+
+### 絶対不変条件（既存テストと後方互換性の保護）
+1. **同梱既定値（OFF）でのビット同一性**:
+   - 新規の挙動変更はすべて `self._report_lowering_active()` が `True` のとき（＝ `target_accuracy > 0` または `surplus_trap_max_loss > 0` または `forced_hp_guard > 0.70`）にのみ有効化すること。
+   - パッケージ `katrain/config.json` の既定値（`0 / 0.0 / 0.7`）では、既存の `enigma9 / 13 / 19` および `enigma9plus / 13plus / 19plus` の全単体テスト（`tests/test_ai_enigma*.py`）が1ビットの狂いもなく従来どおり通ること。
+   - **GUI設定キーは新設しない**（既に19路＋は39項目あるため、スライダーを増やさず既存の `_report_lowering_active()` 束の内部ロジック高度化として実装する。`EnigmaDeficitMixin.DEFICIT_DEFAULTS` の3キー構成も `test_ai_enigma_opening_deficit.py` が厳密検査しているため変更しないこと）。
+2. **ローカル設定の扱い**:
+   - `C:\Users\iwaki\.katrain\config.json` は既に `13plus`（`50 / 8.0 / 0.9`）・`19plus`（`50 / 12.0 / 0.9`）で ON になっている。`winning_natural_lead` が `10.0` で残っている点についても、`report_active` 時はコード側で罠保持ガードを掛けるため設定変更なしで安全に動作させること。
+3. **既存ログプレフィックスの保存（ハーネス互換）**:
+   - `report_lowering_stock.py` および `parse_enigma.py` がログ文字列で着手経路を分類しているため、既存のログプレフィックス（`Report fallback: played` / `Terminal swap: played` / `Deficit swap: played` / `Deficit: played` / `Natural: played` / `Deviate: played` / `Gamble: played` / `Underdog: played` / `Overdraft: played` / `Near: played`）を変更・削除しないこと。
+4. **CRLF・未整形ファイルの外科的編集**:
+   - `katrain/core/ai.py` は CRLF・black 未整形の1万行超ファイルであるため、差分のみを外科的に編集すること（**`black` 等でファイル全体を再整形しない**。PostToolUse フックがある場合は python の CRLF パッチスクリプト経由で書き換えること）。
+5. **やってはいけないこと**:
+   - `analysis_config.cfg` や `katago.exe` を編集しない。
+   - Stage 1（humanSL付き）の `scoreLead` を損失判定に使わない（必ず子局面クリーン500vプローブの検証値を使う）。
+   - ログファイルを全文 Read しない。
+
+---
+
+## 1. 背景と実戦データ分析（5つの構造的問題）
+
+直近の計測データ（19路実戦9局885手番・13路実戦11局577手番、`calibration-data/enigma-report-lowering/report-lowering-{19,13}-20261221.json` の `on` 腕）を着手経路別に分解した結果:
+
+| 着手経路（19路 / 13路） | 手番数 | 平均 `E`（対最善 `best_E`） | 平均 `find`（対最善） | 受けやすい手（`find >= 0.50`） | 低自然度（`hp < 5%` / `< 2%`） | 罠破壊（`best_E >= 1` で `E < 0.7 * best_E`） |
+|---|---|---|---|---|---|---|
+| **通常の罠 `trap`** | 298 / 156 | 3.37 (1.64) / 3.09 (1.13) | 0.11 / 0.14 | 15 / 10 | **143 (48%)** / **80 (51%)**（`<2%`: 60 / 58） | 3 / 2 |
+| **序盤の劣勢 `deficit`** | 218 / 129 | 1.92 (0.66) / 1.09 (0.49) | 0.24 / **0.34** | **39 (18%)** / **40 (31%)** | 0 / 0 | **16** / **6** |
+| **レポート出口 `fallback`** | 52 / 34 | 3.27 (3.41) / 2.08 (2.40) | 0.09 / 0.23 | 2 / 6 | 0 / 0 | **6** / **6** |
+| **自然差し替え `natural`** | 28 / 18 | **0.63 (1.90)** / **0.44 (1.48)** | **0.34 (0.23)** / 0.44 | 4 / 5 | 0 / 0 | **15 (54%)** / **5 (28%)** |
+| **劣勢演出の罠 `underdog`** | **1** / 0 | 6.73 (0.30) / — | 0.01 / — | 0 / 0 | 1 / 0 | 0 / 0 |
+
+### 問題①：`own_rare` が人間らしい罠を罰し、AI臭い低確率手を優遇している＋`reply_rare` の0.4目蜃気楼
+- `katrain/core/ai.py:2716-2731` の `enigma9_net_score` は挑戦者どうしの競争で `own_rare = max(0, 1 - own_hp / 0.25)` を加点しており、消費モード（`cost_weight = 0.1〜0.3`）では最大 `+1.0 net`（3〜10目相当）のボーナスが低 `hp` 手に乗る。結果として自然さの床 ON 後でも通常の罠の約半数（19路48%・13路51%）が `own_hp < 5%`（13路では37%が `2%` 未満）。
+- 実戦ログの実現収支（`2026-12-17-enigma-natural-floor-design.md` §4.2）でも低 `hp` ほど払いすぎで、`own_hp >= 25%` の罠が最も相手を崩している（`+1.23` 目/手）。
+- `find_hp <= 0.25` でも `E < 0.60`（90%の応手が0.4目損止まり）の小技（13路全候補の9.0%）に `reply_rare` が最大 `+1.0 net` 乗り、13路の外しの5.8%が微差小技に目数を払っている。
+- **反実仮想検算**（`calibration-data/enigma-natural-floor/e19.json` 401手番・`e13.json` 978手番）: 挑戦者を擬装自然度ボーナス（重み0.4）へ反転すると、`E`（19路 `2.38 → 2.37`・13路 `1.48 → 1.47`）・`find`（`0.20`, `0.26`）・外し率（19路 `57.9% → 56.1%`・13路 `56.4% → 54.8%`）を維持したまま、`own_hp < 5%` が13路 `42.4% → 22.8%`（`<2%`: `16.3% → 7.8%`）・19路 `40.5% → 28.4%` へ激減し、19路実戦でユーザーが手動差し替えした不自然手 `6/6` 件を別手へ解消、平均損失も `0.65 → 0.57` 目へ改善。
+
+### 問題②：`opening_deficit` が受けやすい損手を打ち、かつ `underdog` を餓死させている
+- `katrain/core/ai.py:4242` で `_opening_deficit_move` が最優先で走るため、19路で `underdog_until_move = 100` が ON でも885手番中 `underdog` の発火は1回だけ（`deficit` が先に218手番を占有）。
+- `katrain/core/ai.py:2912-2931` の `enigma_deficit_pick` は `own_hp >= 10%` なら `find` を一切見ず `loss + 0.5 * E` で選び、`best_E < 2.0` なら中罠も潰す。結果として13路 `deficit` の31%（40/129手）・19路の18%（39/218手）が `find >= 0.50`。直前に相手が大悪手（`+11.3` 目）を打った直後に `A12`（`loss = 11.7, E = 0.11, find = 0.94`）へ手抜きする例（`game_20261220_022403` d=82）も発生。
+- **反実仮想検算**（`calibration-data/enigma-opening-deficit/deficit-swap-stock-real-20261220.json` 184手番・`deficit-swap-stock-13-real-20261220.json` 335手番、`hard_deficit_v2`）:
+  - 19路: 発火 `60 → 59` 回・平均損 `2.83 → 3.39` 目・**平均 `E` `1.60 → 2.56`（+60%）**・**平均 `find` `0.29 → 0.13`**・`find >= 0.70` `9 → 0` 件・`find >= 0.50` `12 → 2` 件・罠破壊 `5 → 0` 件。
+  - 13路: **平均 `E` `1.14 → 1.68`（+47%）**・**平均 `find` `0.36 → 0.17`**・`find >= 0.70` `26 → 0` 件・`find >= 0.50` `44 → 1` 件（98%消滅）・罠破壊 `8 → 0` 件。
+
+### 問題③：旧層 `_winning_natural` と `report_fallback` の罠破壊抜け穴
+- `katrain/core/ai.py:4911-4942`: `report_fallback` が見送った直後に `_winning_natural`（`trap_e = math.inf`）が走り、19路28手番で平均 `best_E = 1.90` を `E = 0.63` へ下げている（54%の15手番が罠破壊）。
+- `enigma_report_fallback_pick` の `0.6 * min(best_e, 4.0)` が緩く、19路9手・13路10手で `E < 0.7 * best_E`（`2026-12-21-enigma-report-lowering-design.md` §6）。
+- 両経路を `best_E >= 0.5` で `0.70 * best_E`（頭打ち撤廃）へ統一すれば罠破壊は19路 `21 → 0` 件・13路 `11 → 0` 件。
+
+### 問題④：大差・ヨセで余剰リード消費を止める3つのブレーキ
+- 13路では `lead 10〜20` で最善手一致率 `25.0% / acc 53.3` なのに、`lead 20〜50` で `57.3% / acc 72.0`（ヨセ全体 `50.4% / acc 89.4`）へ跳ね上がる逆転が発生（`report-lowering-13-20261221.txt`）。
+  1. `in_yose` で `cap = max_loss`（13路 `1.5` 目）へ縮小し、`enigma9_admissible(..., cap=1.5)` が有力な罠候補をプローブ前に全廃棄（例: 19路 `145833` d=188 リード `+78.8` の `J19`：`own_hp=72%, loss=4.2, E=6.30 > best 5.26, find=0.0%` も取りこぼし）。
+  2. `katrain/core/ai.py:3078-3079` の `if not need_acc_drop: surplus_cap = min(surplus_cap, 2.5)` により、`acc <= 50` 到達後（19路の35%の手番）に一致率引き下げ用の `2.5〜12` 目帯の罠まで一斉封鎖。
+  3. 消費率 `0.30 / 0.35` と固定上限（`12.0 / 8.0`）・候補注入 `top_k=4` が過剰な二重ブレーキになっている（例: 13路リード `+13.85` の `D12`：`loss=7.8 → 残り+6.05, E=6.09 > best 5.63, find=10%` が `2.35` 目制限で除外）。
+- **反実仮想検算**（`calibration-data/enigma-opening-deficit/extend-stock-{19,13}-20261220.json`、`unified_surplus_v2`）: 罠破壊 `0` 件・19路最小残リード `+11.1` 目を維持したまま、`acc <= 50` 到達後の外し数が `173 → 255` 手に回復し、平均 `E` が19路 `4.09 → 4.51`・13路 `2.54 → 2.97` へ上昇、平均 `find` が19路 `0.06`・13路 `0.11` へ鋭化。
+
+### 問題⑤：先読み（Ponder）呼び忘れと確定廃棄プローブによる速度悪化
+- `2026-12-21-enigma-report-lowering-design.md` §5 で難解（赤）手番が中央値 `0.30 → 0.50` 秒（最大 `1.0 → 2.2` 秒）に悪化していた原因3点:
+  1. `_opening_deficit_move`（`ai.py:5275`）と `_deficit_swap`（`ai.py:5298`）で `_start_ponder` が未呼び出し（19路 235/885=26.6%、13路 142/577=24.6% が直後手番コールド）。
+  2. `_ponder_worker` の `issue_wave2`（`ai.py:4010-4044`）が `enigma_inject_human_candidates` の注入候補（4〜6手）と親 `humanSL`（8v）を温めていない。
+  3. `_opening_deficit_move`（`ai.py:5219`）が `best_hp >= 0.50` の手番でも `own_hp = 5〜15%` を500vプローブして直後に確定廃棄している。
+
+---
+
+## 2. 実装する5つの改修（段階的タスクの正本）
+
+推奨実装順は **Stage 1（改修4＋改修3）→ Stage 2（改修1）→ Stage 3（改修2）→ Stage 4（改修5）→ Stage 5（統合実測・文書更新）**。手順チェックリストは `docs/superpowers/plans/2026-12-21-enigma-plus-v2-core-logic.md` を参照。
+
+### 改修1：中核スコア式の転換 — 挑戦者の `own_rare` 廃止→「擬装自然度ボーナス」＋`reply_rare` の威力重み付け（Plan: Task 2）
+
+**目的**: 通常の罠（`Deviate`）の約半数を占めていた `own_hp < 5%`（AI臭い不自然手）を半減させ、9段が自然に打つ手でありながら相手が正しく受けにくい「擬装された本物の罠」を選ばせる。同時に `E < 0.6` の0.4目小技に対する `reply_rare` 過大加点を防ぐ。
+
+1. **定数追加**（`katrain/core/ai.py` の `ENIGMA_REPORT_*` ブロック）:
+   ```python
+   ENIGMA_REPORT_W_DECEPTIVE_NAT = 0.45     # report_active 時に own_rare の代わりに挑戦者へ与える擬装自然度ボーナス重み
+   ENIGMA_REPORT_NAT_HP_REF = 0.20          # 擬装自然度が飽和する 9段 humanPolicy（20%以上で満額）
+   ENIGMA_REPORT_REPLY_RARE_E_REF = 1.0     # reply_rare を満額与えるのに要る最小 E（0.4目小技の過大評価防止）
+   ENIGMA_REPORT_FIND_GATE_START = 0.50     # 擬装自然度を減衰させ始める find_hp（0.50→0.85 で 1→0）
+   ```
+2. **純関数 `enigma9_deceptive_natural_score` の新設**:
+   - `report_active=False` のときは従来の `enigma9_net_score` を一切変更せずそのまま呼ぶ（ビット同一）。
+   - `report_active=True` のときのスコア式:
+     - `best_gtp` には自然度ボーナスも珍しさボーナスも付けない（純粋な `E + eff_reply_rare`）。
+     - `eff_reply_rare = w_reply * enigma9_rarity(reply_findability) * min(1.0, max(0.25, e_punish / ENIGMA_REPORT_REPLY_RARE_E_REF))`
+       （※ `E < 1.0` の微差小技では `reply_rare` を `0.25〜1.0` に比例減衰させ、`E >= 1.0` の本物の罠では従来どおり `1.0` 倍）。
+     - 挑戦者（`gtp != best_gtp`）かつ `not in_yose` のとき、`own_rare` の代わりに **擬装自然度項** を加える:
+       - `nat_gate = 1.0 if reply_findability <= ENIGMA_REPORT_FIND_GATE_START else max(0.0, (ENIGMA9_OWN_RARE_FIND_FADE - reply_findability) / (ENIGMA9_OWN_RARE_FIND_FADE - ENIGMA_REPORT_FIND_GATE_START))`（`0.50` 以下は `1.0`、`0.50→0.85` で線形減衰、`0.85` 以上は `0.0`）。
+       - `nat_term = ENIGMA_REPORT_W_DECEPTIVE_NAT * locality * nat_gate * min(1.0, max(0.0, own_hp) / ENIGMA_REPORT_NAT_HP_REF)`
+     - `net = e_punish + eff_reply_rare + nat_term - cost_weight * max(0.0, loss)`
+3. **盤面監視の「罠」輪マークの精度向上**:
+   - `report_active=True` のとき、通常の外し・差し替えの `self.ring_decision["trap"]` 判定（`ai.py:3630, 4872, 4935, 4976, 5299`）を `(delta_e >= TRAP_MIN_DELTA_E and chosen_find < 0.50) or (chosen_e >= ENIGMA_REPORT_ABS_TRAP_E and chosen_find <= ENIGMA_REPORT_ABS_TRAP_MAX_FIND)` とし、`find >= 0.50` の受けやすい手に「罠」マークが出ないようにする（`report_active=False` は従来どおり）。
+
+---
+
+### 改修2：「劣勢演出の罠 (`underdog`)」と「序盤の劣勢 (`opening_deficit`)」の優先順統合＋受けやすい損手の追放（Plan: Task 3）
+
+**目的**:
+- ① ユーザーが両方 ON にしたとき、まず本物のハイリスク罠 `underdog` を優先判定し、`underdog` が無い手番でのみ `opening_deficit` を使う（現状885手番中1回に餓死していた `underdog` を本来の頻度へ復活させる）。
+- ② `enigma_deficit_pick` から `find >= 0.50` の「受けやすい甘い損手」（13路で31%・19路で18%混入）と `1.0 <= best_E < 2.0` の罠破壊を一掃する。
+
+1. **パイプライン順序の再編（`report_active=True` 時）— `_defer_opening_deficit_for_underdog` による安全判定**:
+   - `ai.py:4242` で `underdog` ロジックを複製せず、`EnigmaDeficitMixin._defer_opening_deficit_for_underdog(self, player) -> bool`（基底は `return False`）を定義し、次の **6条件をすべて満たすときのみ `True`** を返す:
+     1. `self._report_lowering_active()` が `True`
+     2. `ENIGMA_DEFICIT_START <= self.cn.depth < int(self._setting("opening_deficit_until_move") or 0)`
+     3. `not enigma9_opening_handoff(self.cn.depth, self._setting("opening_humanstyle_moves"))`（9段委譲窓 `depth < opening_humanstyle_moves` は高速・従来どおり維持）
+     4. `not bool(getattr(self.game, f"_{self.KEY_PREFIX}_endgame", False))` かつ `self.cn.depth < int(self._setting("endgame_move"))`
+     5. `lead > -float(self._setting("opening_deficit_stop"))`（`lead` は `self.cn.analysis["root"]["scoreLead"] * sign`、`None` や `cands` 空・`pass` は `False`）
+     6. `enigma9_underdog_window(depth, under_until, under_deficit, False, lead, cap_est, large_cap, min(target, ENIGMA9_UNDERDOG_UPPER))` が `None` でない（`cap_est` は `enigma9_spending_plan` で算出）
+   - これにより `under_until == 0`、`lead <= 0`、`lead - ceiling >= 0` など `underdog` 窓が閉じている手番では、従来どおり `ai.py:4242` で即座に `_opening_deficit_move` が走り、不要なショートリストのプローブを増やさない。
+   - `deferred_deficit = True` の手番では:
+     - `underdog` 判定で `o_pick is not None` なら `underdog` を優先採用する。
+     - `underdog` が不発（`o_pick is None`）のとき（`ai.py:4815` 直後・`gamble` / `Deviate` より前）と、プールが空の早期出口（`ai.py:4601`・`_deficit_swap` より前）で `self._opening_deficit_move(player)` を呼び出す。
+2. **キャッシュ再利用と `getattr` 安全性（既存直接呼び出しテストの保護）**:
+   - `_opening_deficit_move` は `report_active=True` のとき、まず `getattr(self, "_turn_parent_hp", None)` を再利用（無ければ `"Deficit hp"` を実行して `setattr(self, "_turn_parent_hp", stage_hp)`）し、子局面プローブも `getattr(self, "_turn_probe_cache", None)` を参照して未プローブの `gtp` だけ `_probe_children` に渡してからキャッシュを更新する（重複クエリ0本）。
+   - `tests/test_ai_enigma_opening_deficit.py::TestHook` は `_generate_move` を経由せず `s._opening_deficit_move("W")` を直接呼ぶため、`_turn_parent_hp` / `_turn_probe_cache` へのアクセスはすべて `getattr` / `setattr` で行い、`AttributeError` を絶対に起こさないこと。
+3. **`_opening_deficit_move` の確定廃棄プローブ削減と `report_active=False` ビット同一性**:
+   - `report_active=False` のときは `"Deficit hp"` クエリラベルおよびプローブ前の足切り下限 `ENIGMA_DEFICIT_HARD_MIN_HP`（`0.05`）を一切変更しない（`TestHook::test_guard_is_logged_and_falls_to_the_next_move` を完全保護）。
+   - `report_active=True` のときのみ、`best_hp >= ENIGMA_DEFICIT_CLEAR_HP`（`0.50`）ならプローブ前の足切り下限を `ENIGMA_DEFICIT_CLEAR_MIN_HP`（`0.15`）に引き上げて上位 `ENIGMA_DEFICIT_PROBES`（10手）を選ぶ（`enigma_deficit_pick` の 2929 行で 100% 捨てられる `0.05〜0.15` 帯の無駄な 500v プローブを削減）。
+4. **`enigma_deficit_pick` の難解度重み付き選択（`hard_mode: bool = False` 引数を追加、`report_active=True` のとき `hard_mode=True` を渡す）**:
+   - `hard_mode=False`（既定）は現行コードと1行も違わずビット同一（既存の `test_ai_enigma_opening_deficit.py` を完全保護）。
+   - `hard_mode=True` のときの規則:
+     - **中〜強罠の保護**: `best["e"] >= 2.0` は従来どおり見送り。さらに `1.0 <= best["e"] < 2.0` の手番では、`c["e"] >= 0.70 * best["e"] - eps` かつ `c["find"] <= max(0.35, best["find"] + 0.05) + eps` を満たす候補だけを残す（最善手の中罠を甘い損手で潰さない）。
+     - **受けやすい甘い損手の除外（「受けやすい損な手で劣勢を作らない」の徹底）**:
+       - 第1優先プール `hard_ok`: `ok` のうち、`(c["find"] < 0.50 or c["e"] >= 1.5)` かつ `not (c["loss"] >= 1.5 and c["find"] >= 0.50 and c["e"] < 1.5)` を満たす手。
+       - `hard_ok` が非空なら、**応手難解度重み付き劣勢スコア** 最大の手を選ぶ:
+         ```python
+         score(c) = c["loss"] * (1.0 - 0.70 * min(1.0, c["find"])) + 0.90 * c["e"]
+         ```
+       - `hard_ok` が空 かつ `best["e"] < 0.8` の手番に限り、第2優先プール `mild_ok`（`c["loss"] <= 2.5` かつ `c["find"] < 0.50`）から `c["e"] + 0.5 * c["own_hp"] - 0.5 * c["find"]` 最大の手を選ぶ。どちらも空なら `(None, guarded)` を返して通常罠探索へ委ねる。
+
+---
+
+### 改修3：大差・ヨセの余剰リード連続消費の解放（13路リード20目超の一致率逆転解消）（Plan: Task 1）
+
+**目的**:
+- 13路でリード20目以上あるのにヨセ突入と同時に `cap = 1.5` 目へ閉じて一致率が57.3%に跳ね上がっていた構造ブレーキと、`live_acc <= target_accuracy` 到達後に `surplus_cap` が `2.5` 目に閉じて一致率引き下げまで止まっていたブレーキを解除する。
+
+1. **定数追加／変更**:
+   - `ENIGMA_REPORT_SURPLUS_RATE = 0.65`（旧 `0.35`）
+   - `ENIGMA_REPORT_SURPLUS_YOSE_RATE = 0.55`（旧 `0.30`）
+   - `ENIGMA_REPORT_SURPLUS_PROBES = 4`（`(cap, surplus_cap + 1.0]` 帯から `Reserve` として追加プローブする最大数）
+2. **余剰上限の算出ヘルパー `enigma_surplus_cap(lead, surplus_max_loss, surplus_reserve, *, in_yose=False, cap=None, aim_jigo=False)` の抽出**:
+   - `lead is None` または `surplus_max_loss <= 0` または `lead - surplus_reserve <= eps` なら `0.0`。
+   - `surplus = lead - surplus_reserve`:
+     - 圧勝時の緩やかな天井スケール: `dyn_max = max(surplus_max_loss, min(1.5 * surplus_max_loss, 0.25 * surplus))`（例: 19路 `surplus_max_loss=12` なら通常12目、リード+82目以上の超圧勝時のみ最大18目まで；13路 `surplus_max_loss=8` なら通常8目、リード+54目以上で最大12目まで）。
+     - 消費率: `rate = ENIGMA_REPORT_SURPLUS_YOSE_RATE if in_yose else ENIGMA_REPORT_SURPLUS_RATE`（`0.55 / 0.65`）。
+     - `surplus_cap = min(dyn_max, max(2.5, surplus * rate), surplus)`。
+     - `aim_jigo` かつ `cap is not None` なら `min(surplus_cap, max(0.0, cap))`。
+     - **重要**: `if not need_acc_drop: surplus_cap = min(surplus_cap, 2.5)` のクランプを**撤廃**する。`need_acc_drop` は `enigma_report_fallback_pick` の `_rank(c)`（`need_acc_drop=True` なら `loss >= 3.5` に `+0.4 * min(loss, 8.0)` 加点、`False` なら `-0.35 * loss` で高効率罠を優先）の切り替えだけに使う。
+3. **余剰帯の追加プローブヘルパー `enigma_surplus_probe_picks(candidates, best_gtp, taken, cap, surplus_cap, own_hp_of, min_wr, k=ENIGMA_REPORT_SURPLUS_PROBES)` の新設**:
+   - 対象: `gtp != best_gtp and gtp != "pass" and gtp not in taken and cap < loss <= surplus_cap + 1.0` かつ `(wr is None or wr >= min_wr)` かつ `own_hp_of(gtp) >= ENIGMA_REPORT_SURPLUS_HARD_HP (0.05)`（`enigma_report_fallback_pick` を通過できない `< 5%` 候補に 500v プローブを浪費しない）。
+   - 並び: `own_hp` 降順の上位半分と `loss` 等間隔から重複なしで最大 `k` 手を返す（`candidates` が空または `surplus_cap <= cap` なら `[]`）。
+4. **`_generate_move` への接続（`report_active=True` 時）**:
+   - `ai.py:4364`（ヨセの `if cap <= ENIGMA9_MIN_BUDGET:` 早期 return）は `lead - target <= 0.05`（接戦・劣勢）のときだけなのでそのまま維持。
+   - `surplus_cap` を `ai.py:4542` より前で算出し、`enigma_inject_human_candidates` の **前** に `surplus_picks = enigma_surplus_probe_picks(...)` を呼ぶ（これにより `existing_gtps` に `surplus_picks` が含まれ、重複注入が起きない）。
+   - `enigma_inject_human_candidates` の `top_k` を `lead_here is not None and (lead_here - self._surplus_reserve()) >= 6.0` のとき `4 → 6` 手に広げる。
+   - プール空チェック `ai.py:4601` を `if not pool and not over_picks and not surplus_picks and not injected:` に更新する。
+   - `probe_items` に `surplus_picks` を追加し、`ai.py:4677` の `verified_cap` を **`max(cap, over_win[1] if over_win is not None else 0.0, surplus_trap_max_loss, surplus_cap)`** に更新する（超圧勝時の動的 `surplus_cap` が `surplus_trap_max_loss` で切り捨てられるのを防ぐ）。
+   - `surplus_extra = {c["gtp"] for c in surplus_picks}` を定義し、スコアリングループでは `c["gtp"] in surplus_extra` かつ `not over_route` の候補を `scored` に入れず **`over_cap_drop = True`（`verified_all` の `Reserve` 専用）** に振り分けることで、通常の `net` 競争を一切乱さず `enigma_report_fallback_pick` の在庫だけを補充する（特に13路ヨセ `cap=1.5, surplus_cap=8.0` で劇的に効く）。
+
+---
+
+### 改修4：罠破壊（`best_E >= 0.5` で `E < 0.70 * best_E`）の完全ゼロ化（Plan: Task 1）
+
+**目的**: `2026-12-21-enigma-report-lowering-design.md` §6 で残っていた出口の `E < 0.7 * best_E` と、旧層 `_winning_natural`（`E: 1.90 → 0.63`）による罠破壊を完全にゼロにする。
+
+1. **`enigma_report_fallback_pick` の罠保持条件の厳格化（非罠境界との両立）**:
+   - `ENIGMA_REPORT_SURPLUS_E_RATIO = 0.70`（旧 `0.6`）とし、`min(best_e, 4.0)` の頭打ちを撤廃する。
+   - **`best_e >= ENIGMA9_NATURAL_TRAP_E (0.5)`（罠局面）と `best_e < 0.5`（非罠局面）を明確に分ける**:
+     - `best_e >= 0.5` のとき: **`min_trap_e = 0.70 * best_e`** を全分岐に厳格適用（罠破壊ゼロ）。
+     - `best_e < 0.5` のとき: `enigma_deficit_swap_pick`（`ai.py:2957`）と同じ **`best_e - ENIGMA9_MIN_DELTA_E`（`best_e - 0.20`）** を下限とし、`find <= 0.50 + eps` を要求する（これにより `test_unhuman_best_rescue` の `best_e=0.30 → alt_e=0.20` のような非罠・非人間的最善手の救済を壊さずに済む）。
+   - 各分岐の条件:
+     - 分岐 (1) 余剰リードの罠:
+       - (1a) 通常強罠: `la is None or la >= surplus_reserve - eps`（従来の `or loss <= 2.5` 抜け穴を削除して残りリード保証を厳格化）かつ `e >= max(ENIGMA_REPORT_SURPLUS_MIN_E, 0.70 * best_e) - eps` かつ `find <= max_find + eps`。
+       - (1b) 平穏な大差局面（`best_e < 0.8` かつ `not semi_forced`）の余剰消化: `la is None or la >= surplus_reserve - eps` かつ `loss <= min(surplus_cap, 5.0) + eps` かつ `hp >= 0.12 - eps` かつ `find <= 0.40 + eps` かつ `e >= (0.70 * best_e if best_e >= 0.5 else best_e - ENIGMA9_MIN_DELTA_E) - eps`。
+     - 分岐 (2) 橋渡し帯（`0.5 <= best_e < 2.0`）: `bridge_e_ok = e >= max(0.5, 0.70 * best_e) - eps`。
+     - 分岐 (3) 非人間的な最善手（`best_hp < 10%`）の救済:
+       - `best_e < 0.5`: `e >= best_e - ENIGMA9_MIN_DELTA_E - eps` かつ `find <= 0.50 + eps`。
+       - `best_e >= 0.5`: `e >= max(ENIGMA_REPORT_SURPLUS_MIN_E if best_e >= ENIGMA_DEFICIT_BEST_TRAP_E else 0.5, 0.70 * best_e) - eps` かつ `find <= ENIGMA_REPORT_SEMI_FORCED_MAX_FIND + eps`。
+     - 分岐 (4) 低罠度局面（`best_e < 0.5`）の小損スワップ: `e >= best_e - ENIGMA9_MIN_DELTA_E - eps` かつ `find <= 0.50 + eps`。
+   - `semi_forced` 時の `min_semi_e` も `max(ENIGMA_REPORT_SEMI_FORCED_MIN_E, ENIGMA_REPORT_SEMI_FORCED_E_RATIO * best_e)` に改め、`min(best_e, 4.0)` の頭打ちを撤廃する。
+2. **旧層 `_winning_natural` の罠破壊防止**:
+   - `ai.py:4913` で `report_active=True` のときは `trap_e = math.inf` にせず、`best_entry["e"] >= ENIGMA9_NATURAL_TRAP_E` の手番では `enigma9_natural_pick` の通常罠保持ガード（または `c["e"] >= 0.70 * best_entry["e"]` かつ `c["find"] <= max(0.35, best_entry["find"] + 0.05)`）を課す。`report_active=False` のときは従来どおり `trap_e = math.inf`。
+
+---
+
+### 改修5：先読み（Ponder）呼び忘れ修正と wave2 注入候補ウォーミング（着手速度の改善）（Plan: Task 4）
+
+**目的**: 監視対局での難解（赤）手番の着手決定時間を旧水準（中央値 ~0.3秒）以下へ引き戻す。判定結果には一切影響しない（キャッシュ温めのみ）。
+
+1. **先読み漏れの解消（3箇所・すべて `_opening_fast()` ガード付き）**:
+   - `opening_fast_moves`（19路 `depth < 12`）では `_opening_backfill_worker` がエンジン空きの `0.3s` 窓を必要とする（`2026-12-20-enigma-opening-fast-design.md` §3）ため、**すべて `if not self._opening_fast():` でガード**する:
+     - `EnigmaDeficitMixin._opening_deficit_move`（`ai.py:5275` の `return` 直前）に `if not self._opening_fast(): self._start_ponder(pick["gtp"], probes.get(pick["gtp"]), player)` を追加。
+     - `EnigmaDeficitMixin._deficit_swap`（`ai.py:5298` の `return` 直前）に `cache = getattr(self, "_turn_probe_cache", None) or {}` 経由で `if not self._opening_fast(): self._start_ponder(pick["gtp"], cache.get(pick["gtp"]), player)` を追加（`_opening_deficit_move` で `report_active` に関わらずキャッシュへ記録する。`getattr` / `setattr` 経由で直接呼び出しテストも安全）。
+     - `Enigma9Strategy._opening_natural_move`（`ai.py:3704`）でも `if not self._opening_fast(): self._start_ponder(pick["gtp"], probes.get(pick["gtp"]), player)` を追加。
+2. **`_ponder_worker` の `issue_wave2` における親 `humanSL`＋注入9段候補の同時ウォーミング（`report_active=True` 時のみ）**:
+   - `self._report_lowering_active()` が `False` のときは現行コードパスを一切変更しない（`tests/test_ai_enigma9.py::TestPonderWorker` を完全保護）。
+   - `True` のとき、**`PonderLanes` のレーン漏れ・`("own", gtp)` 飢餓を絶対に起こさないよう単発ラッチ付き**で以下を実行する:
+     - `base_targets = self._ponder_wave2_targets(analysis, player)` を取得。`cancelled()` なら即 `done()` して `return`。
+     - まず `child` 局面へ `8 visits` の `humanSL` クエリ（`include_policy=True, ownership=False, visits=ENIGMA9_HP_CHILD_VISITS, extra_settings={"humanSLProfile": ENIGMA9_HUMAN_PROFILE, "ignorePreRootHistory": False}`）を1本発行する。
+     - `hp_done = [False]` ラッチを使い、`callback`（`partial_result=True` を無視）と `error_callback` のどちらかが最初に到達した1回だけ後続を発火する:
+       - `cancelled()` なら `done()` して `return`。
+       - `human_policy` が取得できたら `enigma_inject_human_candidates(base_targets, best_gtp, child_hp_of, game.board_size, top_k=4)` を `all_targets` に追加（欠損・エラー時は `all_targets = base_targets` にフォールバック）。
+       - `all_targets` が空なら `done()` して `return`。
+       - 各 `g2` に対して `clean (500v)` + `hp (8v)` クエリを発行し、残りカウンタ `0` または `called_done` 単発ラッチで確実に `done()` を1回だけ呼ぶ。
+
+---
+
+## 3. テスト計画
+
+1. **既存テストの全通過確認**:
+   - `pytest tests/test_ai_enigma_report_lowering.py tests/test_ai_enigma_plus.py tests/test_ai_enigma_opening_deficit.py tests/test_ai_enigma_opening_fast.py tests/test_ai_enigma_natural_floor.py tests/test_ai_enigma9.py tests/test_ai_enigma_underdog.py tests/test_ai_help_text.py -q`
+   - パッケージ既定（`0 / 0.0 / 0.7`）での既存テストはすべて無変更で通ること。
+   - **唯一更新が必要な既存テスト境界**: `tests/test_ai_enigma_report_lowering.py::TestReportLoweringSettings::test_13plus_uses_6_point_surplus_reserve`（159〜167行）は旧 `rate = 0.35` を前提に `lead = 18.0`（`8.0 * 0.35 = 2.8 < 4.0`）を置いているため、新 `rate = 0.65` では `lead = 13.0`（`best_big` `lead_after=13.0`, `trap_big` `loss=4.0, lead_after=9.0` → 19路 `reserve=10.0` で `9.0 < 10.0` のため `None`、13路 `reserve=6.0` で `surplus=7.0 -> cap=4.55 >= 4.0, lead_after=9.0 >= 6.0` のため `"TRAP"`）へ更新する。
+2. **新規ユニットテスト（`tests/test_ai_enigma_report_lowering.py` に追加）**:
+   - **擬装自然度スコア**: `report_active=False` では `own_rare` 従来どおり、`report_active=True` では同じ `E`・同じ `loss` なら `own_hp=25%` の自然な罠が `own_hp=1.2%` の不自然な罠に勝つこと、`E=0.35` の小技では `reply_rare` が減衰すること、`find >= 0.50` の受けやすい手に `ring_decision["trap"]` が立たないこと。
+   - **`underdog` 優先と難解 `deficit`**: `report_active=True` で `underdog` 資格手がある手番では `opening_deficit` に奪われず `underdog` が選ばれること；`underdog` 窓が閉じている手番（`lead <= 0` 等）では遅延せず即 `_opening_deficit_move` が走ること；`enigma_deficit_pick(..., hard_mode=True)` が `find >= 0.50, E < 1.5` の甘い損手や `1.0 <= best_E < 2.0` を壊す手を弾き、受けにくい損手を選ぶこと；`hard_mode=False` と直接呼び出し（`_turn_probe_cache` 未初期化）が安全に動くこと。
+   - **余剰リード連続消費**: `need_acc_drop=False` でも `surplus_cap` が2.5目に閉じず高効率罠（例 `loss=4.2, E=6.3 > best 5.2, find=0.0`）を選べること；13路ヨセ（`cap=1.5, lead=25`）で `(1.5, surplus_cap]` の候補が `surplus_picks` 経由で `verified_all` のみに検証・採用され、`scored` を汚染せず `lead_after >= SURPLUS_RESERVE (6.0)` を厳守すること；超圧勝時の動的 `surplus_cap` が `verified_cap` で切り捨てられないこと。
+   - **罠破壊ゼロ保証**: `enigma_report_fallback_pick` および `report_active=True` 時の `_winning_natural` が、`best_E >= 0.5` のあらゆる入力で `E < 0.70 * best_E` の手を一切返さないこと（ランダム入力1,000件のプロパティテストを含む）、かつ `best_E < 0.5` の非罠救済では `best_E - 0.20`・`find <= 0.50` を守ること。
+   - **先読み同期とレーン安全**: `_opening_deficit_move` / `_deficit_swap` / `_opening_natural_move` が `_opening_fast()=False` のときだけ `_start_ponder` を呼ぶこと；`issue_wave2` の `report_active=True` 分岐で `cancelled()`・`error_callback`・`humanPolicy` 欠損のいずれでも `done()` がちょうど1回だけ呼ばれ、`report_active=False` は従来と完全一致すること。
+
+---
+
+## 4. 実測・検証プロトコル（実装後に実施し、新 spec に記録）
+
+1. **同一局面4腕比較（`report_lowering_stock.py` / `report_lowering_agg.py`）**:
+   - `calibration-data/enigma-report-lowering/sgf19/`（9局885手番）と `sgf13/`（11局577手番）で `off` / 保存済み `7eeef06a` JSON / `new_on` を比較し、以下を確認する：
+     - ① `best_E >= 1.0` で `E < 0.70 * best_E` となる手番数が `fallback`・`natural`・`deficit` で **0件** になること
+     - ② `off-best` 中の `easy (find >= 0.50)` の割合が大幅に減少すること（特に `deficit` で19路 `39件`・13路 `40件` → 数件以下）
+     - ③ `trap` 中の `own_hp < 5%` / `< 2%` の割合が減少し、平均 `own_hp` が上がること
+     - ④ 13路の `lead >= 20` 帯およびヨセ帯の最善手一致率・正確度が `7eeef06a`（`57.3% / acc 72.0`）から明確に下がること
+     - ⑤ 全体の `E/turn` が落ちない（同等以上である）こと
+2. **展開と勝敗の確認（自己対局 A/B）**:
+   - `python -m katrain_debug.selfplay`（13路・相手プール `opponent_pool_13.json`・同じ seed 24対、`7eeef06a` 設定 vs 新実装）を走らせ、手が変わった後の展開を含めても勝率・相手の損失/手・本物の `game_report` の一致率と正確度が改善または維持されていることを確認する。
+3. **盤面監視フローの着手時間計測（`watch_flow.py`）**:
+   - `calibration-data/enigma-floor-first/watch_flow.py`（19路・相手考慮3秒・先読みあり）で、`_start_ponder` 追加＋wave2 注入候補ウォーミングにより難解（赤）手番の着手決定時間が短縮されることを確認する。
+4. **ドキュメント同期**:
+   - `.claude/rules/ai-parameters.md`、`.claude/rules/ai-strategies.md`、`docs/manual/src/06f_ai_enigma.html`（→ `python tools/build_manual.py`）、必要に応じ `katrain/i18n/locales/{jp,en}/LC_MESSAGES/katrain.po`（→ `python tools/compile_mo.py`）を更新し、`docs/superpowers/specs/` に計測記録を残す。
+
+---
+
+## 5. 期待される改善効果のまとめ
+
+| 難解＋の特徴軸 | 現行（`7eeef06a`）のボトルネック | 本設計でのルール変更による効果 |
+|---|---|---|
+| **① 相手を間違えさせる（罠の鋭さ）** | `winning_natural`・`deficit`・`fallback` の計60手番（19路41・13路19）で最善手の強罠（`E >= 1`）を7割未満へ潰していた。`underdog` が885手中1回に餓死 | 全出口で **`best_E >= 0.5` の `E >= 0.70 * best_E` を厳格化（罠破壊ゼロ）**。`underdog` を `deficit` より先判定にしてハイリスク罠を復活 |
+| **② 受けやすい損手を打たない** | `deficit` が `own_hp >= 10%` で `find` を見ず、13路の31%・19路の18%で `find >= 0.50` の見え見えの甘手を打っていた | `loss * (1 - 0.70 * find) + 0.90 * E`＋甘手フィルタにより、**見え見えの損手（`find >= 0.70`）を100%排除**しつつ平均 `E` を1.5〜1.6倍に向上 |
+| **③ 人間らしさ** | `net` 式の `own_rare` が低確率手ほど最大+1.0加点し、通常の罠の約半数が `own_hp < 5%` に偏っていた | 挑戦者の `own_rare` を **「擬装自然度ボーナス」へ反転**し、`E` を落とさず `<5%`・`<2%` のAI臭い外しを約半減 |
+| **④ 一致率・正確度のさらなる低下** | `acc <= 50` 到達後に `surplus_cap` が2.5目に閉じ、13路ヨセでも `cap=1.5` 目で候補が捨てられ、リード20目超で一致率57.3%に逆転 | `need_acc_drop` を順位重み専用に分離し、ヨセ・大差の余剰プローブ帯を解放して **リード20目超・ヨセの一致率と正確度をさらに引き下げ** |
+| **⑤ 盤面監視中の速さ** | `deficit` / `swap`（全手番の約25%）で `_start_ponder` 呼び忘れ＋注入候補が wave2 未温め | 全経路で `_start_ponder` 発火（`_opening_fast()` ガード付き）＋wave2 で親 `humanSL` と注入9段候補を先読み温め＋確定廃棄プローブ除去 |
