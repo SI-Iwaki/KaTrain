@@ -245,12 +245,17 @@ _ENIGMA_WINNING_LOSS = [(0.5, "0.5"), (1.0, "1.0"), (1.5, "1.5"), (2.0, "2.0"), 
 # 難解＋13/19路の序盤の劣勢（enigma{13,19}plus_opening_deficit_*・spec 2026-12-19-enigma-opening-deficit-design.md）: 窓（左端が OFF）・止める劣勢・許す最大の劣勢
 _ENIGMA_DEFICIT_UNTIL_MOVE = [(0, "OFF"), (30, "30"), (40, "40"), (50, "50"), (60, "60"), (80, "80"), (110, "110")]
 _ENIGMA_DEFICIT_UNTIL_MOVE_13 = [(0, "OFF"), (20, "20"), (30, "30"), (40, "40"), (50, "50"), (60, "60")]
+# 9路（2026-12-22）: 2 目の劣勢で勝率が約 10% まで落ちるので、窓・止める劣勢・許す劣勢・余剰リードの罠の上限は 9路用の小さい値にする
+_ENIGMA_DEFICIT_UNTIL_MOVE_9 = [(0, "OFF"), (8, "8"), (12, "12"), (16, "16"), (20, "20"), (24, "24"), (30, "30")]
+_ENIGMA_DEFICIT_STOP_9 = [0.0, 0.5, 1.0, 1.5, 2.0, 3.0]
+_ENIGMA_DEFICIT_LIMIT_9 = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0]
 _ENIGMA_DEFICIT_STOP = [1.0, 2.0, 3.0, 4.0, 5.0, 8.0, 10.0, 15.0, 20.0, 25.0]
 _ENIGMA_DEFICIT_LIMIT = [2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 15.0, 20.0, 25.0]
 # 難解＋13/19路の終局レポート引き下げ（enigma{13,19}plus_target_accuracy / _surplus_trap_max_loss / _forced_hp_guard）。
 # 既定はすべて OFF / 従来値（0 / 0.0 / 0.7）＝従来とビット同一
 _ENIGMA_TARGET_ACCURACY = [(0, "OFF"), (35, "35"), (40, "40"), (45, "45"), (50, "50"), (55, "55"), (60, "60")]
 _ENIGMA_SURPLUS_TRAP_MAX_LOSS = [(0.0, "OFF"), (6.0, "6"), (8.0, "8"), (10.0, "10"), (12.0, "12"), (15.0, "15")]
+_ENIGMA_SURPLUS_TRAP_MAX_LOSS_9 = [(0.0, "OFF"), (2.0, "2"), (3.0, "3"), (4.0, "4"), (6.0, "6"), (8.0, "8"), (10.0, "10")]
 _ENIGMA_SURPLUS_TRAP_MAX_LOSS_13 = [(0.0, "OFF"), (4.0, "4"), (6.0, "6"), (8.0, "8"), (10.0, "10"), (12.0, "12"), (15.0, "15")]
 # 93% / 95% は第3世代 Task A（spec 2026-12-21-enigma-plus-v3-competitive-lowering-design.md §4.3）で追加
 _ENIGMA_FORCED_HP_GUARD = [(0.7, "70%"), (0.8, "80%"), (0.85, "85%"), (0.9, "90%"), (0.93, "93%"), (0.95, "95%")]
@@ -494,6 +499,12 @@ AI_OPTION_VALUES = {
     "enigma9plus_natural_min_hp": _ENIGMA_NATURAL_MIN_HP,
     "enigma9plus_winning_natural_lead": _ENIGMA_WINNING_LEAD,
     "enigma9plus_winning_natural_loss": _ENIGMA_WINNING_LOSS,
+    "enigma9plus_opening_deficit_until_move": _ENIGMA_DEFICIT_UNTIL_MOVE_9,
+    "enigma9plus_opening_deficit_stop": _ENIGMA_DEFICIT_STOP_9,
+    "enigma9plus_opening_deficit_limit": _ENIGMA_DEFICIT_LIMIT_9,
+    "enigma9plus_target_accuracy": _ENIGMA_TARGET_ACCURACY,
+    "enigma9plus_surplus_trap_max_loss": _ENIGMA_SURPLUS_TRAP_MAX_LOSS_9,
+    "enigma9plus_forced_hp_guard": _ENIGMA_FORCED_HP_GUARD,
     # ===== Enigma13Strategy（13路専用・難解） =====
     # 9路の「2目以上の損失手は打たない」は挽回が難しい9路向けの締め方。13路は
     # 悪手フィルタの盤サイズ比（NORMAL 3.3→5.6 ≒ ×1.7）に合わせて天井 3.0 まで開ける
@@ -879,6 +890,12 @@ AI_OPTION_ORDER = {
     "enigma9plus_natural_min_hp": 30,
     "enigma9plus_winning_natural_lead": 31,
     "enigma9plus_winning_natural_loss": 32,
+    "enigma9plus_opening_deficit_until_move": 33,
+    "enigma9plus_opening_deficit_stop": 34,
+    "enigma9plus_opening_deficit_limit": 35,
+    "enigma9plus_target_accuracy": 36,
+    "enigma9plus_surplus_trap_max_loss": 37,
+    "enigma9plus_forced_hp_guard": 38,
     "enigma13_max_loss": 0,
     "enigma13_large_lead_max_loss": 1,
     "enigma13_min_winrate": 2,

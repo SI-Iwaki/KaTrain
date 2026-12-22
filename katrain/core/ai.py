@@ -2120,6 +2120,7 @@ ENIGMA_DEFICIT_PROBES = 10         # 子局面で検証する候補数（9段 hu
 ENIGMA_DEFICIT_MIN_LOSS = 0.3      # 打つ手の損の下限と上限（検証済み・目）
 ENIGMA_DEFICIT_MAX_LOSS = 15.0
 ENIGMA_DEFICIT_MAX_LOSS_13 = 8.0    # 13路の上限（盤が小さく 1 目が重い。19路の 15 目を勝率の動きに合わせて縮めた）
+ENIGMA_DEFICIT_MAX_LOSS_9 = 2.5     # 9路の上限（2026-12-22。9路は 2 目の劣勢で勝率が約 10% まで落ちる＝13路の縮尺をそのまま使えない）
 ENIGMA_DEFICIT_E_WEIGHT = 0.5      # 順位 = 損 + これ × E（相手の期待損失）。損を優先し、同じくらいなら受けにくい手
 ENIGMA_DEFICIT_BEST_TRAP_E = 2.0   # 最善手の E がこれ以上＝最善手が大きい罠の手番は見送る（中くらいの罠なら損な手を優先＝ユーザーの決定）
 ENIGMA_DEFICIT_MIN_HP = 0.10       # 打つ手に要る 9段 humanPolicy
@@ -2152,6 +2153,8 @@ ENIGMA_DEFICIT_REPORT_HARD_E_RATIO = 0.20   # 難しい手に要る E >= これ 
 # 超えている間は、序盤の劣勢と劣勢演出の罠の窓を設定の手数の後も閉じない（延長区間）。延長区間の序盤の劣勢は負けすぎないよう絞る
 ENIGMA_DEFICIT_EXTEND_STOP = 2.0    # 延長区間の実効 stop = min(opening_deficit_stop, これ)
 ENIGMA_DEFICIT_EXTEND_LIMIT = 3.0   # 延長区間の実効 limit = min(opening_deficit_limit, これ)
+ENIGMA_DEFICIT_EXTEND_STOP_9 = 0.5   # 9路の延長区間（同上・2026-12-22）
+ENIGMA_DEFICIT_EXTEND_LIMIT_9 = 1.5
 # 最善手の差し替え（同 spec §8）: 窓の中で結局最善手を打つ手番だけ、受けにくさを落とさずに替えられる自然な手へ替える。
 # 大きい罠どうしなら、リードが前者以上のとき損は後者まで（ユーザーの決定＝勝勢なら自然な罠で 10 目の損も可）、届かなければ 2 目まで
 ENIGMA_DEFICIT_SWAP_WINNING_LEAD = 15.0
@@ -2176,6 +2179,8 @@ ENIGMA_REPORT_SURPLUS_YOSE_RATE = 0.70   # ヨセの余剰リードから 1 手�
 # （need_acc_drop かつ持碁狙いでない）は、余剰リードの確保ラインを下げて終盤の 20〜30 目のリードを吐き出す
 ENIGMA_REPORT_SURPLUS_LOW_RESERVE = 2.5     # 19路の低い確保ライン（通常は ENIGMA_REPORT_SURPLUS_RESERVE 10.0）
 ENIGMA_REPORT_SURPLUS_LOW_RESERVE_13 = 1.5  # 13路の低い確保ライン（通常は ENIGMA_REPORT_SURPLUS_RESERVE_13 6.0）
+ENIGMA_REPORT_SURPLUS_RESERVE_9 = 3.0       # 9路の余剰リード確保下限と低い確保ライン（2026-12-22）
+ENIGMA_REPORT_SURPLUS_LOW_RESERVE_9 = 1.0
 ENIGMA_REPORT_YOSE_LOW_TARGET = 1.0         # 同じ条件のヨセで、差し替え先の着手後リードに求める下限 = min(target, これ)
 # 分岐 (1b)（余剰リードの受けにくい手・`enigma_report_fallback_pick`）: 大罠（E >= 1）が無い穏やかな中盤・ヨセでも、
 # 罠を壊さず受けやすくない自然な手なら余剰リードの範囲で外す
@@ -2251,6 +2256,15 @@ ENIGMA_REPORT_TRAP_KEEP_19 = {
     "semi_ratio": 0.65, "easy_find_follows_best": True,
     "keep_find": 0.40, "keep_find_max": 0.50, "abs_e": 0.80, "abs_find": 0.20,
 }
+# 9路（2026-12-22）: 13路と同じ形で、E の縮尺だけ小さくする（9路の E は 1 手の損の大きさが小さい）
+ENIGMA_REPORT_TRAP_KEEP_9 = {
+    "ratio": 0.50, "e_cap": 2.0, "min_e": 0.8,
+    "semi_ratio": 0.50, "easy_find_follows_best": True,
+    "keep_find": 0.45, "keep_find_max": 0.50, "abs_e": 0.30, "abs_find": 0.25,
+}
+# 9路だけ: この手数未満はレポート引き下げ ON でも従来の net（9段が打たない手ほど加点する own_rare つき）を使う＝序盤の研究外し。
+# 13/19路の擬装自然度をそのまま使うと、黒の初手 3-5（9段 0.3%・損 0.1 目）が 5-5（最善手・9段の定番）に戻る
+ENIGMA_REPORT_OWN_RARE_UNTIL_9 = 6
 
 # 「二段の漏斗」: 9路の通常解析（1000visits・wRN=0.04）は visits を1〜3手に集中させる
 # ため、visits >= 10 の候補だけでは外し候補が 0〜1 手しか残らない（実測 2026-08-10・
@@ -3831,6 +3845,14 @@ class Enigma9Strategy(AIStrategy):
     # True なら、劣勢でも罠と外しを続ける（下の `_winrate_floor` とヨセの予算）。基底は False＝従来どおり最善手で粘る
     TRAPS_WHEN_BEHIND = False
 
+    def _traps_when_behind(self):
+        """劣勢でも罠と外しを続ける手番か。基底はクラス属性のまま。難解＋9路は新しい機能のどれかが ON のときだけ True。"""
+        return self.TRAPS_WHEN_BEHIND
+
+    def _report_keeps_own_rare(self):
+        """レポート引き下げ ON でも従来の net（own_rare つき）で外す手を選ぶ手番か。基底は False。難解＋9路の序盤だけ True。"""
+        return False
+
     def _winrate_floor(self, player):
         """外す手に要る着手後勝率の下限（`min_winrate`）。`TRAPS_WHEN_BEHIND` の戦略は、負けている手番（root 勝率 50% 未満）で 0。
 
@@ -3838,7 +3860,7 @@ class Enigma9Strategy(AIStrategy):
         一致率が急に上がって不自然（ユーザーの決定 2026-12-19）。払いすぎは net 比較（E − 損）と `max_loss` が止める。
         """
         floor = float(self._setting("min_winrate"))
-        if not self.TRAPS_WHEN_BEHIND:
+        if not self._traps_when_behind():
             return floor
         wr = ((self.cn.analysis or {}).get("root") or {}).get("winrate")
         if wr is None or (wr if player == "B" else 1 - wr) >= 0.5:
@@ -4805,7 +4827,7 @@ class Enigma9Strategy(AIStrategy):
                     yose_lead = lead
                     budget = lead - target
                     cap = min(max_loss, budget)
-                    if self.TRAPS_WHEN_BEHIND and lead < 0 and not aim_jigo:
+                    if self._traps_when_behind() and lead < 0 and not aim_jigo:
                         # 負けているヨセは守る目差が無い＝最善手だけにせず、net で見合う罠を探し続ける
                         cap = max_loss
                     self._log(
@@ -4929,6 +4951,7 @@ class Enigma9Strategy(AIStrategy):
         # 子局面を読む前（spec 2026-12-20-enigma-floor-first-design.md）
         min_own_hp = float(self._setting("min_own_hp") or 0.0)
         report_active = self._report_lowering_active()
+        keep_own_rare = report_active and self._report_keeps_own_rare()  # 9路の序盤の研究外し（13/19路は常に False）
         target_acc = self._target_accuracy() if report_active else 0
         surplus_trap_max_loss = self._surplus_trap_max_loss() if report_active else 0.0
         forced_hp_guard = self._forced_hp_guard() if report_active else ENIGMA9_NATURAL_FORCED_HP
@@ -5251,7 +5274,7 @@ class Enigma9Strategy(AIStrategy):
                 continue
             entry_w_own = 0.0 if (report_active and c["gtp"] == best_gtp) else w_own
             entry_w_nat = None
-            if report_active:
+            if report_active and not keep_own_rare:
                 # レポート引き下げ ON（第2世代 Task 2）: own_rare の代わりに擬装自然度（挑戦者だけ・ヨセは 0）、
                 # reply_rare は E < 1.0 で減らす。OFF は従来の net＝ビット同一
                 entry_w_own = 0.0
@@ -5686,6 +5709,8 @@ class EnigmaDeficitMixin(EnigmaPlusMixin):
 
     TRAPS_WHEN_BEHIND = True
     DEFICIT_MAX_LOSS = ENIGMA_DEFICIT_MAX_LOSS  # わざと打つ損な手の 1 手の上限（目）
+    DEFICIT_EXTEND_STOP = ENIGMA_DEFICIT_EXTEND_STOP    # 延長区間の stop / limit の上限（9路だけ小さい）
+    DEFICIT_EXTEND_LIMIT = ENIGMA_DEFICIT_EXTEND_LIMIT
     SURPLUS_RESERVE = ENIGMA_REPORT_SURPLUS_RESERVE
     SURPLUS_LOW_RESERVE = ENIGMA_REPORT_SURPLUS_LOW_RESERVE  # 正確度が目標に届いていない間の確保ライン（第3世代 Task A）
     TRAP_KEEP = ENIGMA_REPORT_TRAP_KEEP  # 「罠を壊さない」条件の組（レポート引き下げ ON のとき・13路は緩める）
@@ -5792,8 +5817,8 @@ class EnigmaDeficitMixin(EnigmaPlusMixin):
         if extended:
             if not self._window_extended(player, lead):
                 return None
-            stop = min(stop, ENIGMA_DEFICIT_EXTEND_STOP)
-            limit = min(limit, ENIGMA_DEFICIT_EXTEND_LIMIT)
+            stop = min(stop, self.DEFICIT_EXTEND_STOP)
+            limit = min(limit, self.DEFICIT_EXTEND_LIMIT)
             self._log(f"Deficit: extended past move {until} (lead {lead:.2f}, stop {stop:.1f}, limit {limit:.1f})")
         if lead <= -stop:
             self._log(f"Deficit: hold (lead {lead:.2f})")
@@ -5943,7 +5968,7 @@ class EnigmaDeficitMixin(EnigmaPlusMixin):
             # 延長区間（第3世代 Task B）: `_opening_deficit_move` と同じ条件・同じ絞った stop
             if not extended:
                 return False
-            stop = min(stop, ENIGMA_DEFICIT_EXTEND_STOP)
+            stop = min(stop, self.DEFICIT_EXTEND_STOP)
         if lead <= -stop:
             return False
         target = float(self._setting("target_score"))
@@ -5989,13 +6014,40 @@ class EnigmaDeficitMixin(EnigmaPlusMixin):
 
 
 @register_strategy(AI_ENIGMA_9_PLUS)
-class Enigma9PlusStrategy(EnigmaPlusMixin, Enigma9Strategy):
+class Enigma9PlusStrategy(EnigmaDeficitMixin, Enigma9Strategy):
     """9路専用「難解＋」＝難解（9路）＋ `EnigmaPlusMixin`（罠探索の拡張・ΔE 床）。既定値は 13路の実測から
-    置いたものを流用（9路は未校正。spec 追記12-3）。sticky ヨセフラグは `game._enigma9plus_endgame`。"""
+    置いたものを流用（spec 追記12-3）。sticky ヨセフラグは `game._enigma9plus_endgame`。
+
+    2026-12-22 に `EnigmaDeficitMixin`（序盤の劣勢・終局レポート引き下げ）を足した。13/19路と違う点:
+    - 劣勢でも罠を続けるのは、新しい機能（`opening_deficit_*`・`target_accuracy`・`surplus_trap_max_loss`・
+      `forced_hp_guard`）のどれかが ON のときだけ（`_traps_when_behind`）＝全部 OFF なら従来とビット同一
+    - 目数の定数は 9路用（2 目の劣勢で勝率が約 10% まで落ちる）
+    - 序盤（`ENIGMA_REPORT_OWN_RARE_UNTIL_9` 手まで）は従来の net のまま＝珍しい手への加点（研究外し）を残す
+    """
 
     KEY_PREFIX = "enigma9plus"
     LABEL = "Enigma9Plus"
-    SETTING_DEFAULTS = {**Enigma9Strategy.SETTING_DEFAULTS, **EnigmaPlusMixin.PLUS_DEFAULTS}
+    TRAPS_WHEN_BEHIND = False
+    DEFICIT_MAX_LOSS = ENIGMA_DEFICIT_MAX_LOSS_9
+    DEFICIT_EXTEND_STOP = ENIGMA_DEFICIT_EXTEND_STOP_9
+    DEFICIT_EXTEND_LIMIT = ENIGMA_DEFICIT_EXTEND_LIMIT_9
+    SURPLUS_RESERVE = ENIGMA_REPORT_SURPLUS_RESERVE_9
+    SURPLUS_LOW_RESERVE = ENIGMA_REPORT_SURPLUS_LOW_RESERVE_9
+    TRAP_KEEP = ENIGMA_REPORT_TRAP_KEEP_9
+    SETTING_DEFAULTS = {
+        **Enigma9Strategy.SETTING_DEFAULTS,
+        **EnigmaPlusMixin.PLUS_DEFAULTS,
+        **EnigmaDeficitMixin.DEFICIT_DEFAULTS,
+        **EnigmaDeficitMixin.REPORT_DEFAULTS,
+        "opening_deficit_stop": 1.0,
+        "opening_deficit_limit": 2.0,
+    }
+
+    def _traps_when_behind(self):
+        return self._report_lowering_active() or int(self._setting("opening_deficit_until_move") or 0) > 0
+
+    def _report_keeps_own_rare(self):
+        return self.cn.depth < ENIGMA_REPORT_OWN_RARE_UNTIL_9
 
 
 @register_strategy(AI_ENIGMA_13_PLUS)
