@@ -9,6 +9,8 @@ import types
 
 import pytest
 
+import katrain.core.ai as ai_module
+
 from katrain.core.ai import (
     ENIGMA9_NATURAL_FORCED_HP,
     ENIGMA_REPORT_BEHIND_MAX_LOSS_9,
@@ -118,3 +120,57 @@ class TestOpeningNovelty:
 def test_9x9_limits_are_smaller_than_13x13():
     for name in ("DEFICIT_MAX_LOSS", "DEFICIT_EXTEND_STOP", "DEFICIT_EXTEND_LIMIT", "SURPLUS_RESERVE", "SURPLUS_LOW_RESERVE"):
         assert getattr(Enigma9PlusStrategy, name) < getattr(Enigma13PlusStrategy, name), name
+
+
+class TestConfirmTheChosenMove:
+    """選んだ手だけを深く読み直し、損を小さく見積もっていたら選び直す（レポート引き下げ ON のときだけ）。"""
+
+    @staticmethod
+    def clean(lead):
+        return {"rootInfo": {"scoreLead": lead, "winrate": 0.5}, "moveInfos": [{"move": "C3", "scoreLead": lead, "visits": 100}]}
+
+    def run(self, monkeypatch, picks, deep, settings=None):
+        """picks: 呼ばれるたびに基底が選ぶ手。deep: {手: 読み直したリード or None}。返り値 (選んだ手, 読み直した手, 引き継いだ種)。"""
+        s = make({P + "target_accuracy": 50} if settings is None else settings)
+        asked, seeds, order = [], [], iter(picks)
+
+        def base(strategy):
+            seeds.append(dict(strategy._turn_probe_seed or {}))
+            strategy._turn_probe_cache = {g: {"clean": self.clean(2.0), "hp": {}} for g in ("E5", "C4", "G6", "D3")}
+            strategy._turn_probe_cache.update(strategy._turn_probe_seed or {})
+            gtp = next(order)
+            return ai_module.Move.from_gtp(gtp, player="B"), gtp
+
+        def query(label, next_move=None, visits=None, **kwargs):
+            assert visits == ai_module.ENIGMA_REPORT_CONFIRM_VISITS_9
+            asked.append(next_move.gtp())
+            lead = deep[next_move.gtp()]
+            return None if lead is None else self.clean(lead)
+
+        monkeypatch.setattr(ai_module.Enigma9Strategy, "_generate_move", base)
+        monkeypatch.setattr(s, "_run_query", query)
+        move, _why = s._generate_move()
+        assert s._turn_probe_seed is None
+        return move.gtp(), asked, seeds
+
+    def test_a_move_that_holds_up_is_played(self, monkeypatch):
+        assert self.run(monkeypatch, ["C4"], {"C4": 1.5})[:2] == ("C4", ["C4"])
+
+    def test_an_underestimated_loss_is_chosen_again_with_the_deeper_value(self, monkeypatch):
+        gtp, asked, seeds = self.run(monkeypatch, ["C4", "G6"], {"C4": -3.0, "G6": 2.0})
+        assert (gtp, asked) == ("G6", ["C4", "G6"])
+        assert seeds[0] == {} and seeds[1]["C4"]["clean"]["rootInfo"]["scoreLead"] == -3.0
+
+    def test_the_same_move_chosen_again_is_not_read_twice(self, monkeypatch):
+        assert self.run(monkeypatch, ["C4", "C4"], {"C4": 1.0})[:2] == ("C4", ["C4"])
+
+    def test_the_best_move_and_a_failed_query_are_kept(self, monkeypatch):
+        assert self.run(monkeypatch, ["E5"], {})[:2] == ("E5", [])
+        assert self.run(monkeypatch, ["C4"], {"C4": None})[:2] == ("C4", ["C4"])
+
+    def test_it_stops_after_the_limit(self, monkeypatch):
+        gtp, asked, _ = self.run(monkeypatch, ["C4", "G6", "D3", "C4"], {"C4": -9.0, "G6": -9.0, "D3": -9.0})
+        assert gtp == "C4" and asked == ["C4", "G6", "D3"]
+
+    def test_nothing_is_read_when_the_feature_is_off(self, monkeypatch):
+        assert self.run(monkeypatch, ["C4"], {}, settings={})[:2] == ("C4", [])

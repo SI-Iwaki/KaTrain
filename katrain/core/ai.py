@@ -2271,6 +2271,13 @@ ENIGMA_REPORT_BEHIND_MAX_LOSS_9 = 1.0
 # 9路だけ: この手数未満はレポート引き下げ ON でも従来の net（9段が打たない手ほど加点する own_rare つき）を使う＝序盤の研究外し。
 # 13/19路の擬装自然度をそのまま使うと、黒の初手 3-5（9段 0.3%・損 0.1 目）が 5-5（最善手・9段の定番）に戻る
 ENIGMA_REPORT_OWN_RARE_UNTIL_9 = 6
+# 9路の選んだ手の読み直し（レポート引き下げ ON のときだけ・spec 2026-12-22-enigma9-v3-design.md）: 子局面 500v の検証は
+# 1 局に約 0.55 手、損を 2 目以上小さく見積もる（1 局に約 2 目を余計に失う）。選んだ手だけ 1000v で読み直し、リードが 0.7 目以上
+# 下がったら読み直した値で選び直す。実測（見落とし 44 手・普通の手 70 手）: 見落としの 55%（目数で 56%）を捕まえ、普通の手を疑うのは 1%。
+# 2000v にしても 57%（66%）と 7% で割に合わない
+ENIGMA_REPORT_CONFIRM_VISITS_9 = 1000
+ENIGMA_REPORT_CONFIRM_DROP_9 = 0.7
+ENIGMA_REPORT_CONFIRM_ROUNDS_9 = 3  # 1 手番で読み直す最大回数
 
 # 「二段の漏斗」: 9路の通常解析（1000visits・wRN=0.04）は visits を1〜3手に集中させる
 # ため、visits >= 10 の候補だけでは外し候補が 0〜1 手しか残らない（実測 2026-08-10・
@@ -4694,7 +4701,8 @@ class Enigma9Strategy(AIStrategy):
     def _generate_move(self) -> Tuple[Move, str]:
         self._cancel_ponder()  # 前手番の先読みの残骸を最初に打ち切る
         self._turn_parent_hp = None
-        self._turn_probe_cache = {}
+        # 選び直し（9路の読み直し `_confirmed_generate_move`）では同じ手番の子局面を引き継ぐ。それ以外は常に空から
+        self._turn_probe_cache = dict(getattr(self, "_turn_probe_seed", None) or {})
         self._deficit_entries = []
         self._acc_state_cache = None  # `_accuracy_state` の手番ごとの集計（第3世代 Task B）
         # 盤面監視の輪に「罠」と出すための記録（board-watch spec 追記15）。着手ノードの `ai_decision` に写る
@@ -6070,6 +6078,53 @@ class Enigma9PlusStrategy(EnigmaDeficitMixin, Enigma9Strategy):
         if lead is None or lead >= 0 or not self._report_lowering_active():
             return cap
         return min(cap, ENIGMA_REPORT_BEHIND_MAX_LOSS_9)
+
+    def _generate_move(self):
+        self._turn_probe_seed = None
+        result = super()._generate_move()
+        if not self._report_lowering_active():
+            return result
+        try:
+            return self._confirmed_generate_move(result)
+        finally:
+            self._turn_probe_seed = None
+
+    def _confirmed_generate_move(self, result):
+        """選んだ手の子局面を深く読み直し、損を小さく見積もっていたら読み直した値で選び直す。
+
+        対象は子局面の検証で選んだ最善手以外の手だけ（最善手・9段に任せた手・終局の手はそのまま）。
+        読み直しに失敗したら選んだ手をそのまま返す。
+        """
+        player = self.cn.next_player
+        candidates = self.cn.candidate_moves
+        best_gtp = candidates[0]["move"] if candidates else None
+        confirmed = set()
+        for _ in range(ENIGMA_REPORT_CONFIRM_ROUNDS_9):
+            move = result[0]
+            gtp = move.gtp()
+            probe = self._turn_probe_cache.get(gtp)
+            shallow, _wr = enigma9_verified_metrics((probe or {}).get("clean"), player)
+            if move.is_pass or gtp == best_gtp or gtp in confirmed or shallow is None:
+                return result
+            deep = self._run_query(
+                f"confirm {gtp}",
+                next_move=Move.from_gtp(gtp, player=player),
+                include_policy=False,
+                visits=ENIGMA_REPORT_CONFIRM_VISITS_9,
+                extra_settings={"ignorePreRootHistory": False},
+            )
+            lead, _wr = enigma9_verified_metrics(deep, player)
+            if lead is None:
+                self._log(f"Confirm {gtp}: unavailable -> keep it")
+                return result
+            confirmed.add(gtp)
+            if shallow - lead < ENIGMA_REPORT_CONFIRM_DROP_9:
+                self._log(f"Confirm {gtp}: lead {shallow:+.2f} -> {lead:+.2f}, keep it")
+                return result
+            self._log(f"Confirm {gtp}: lead {shallow:+.2f} -> {lead:+.2f}, choosing again")
+            self._turn_probe_seed = {**self._turn_probe_cache, gtp: {**probe, "clean": deep}}
+            result = super()._generate_move()
+        return result
 
 
 @register_strategy(AI_ENIGMA_13_PLUS)
