@@ -234,11 +234,17 @@ class TestGuiConfigConsistency:
     @pytest.mark.parametrize("cls,base,prefix,ai_key,const", PLUS, ids=PLUS_IDS)
     def test_base_options_are_shared_with_the_base_strategy(self, cls, base, prefix, ai_key, const):
         # 引き継いだ10項目のスライダー候補値は基底戦略と同じ（盤サイズごとの候補値をそのまま使う）。
-        # 例外: 難解＋13/19路の max_loss は基底より広い（第3世代 Task A で 4/6・6/8/10 を追加。基底の候補値は先頭に含む）
+        # 例外: 難解＋の max_loss（13/19路は第3世代 Task A で 4/6・6/8/10、9路は計測した組の 2.0）と 9路の
+        # large_lead_max_loss（計測した組の 10.0）は基底より広い。どれも基底の候補値を先頭に含む
+        wider = {
+            "enigma9plus": ("max_loss", "large_lead_max_loss"),
+            "enigma13plus": ("max_loss",),
+            "enigma19plus": ("max_loss",),
+        }
         for suffix in base.SETTING_DEFAULTS:
             plus_vals = AI_OPTION_VALUES[f"{prefix}_{suffix}"]
             base_vals = AI_OPTION_VALUES[f"{base.KEY_PREFIX}_{suffix}"]
-            if suffix == "max_loss" and prefix in ("enigma13plus", "enigma19plus"):
+            if suffix in wider[prefix]:
                 assert plus_vals[: len(base_vals)] == base_vals, suffix
                 continue
             assert plus_vals == base_vals, suffix
