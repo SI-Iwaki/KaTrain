@@ -258,7 +258,11 @@ def make_opponent(opponent_plan, spec, opponent_arm=None):
     if opponent_plan["kind"] == "strategy":
         return StrategyOpponent(opponent_arm)
     opponent = HumanSLOpponent(
-        spec["rank"], tau=opponent_plan.get("tau", 1.0), seed=spec["opp_seed"], max_loss=opponent_plan.get("max_loss")
+        spec["rank"],
+        tau=opponent_plan.get("tau", 1.0),
+        seed=spec["opp_seed"],
+        max_loss=opponent_plan.get("max_loss"),
+        filter_prob=opponent_plan.get("filter_prob"),
     )
     if opponent_plan.get("book_moves"):  # 定跡を知る相手（spec §16.2 手順6）: プールの humanSL を包む
         loss = opponent_plan.get("book_loss")

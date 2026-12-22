@@ -124,6 +124,22 @@ class TestHumanSLOpponent:
         game, node = self._play(tmp_path, engine, opp)
         assert node.move.coords == (0, 0) and opp.stats["fallbacks"] == 0
 
+    def test_filter_prob_applies_max_loss_only_part_of_the_time(self, tmp_path):
+        """候補は A1(0目)20% / B1(0.5目)80%。フィルタをかけた手番は必ず A1、かけない手番は 8 割 B1。"""
+
+        def played(prob, n=40):
+            out = []
+            for i in range(n):
+                opp = HumanSLOpponent("rank_3k", seed=i, max_loss=0.2, filter_prob=prob)
+                engine = FakeEngine(hp_fn=_hp({(0, 0): 0.2, (1, 0): 0.8}))
+                out.append(self._play(tmp_path, engine, opp)[1].move.coords)
+            return out.count((1, 0)) / n
+
+        assert played(1.0) == 0.0
+        assert played(None) == 0.0  # 従来: 毎手かける
+        assert played(0.0) > 0.6
+        assert 0.15 < played(0.5) < 0.65
+
     def test_max_loss_falls_back_to_the_best_move(self, tmp_path):
         opp = HumanSLOpponent("rank_3k", seed=0, max_loss=0.2)
         game, node = self._play(tmp_path, FakeEngine(hp_fn=_hp({(8, 8): 1.0})), opp)

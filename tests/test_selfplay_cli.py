@@ -146,6 +146,21 @@ class TestRun:
         plan = json.load(open(os.path.join(_only_dir(env["out"]), "run.json"), encoding="utf-8"))
         assert plan["opponent"]["tau"] == 0.9 and [s["rank"] for s in plan["schedule"]] == ["rank_1k", "rank_1k"]
 
+    def test_opp_filter_prob_is_stored_only_when_given(self, env):
+        CLI.main(_run_args(env, "--arm", "A=default", "--opp-max-loss", "3", "--opp-filter-prob", "0.55"))
+        plan = json.load(open(os.path.join(_only_dir(env["out"]), "run.json"), encoding="utf-8"))
+        assert plan["opponent"]["max_loss"] == 3.0 and plan["opponent"]["filter_prob"] == 0.55
+
+    def test_opp_filter_prob_is_absent_by_default(self, env):
+        CLI.main(_run_args(env, "--arm", "A=default"))
+        plan = json.load(open(os.path.join(_only_dir(env["out"]), "run.json"), encoding="utf-8"))
+        assert "filter_prob" not in plan["opponent"]
+
+    @pytest.mark.parametrize("extra", [["--opp-filter-prob", "0.5"], ["--opp-max-loss", "3", "--opp-filter-prob", "1.5"]])
+    def test_opp_filter_prob_needs_a_filter_and_a_probability(self, env, extra):
+        with pytest.raises(SystemExit, match="--opp-filter-prob"):
+            CLI.main(_run_args(env, "--arm", "A=default", *extra))
+
     def test_strategy_opponent(self, env):
         CLI.main(_run_args(env, "--arm", "A=default", "--opponent", "strategy:default"))
         recs = [json.loads(x) for x in open(os.path.join(_only_dir(env["out"]), "games.jsonl"), encoding="utf-8")]

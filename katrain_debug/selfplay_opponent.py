@@ -96,16 +96,19 @@ class HumanSLOpponent:
     引く。非合法手は捨てて引き直す。パスが引かれたら現局面の通常解析を待ち、候補のパスの pointsLost を
     _area_scoring_should_pass に渡して真ならパス、偽かパスが候補に無ければパスを外して引き直す。
     max_loss（既定 None＝OFF）は通常解析で pointsLost <= max_loss の手だけを残す（強め・慎重な相手の層）。
+    filter_prob（既定 None＝毎手）は max_loss を手番ごとにこの確率でだけかける。9路の 2400 以上の人の損は、素の 9段モデルと
+    max_loss 3 をかけた 9段モデルの間にある（spec 2026-12-22-enigma9-v3-design.md）＝その間の強さの相手を作る。
     humanSL が失敗したら（エラー応答・humanPolicy なし）局は止めずに KataGo の最善手で打つが、stats の humansl_errors に
     数えて OUTPUT_ERROR でログに出す（最善手で打った手は相手の一致率を上げる＝要約が WARN を出す）。fallbacks は最善手で
     打った回数（humanSL の失敗と、max_loss で候補が空になった場合の両方）。
     """
 
-    def __init__(self, profile, tau=1.0, seed=0, max_loss=None, visits=1):
+    def __init__(self, profile, tau=1.0, seed=0, max_loss=None, visits=1, filter_prob=None):
         self.profile = profile
         self.tau = tau
         self.rng = random.Random(seed)
         self.max_loss = max_loss
+        self.filter_prob = filter_prob
         self.visits = visits
         self.stats = {"moves": 0, "pass_redraws": 0, "illegal_redraws": 0, "fallbacks": 0, "humansl_errors": 0}
 
@@ -125,7 +128,10 @@ class HumanSLOpponent:
                 OUTPUT_ERROR,
             )
         cands = S.hp_to_cands((analysis or {}).get("humanPolicy") or [], size)
-        if self.max_loss is not None and cands:
+        filtering = self.max_loss is not None and bool(cands)
+        if filtering and self.filter_prob is not None:  # 乱数を引くのは filter_prob を渡したときだけ（従来の並びを変えない）
+            filtering = self.rng.random() < self.filter_prob
+        if filtering:
             waiter.nodes([cn], "opponent max_loss filter")
             allowed = {d["move"] for d in cn.candidate_moves if d["pointsLost"] <= self.max_loss}
             cands = [(k, p) for k, p in cands if S.key_to_gtp(k) in allowed]

@@ -89,6 +89,16 @@ def make_stub(config_path):
     return KaTrainStub(config_path or default_config_path(), debug_level=0, quiet=True)
 
 
+def filter_plan(args):
+    """相手の悪手フィルタをかける確率（--opp-filter-prob P）。渡さなければ計画に何も足さない（従来の run.json のまま）。"""
+    prob = getattr(args, "opp_filter_prob", None)
+    if prob is None:
+        return {}
+    if args.opp_max_loss is None or not 0.0 <= prob <= 1.0:
+        raise SystemExit("--opp-filter-prob needs --opp-max-loss and a value between 0 and 1")
+    return {"filter_prob": prob}
+
+
 def book_plan(args):
     """定跡を知る相手（--book-moves B・--book-loss X）。B 0（既定）は OFF＝どちらも None（run.json と突き合わせのキー）。
 
@@ -138,6 +148,7 @@ def opponent_plan(args, size):
         "ranks": ranks,
         "tau": tau,
         "max_loss": args.opp_max_loss,
+        **filter_plan(args),
         "pool_file": R.repo_relpath(pool_file),
         "pool": pool,
         **book,
@@ -304,6 +315,7 @@ def _plan_calibrate(args):
         "ranks": ranks,
         "tau": 1.0 if args.tau is None else args.tau,
         "max_loss": args.opp_max_loss,
+        **filter_plan(args),
     }
     plan = R.make_plan(
         "calibrate",
@@ -449,6 +461,13 @@ def _add_common(p):
     )
     p.add_argument("--tau", type=float, default=None, help="相手の温度 τ（hp^(1/τ)。既定: プールの値か 1.0）")
     p.add_argument("--opp-max-loss", type=float, default=None, help="相手の悪手フィルタ（目。既定 OFF）")
+    p.add_argument(
+        "--opp-filter-prob",
+        type=float,
+        default=None,
+        metavar="P",
+        help="--opp-max-loss を手番ごとにこの確率でだけかける（既定: 毎手）。素のモデルと毎手フィルタの間の強さの相手",
+    )
     p.add_argument("--max-moves", type=int, default=None, help="手数上限（既定: 9路 120・13路 250・19路 400）")
     p.add_argument("--timeout", type=float, default=180.0, help="1回の待ちの上限秒（超えたらその局を aborted）")
     p.add_argument("--label", default=None, help="出力ディレクトリ名の末尾")
