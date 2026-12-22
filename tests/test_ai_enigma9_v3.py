@@ -11,11 +11,16 @@ import pytest
 
 from katrain.core.ai import (
     ENIGMA9_NATURAL_FORCED_HP,
+    ENIGMA_REPORT_BEHIND_MAX_LOSS_9,
     ENIGMA_REPORT_OWN_RARE_UNTIL_9,
+    ENIGMA_REPORT_SURPLUS_LOW_RESERVE_9,
+    ENIGMA_REPORT_TRAP_KEEP_9,
+    ENIGMA_REPORT_TRAP_KEEP_13,
     Enigma9PlusStrategy,
     Enigma9Strategy,
     Enigma13PlusStrategy,
     Enigma19PlusStrategy,
+    enigma_report_fallback_pick,
 )
 
 P = "enigma9plus_"
@@ -65,6 +70,39 @@ class TestOffIsTheOldBehaviour:
         assert make(setting)._traps_when_behind() is True
         assert make(setting, winrate=0.35)._winrate_floor("B") == 0.0
         assert make(setting, winrate=0.65)._winrate_floor("B") == make(winrate=0.65)._winrate_floor("B")
+
+
+class TestLossesMustPayOff:
+    """9路だけの制限（spec §5）: 負けている手番の損の上限と、余剰リードから払わない差し替えの「損 − E」。"""
+
+    ON = {P + "target_accuracy": 50}
+
+    def test_behind_cap_only_when_report_lowering_is_on_and_behind(self):
+        assert make(self.ON)._behind_cap(-0.5, 2.0) == ENIGMA_REPORT_BEHIND_MAX_LOSS_9 < 2.0
+        assert make(self.ON)._behind_cap(-0.5, 0.4) == 0.4  # 元の上限の方が小さければそのまま
+        assert make(self.ON)._behind_cap(0.0, 2.0) == 2.0 and make(self.ON)._behind_cap(None, 2.0) == 2.0
+        assert make()._behind_cap(-3.0, 2.0) == 2.0  # 全部 OFF なら従来のまま
+        for cls in (Enigma13PlusStrategy, Enigma19PlusStrategy):
+            assert make({cls.KEY_PREFIX + "_target_accuracy": 50}, cls=cls)._behind_cap(-3.0, 2.0) == 2.0
+
+    @staticmethod
+    def _pick(loss, e, trap_keep, lead=0.5, surplus=0.0):
+        base = {"wr_after": 0.5, "prox": 1.0}
+        best = {"gtp": "E5", "loss": 0.0, "e": 0.8, "find": 0.5, "own_hp": 0.3, "lead_after": lead, **base}
+        alt = {"gtp": "C3", "loss": loss, "e": e, "find": 0.2, "own_hp": 0.3, "lead_after": lead - loss, **base}
+        got = enigma_report_fallback_pick(
+            [best, alt], "E5", lead=lead, target=1.0, cap=2.0, need_acc_drop=True, forced_hp_guard=0.9,
+            surplus_max_loss=surplus, surplus_reserve=ENIGMA_REPORT_SURPLUS_LOW_RESERVE_9, trap_keep=trap_keep,
+        )
+        return got and got["gtp"]
+
+    def test_fallback_refuses_a_loss_the_reply_will_not_pay_back(self):
+        assert self._pick(1.2, 0.9, ENIGMA_REPORT_TRAP_KEEP_9) == "C3"
+        assert self._pick(1.3, 0.9, ENIGMA_REPORT_TRAP_KEEP_9) is None
+        assert self._pick(1.3, 0.9, ENIGMA_REPORT_TRAP_KEEP_13) == "C3"  # 13路は従来のまま
+
+    def test_surplus_lead_may_still_pay_more_than_it_returns(self):
+        assert self._pick(1.8, 0.9, ENIGMA_REPORT_TRAP_KEEP_9, lead=9.0, surplus=6.0) == "C3"
 
 
 class TestOpeningNovelty:

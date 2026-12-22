@@ -2261,7 +2261,13 @@ ENIGMA_REPORT_TRAP_KEEP_9 = {
     "ratio": 0.50, "e_cap": 2.0, "min_e": 0.8,
     "semi_ratio": 0.50, "easy_find_follows_best": True,
     "keep_find": 0.45, "keep_find_max": 0.50, "abs_e": 0.30, "abs_find": 0.25,
+    # 余剰リードから払わない差し替え（橋渡し・救済・小損）は、損が相手の期待損失 E をこれより超えたら打たない（9路だけ）。
+    # 実測 2026-12-22（2500 相当の相手・308 手）: 損が E を 0.5 目以上超える外しの差し引きは 1 手 −2.9 目
+    "pay_margin": 0.3,
 }
+# 9路だけ: 負けている手番（リード < 0）で外す手に払ってよい損の上限（目・レポート引き下げ ON のとき）。同じ実測で、
+# 3〜4 目の劣勢のまま 1.5〜3 目の損を続けて負けた局が 5 敗のうち 4 局
+ENIGMA_REPORT_BEHIND_MAX_LOSS_9 = 1.0
 # 9路だけ: この手数未満はレポート引き下げ ON でも従来の net（9段が打たない手ほど加点する own_rare つき）を使う＝序盤の研究外し。
 # 13/19路の擬装自然度をそのまま使うと、黒の初手 3-5（9段 0.3%・損 0.1 目）が 5-5（最善手・9段の定番）に戻る
 ENIGMA_REPORT_OWN_RARE_UNTIL_9 = 6
@@ -3385,6 +3391,7 @@ def enigma_report_fallback_pick(
     min_semi_e = max(ENIGMA_REPORT_SEMI_FORCED_MIN_E, tk["semi_ratio"] * capped_e) if best_is_trap else 0.0
     # ヨセの着手後リードの下限: 正確度が目標に届いていない間（持碁狙いでない）は min(target, 1.0) に下げる（第3世代 Task A）
     yose_target = min(target, ENIGMA_REPORT_YOSE_LOW_TARGET) if (need_acc_drop and not aim_jigo) else target
+    pay_margin = tk.get("pay_margin")  # 9路だけ: 余剰リードから払わない分岐で許す「損 − E」（None = 見ない）
     min_rescue_e = max(
         tk["min_e"] if best_e >= ENIGMA_DEFICIT_BEST_TRAP_E - eps else ENIGMA9_NATURAL_TRAP_E,
         ratio * capped_e,
@@ -3442,6 +3449,8 @@ def enigma_report_fallback_pick(
                 if hp_1b_ok and find_1b_ok:
                     qualifies = True
         within_cap = cap is None or loss <= cap + eps
+        if pay_margin is not None and loss > e + pay_margin + eps:
+            within_cap = False
         # (2) 橋渡し帯（0.5 <= best_E < 2.0）: 2.5 目までの罠・受けにくさを保つ手
         if (
             not qualifies and within_cap
@@ -3852,6 +3861,10 @@ class Enigma9Strategy(AIStrategy):
     def _report_keeps_own_rare(self):
         """レポート引き下げ ON でも従来の net（own_rare つき）で外す手を選ぶ手番か。基底は False。難解＋9路の序盤だけ True。"""
         return False
+
+    def _behind_cap(self, lead, cap):
+        """負けている手番で外す手に払ってよい損の上限を絞る。基底は cap のまま＝ビット同一。難解＋9路のレポート引き下げ ON だけが絞る。"""
+        return cap
 
     def _winrate_floor(self, player):
         """外す手に要る着手後勝率の下限（`min_winrate`）。`TRAPS_WHEN_BEHIND` の戦略は、負けている手番（root 勝率 50% 未満）で 0。
@@ -4829,7 +4842,7 @@ class Enigma9Strategy(AIStrategy):
                     cap = min(max_loss, budget)
                     if self._traps_when_behind() and lead < 0 and not aim_jigo:
                         # 負けているヨセは守る目差が無い＝最善手だけにせず、net で見合う罠を探し続ける
-                        cap = max_loss
+                        cap = self._behind_cap(lead, max_loss)
                     self._log(
                         f"Endgame budget: lead={lead:.2f} target={target:.1f} cap={cap:.2f}"
                     )
@@ -4855,6 +4868,7 @@ class Enigma9Strategy(AIStrategy):
             cap, cost_weight, sp_budget = enigma9_spending_plan(
                 lead_now, target, max_loss, large_cap
             )
+            cap = self._behind_cap(lead_now, cap)
             if cost_weight < 1.0:
                 self._log(
                     f"Spend: lead={lead_now:.2f} budget={sp_budget:.2f} cap={cap:.2f} "
@@ -6051,6 +6065,11 @@ class Enigma9PlusStrategy(EnigmaDeficitMixin, Enigma9Strategy):
 
     def _report_keeps_own_rare(self):
         return self.cn.depth < ENIGMA_REPORT_OWN_RARE_UNTIL_9
+
+    def _behind_cap(self, lead, cap):
+        if lead is None or lead >= 0 or not self._report_lowering_active():
+            return cap
+        return min(cap, ENIGMA_REPORT_BEHIND_MAX_LOSS_9)
 
 
 @register_strategy(AI_ENIGMA_13_PLUS)
