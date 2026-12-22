@@ -2096,3 +2096,39 @@ msgstr "White captures"
 
 msgid "spectate:next-player"
 msgstr "Next player"
+
+msgid "menu:compact"
+msgstr "Compact window"
+
+msgid "compact:idle"
+msgstr "Not watching"
+
+msgid "compact:start"
+msgstr "Start watching"
+
+msgid "compact:stop"
+msgstr "Stop"
+
+msgid "compact:to-board"
+msgstr "Board"
+
+msgid "compact:to-report"
+msgstr "Graph"
+
+msgid "compact:full"
+msgstr "Full view"
+
+msgid "compact:ai-settings"
+msgstr "AI settings"
+
+msgid "compact:accuracy"
+msgstr "Accuracy"
+
+msgid "compact:meanloss"
+msgstr "Mean loss"
+
+msgid "compact:topmove"
+msgstr "Top move"
+
+msgid "compact:top5"
+msgstr "Top 5"

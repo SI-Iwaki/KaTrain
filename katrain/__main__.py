@@ -4,6 +4,12 @@
 import os
 import sys
 
+# --compact: 小窓（盤面監視用の小さい表示）で起動する。Kivy は import 時に sys.argv を自分で解釈し、知らない
+# オプションがあるとその場で終了するので、Kivy より先に抜き取る
+COMPACT_LAUNCH = "--compact" in sys.argv[1:]
+if COMPACT_LAUNCH:
+    sys.argv.remove("--compact")
+
 os.environ["KCFG_KIVY_LOG_LEVEL"] = os.environ.get("KCFG_KIVY_LOG_LEVEL", "warning")
 
 from kivy.utils import platform as kivy_platform
@@ -118,9 +124,11 @@ from katrain.gui.kivyutils import *
 from katrain.gui.widgets import MoveTree, I18NFileBrowser, SelectionSlider, ScoreGraph  # noqa F401
 from katrain.gui.badukpan import AnalysisControls, BadukPanControls, BadukPanWidget  # noqa F401
 from katrain.gui.controlspanel import ControlsPanel  # noqa F401
+from katrain.gui.widgets.compact_panel import CompactBar, CompactPanel  # noqa F401
+from katrain.gui.compact_view import CompactViewMixin
 
 
-class KaTrainGui(Screen, KaTrainBase):
+class KaTrainGui(CompactViewMixin, Screen, KaTrainBase):
     """Top level class responsible for tying everything together"""
 
     zen = NumericProperty(0)
@@ -280,10 +288,13 @@ class KaTrainGui(Screen, KaTrainBase):
         # 回答帳バナー（解析クエリ無しの純判定。回答帳に無い問題では "" ＝バナー非表示）
         self.tsumego_book_status = compute_tsumego_book_status(self.game)
 
-        # redraw board/stones
-        if redraw_board:
-            self.board_gui.draw_board()
-        self.board_gui.redraw_board_contents_trigger()
+        # redraw board/stones（小窓の「グラフ＋レポート」では盤が画面に無いので描かない。盤へ戻るときに描き直す）
+        if self.compact_view == "report":
+            self.compact_panel.update(cn)
+        else:
+            if redraw_board:
+                self.board_gui.draw_board()
+            self.board_gui.redraw_board_contents_trigger()
         self.controls.update_evaluation()
         self.controls.update_timer(1)
         # update move tree
@@ -350,6 +361,7 @@ class KaTrainGui(Screen, KaTrainBase):
         if self.controls:
             self.controls.update_players()
             self.update_state()
+            self.compact_sync_players()
         for player_setup_block in PlayerSetupBlock.INSTANCES:
             player_setup_block.update_player_info(bw, self.players_info[bw])
 
@@ -398,6 +410,9 @@ class KaTrainGui(Screen, KaTrainBase):
                     )
                     return
                 fn = getattr(self, f"_do_{message.replace('-', '_')}")
+                if self.compact_view:  # 小窓の大きさでは操作できないので、全体表示に戻してから開く
+                    Clock.schedule_once(lambda _dt: self.compact_run_in_full(lambda: fn(*args, **kwargs)), -1)
+                    return
                 Clock.schedule_once(lambda _dt: fn(*args, **kwargs), -1)
             else:  # game related actions
                 self.message_queue.put([self.game.game_id, message, args, kwargs])
@@ -793,6 +808,7 @@ class KaTrainGui(Screen, KaTrainBase):
         from katrain.core import screen_cursor
         from katrain.core.screen_marker import MarkerSet
 
+        self.compact_prepare_watch()
         ai_players = [bw for bw, info in self.players_info.items() if info.ai]
         ai_color, assignment = watch_player_assignment(ai_players, near_color)
         if ai_color is None:
@@ -1205,6 +1221,8 @@ class KaTrainGui(Screen, KaTrainBase):
             specs.append((watch, "board_watch", "hotkey", "ctrl+alt+d", "_board_watch_trigger", (), "盤面監視トグル"))
             # 観戦モード（spectate spec §4）。w は KEY_ANALYSIS_CONTROLS_EVAL だが ctrl なしのときだけ働く＝重ならない
             specs.append((watch, "board_watch", "spectate_hotkey", "ctrl+alt+w", "_spectate_trigger", (), "観戦モード トグル"))
+            # 小窓（compact spec）。s は KEY_SAVE_GAME（ctrl+s）と KEY_ANALYZE_EXTRA_EQUALIZE だが、ctrl+alt+s とは別の組み合わせ
+            specs.append((watch, "board_watch", "view_hotkey", "ctrl+alt+s", "_compact_trigger", (), "小窓の切り替え"))
         if autoloop.get("enabled", False):
             # F キーは使わない（Theme.KEY_* と重なると KaTrain 本体のショートカットが黙って死ぬ）
             specs.append((autoloop, "tsumego_autoloop", "hotkey", "ctrl+alt+a", "_autoloop_trigger", (), "詰碁自動ループ トグル"))
@@ -1282,6 +1300,10 @@ class KaTrainGui(Screen, KaTrainBase):
             for hotkey_id, _spec, _action, _label, _feature in registered:
                 user32.UnregisterHotKey(None, hotkey_id)
 
+    def _compact_trigger(self):
+        """小窓の切り替え（board_watch/view_hotkey・既定 ctrl+alt+s）。ワーカースレッドなので Kivy スレッドへ回す"""
+        Clock.schedule_once(lambda _dt: self.compact_toggle_page(), 0)
+
     def _tsumego_capture_trigger(self, black_to_attack=None, frameless=False, force=False):
         # ホットキースレッドが起こした作業スレッドで実行される。
         # 認識までここで行い、盤面への反映はメッセージループに投げる
@@ -1299,6 +1321,7 @@ class KaTrainGui(Screen, KaTrainBase):
             return False
         self._tsumego_capture_busy = True
         try:
+            self.compact_guard_capture()
             settings = self._config.get("tsumego_capture") or {}
             try:
                 view = capture_board_view(settings)
@@ -2104,6 +2127,7 @@ class KaTrainGui(Screen, KaTrainBase):
             return
         self._board_watch_busy = True
         try:
+            self.compact_guard_capture()
             settings = self._config.get("board_watch") or {}
             tsumego = self._config.get("tsumego_capture") or {}
             title = settings.get("window_title") or tsumego.get("window_title", "BlueStacks")
@@ -2148,6 +2172,7 @@ class KaTrainGui(Screen, KaTrainBase):
             return  # 対局監視・観戦の開始（盤の読み取り）が走っている
         self._board_watch_busy = True
         try:
+            self.compact_guard_capture()
             settings = self._config.get("board_watch") or {}
             tsumego = self._config.get("tsumego_capture") or {}
             title = settings.get("window_title") or tsumego.get("window_title", "BlueStacks")
@@ -2910,6 +2935,7 @@ class KaTrainGui(Screen, KaTrainBase):
         self.controls.set_status("盤面を取り込みました（全体表示のため通常解析モード・黒番）", STATUS_INFO)
 
         def finish_gui(_dt):
+            self.compact_exit()  # 小窓のままでは解析の画面が見えない
             try:
                 user32 = ctypes.windll.user32
                 hwnd = user32.FindWindowW(None, Window.title)
@@ -3235,6 +3261,7 @@ class KaTrainGui(Screen, KaTrainBase):
                         OUTPUT_INFO,
                     )
                     self.update_player("B", player_type=PLAYER_AI, player_subtype=tsumego_subtype)
+            self.compact_exit()  # 詰碁は全体表示で解く（小窓なら戻す）
             if maximize:
                 self.tsumego_view = True  # 盤面拡大（下部ナビは残る。F12/`で通常表示に復帰）
             try:
@@ -3439,6 +3466,9 @@ class KaTrainGui(Screen, KaTrainBase):
         self.last_key_down_modifiers = modifiers
         ctrl_pressed = "ctrl" in modifiers or ("meta" in modifiers and kivy_platform == "macosx")
         shift_pressed = "shift" in modifiers
+        if self.compact_view:
+            self.compact_on_key(keycode[1], ctrl_pressed)
+            return
         if self.controls.note.focus:
             return  # when making notes, don't allow keyboard shortcuts
         popup = self.popup_open
@@ -3551,6 +3581,7 @@ class KaTrainGui(Screen, KaTrainBase):
     def _single_key_action(self, keycode):
         if (
             self.controls.note.focus
+            or self.compact_view  # Alt のメニューは開いている間 AI の着手を止める。Tab のモード切替も小窓では見えない
             or self.popup_open
             or keycode != self.last_key_down
             or time.time() - self.last_focus_event < 0.2  # this is here to prevent alt-tab from firing alt or tab
@@ -3631,6 +3662,10 @@ class KaTrainApp(MDApp):
         if win_left is not None and win_top is not None and self.is_valid_window_position(win_left, win_top, win_size[0], win_size[1]):
             Window.left = win_left
             Window.top = win_top
+        if COMPACT_LAUNCH:
+            # 全体表示の窓を見せずに小窓で始める。戻り先は上で決めた普段の窓
+            full = {"size": list(win_size), "left": Window.left, "top": Window.top, "maximized": False}
+            self.gui.compact_enter(full=full)
 
         return self.gui
 
@@ -3656,15 +3691,17 @@ class KaTrainApp(MDApp):
     def on_start(self):
         self.language = self.gui.config("general/lang")
         self.gui.start()
+        if COMPACT_LAUNCH:
+            self.gui.compact_restore_strategy()
 
     def on_request_close(self, *_args, source=None):
         if source == "keyboard":
             return True  # do not close on esc
         if getattr(self, "gui", None):
             self.gui.play_mode.save_ui_state()
-            self.gui._config["ui_state"]["size"] = list(Window._size)
-            self.gui._config["ui_state"]["top"] = Window.top
-            self.gui._config["ui_state"]["left"] = Window.left
+            full = self.gui.compact_close_geometry() or {"size": list(Window._size), "top": Window.top, "left": Window.left}
+            for key in ("size", "top", "left"):
+                self.gui._config["ui_state"][key] = full[key]
             self.gui.save_config("ui_state")
             if self.gui.engine:
                 self.gui.engine.shutdown(finish=None)

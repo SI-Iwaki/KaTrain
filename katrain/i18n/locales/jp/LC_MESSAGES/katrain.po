@@ -3026,3 +3026,39 @@ msgstr "白のアゲハマ"
 
 msgid "spectate:next-player"
 msgstr "次の手番"
+
+msgid "menu:compact"
+msgstr "小窓表示（盤面監視用）"
+
+msgid "compact:idle"
+msgstr "監視していません"
+
+msgid "compact:start"
+msgstr "監視を開始"
+
+msgid "compact:stop"
+msgstr "停止"
+
+msgid "compact:to-board"
+msgstr "盤を表示"
+
+msgid "compact:to-report"
+msgstr "グラフを表示"
+
+msgid "compact:full"
+msgstr "全体表示"
+
+msgid "compact:ai-settings"
+msgstr "AI設定"
+
+msgid "compact:accuracy"
+msgstr "正確度"
+
+msgid "compact:meanloss"
+msgstr "平均損失"
+
+msgid "compact:topmove"
+msgstr "最善手一致"
+
+msgid "compact:top5"
+msgstr "上位5手一致"

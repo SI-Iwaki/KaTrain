@@ -10,6 +10,7 @@
 #:import MODE_ANALYZE katrain.core.constants.MODE_ANALYZE
 #:import STATUS_INFO katrain.core.constants.STATUS_INFO
 
+#:import NoTransition kivy.uix.screenmanager.NoTransition
 #:import Theme katrain.gui.theme.Theme
 #:import BLACK katrain.gui.theme.BLACK
 #:import LIGHTER_GREY katrain.gui.theme.LIGHTER_GREY
@@ -91,6 +92,18 @@
             pos: root.x if root.side=='right' else root.x+root.size[0]*(1 - min(1,root.value/root.scale)), root.y
             size: root.size[0] * min(1,root.value/root.scale), root.size[1]
 
+
+# 小窓の評価レポートの表（compact_panel.py）。上の <TableCellLabel> の文字の大きさを上書きするので、必ずその後ろに置く
+<CompactStatCell>:
+    font_size: min(sp(13), self.height * 0.72)
+    size_hint_x: 0.29
+    padding: [0, 0]
+    background_color: Theme.BOX_BACKGROUND_COLOR
+
+<CompactLabelCell>:
+    font_size: min(sp(12), self.height * 0.68)
+    size_hint_x: 0.42
+    padding: [0, 0]
 
 # new widgets
 
@@ -1099,6 +1112,11 @@
             shortcut: 'F9'
             icon: 'collaboration.png'
             on_action: root.katrain('contribute-popup')
+        MainMenuItem:
+            text: i18n._('menu:compact')
+            icon: 'Collapse.png'
+            shortcut: 'Ctrl-Alt-S'
+            on_action: root.katrain.compact_toggle_page()
 #            on_action: root.katrain('katago-contribute')
     MenuLabel:
         text: i18n._('menu:lang')
@@ -1191,19 +1209,28 @@
     analysis_controls: analysis_controls
     nav_drawer: nav_drawer
     nav_drawer_contents: nav_drawer_contents
+    compact_screens: compact_screens
+    compact_panel: compact_panel
     NavigationLayout:
         ScreenManager:
+            id: compact_screens
+            transition: NoTransition()
             Screen:
                 name: 'gui'
                 BGBoxLayout:
                     background_color: Theme.BACKGROUND_COLOR
                     MDBoxLayout:
                         orientation: 'vertical'
+                        CompactBar:  # 小窓の「盤」ページのときだけ出る
+                            size_hint_y: None
+                            height: self.minimum_height if root.compact_view else 0
+                            opacity: 1 if root.compact_view else 0
+                            disabled: not root.compact_view
                         AnalysisControls:
                             id: analysis_controls
                             size_hint_y: None
-                            height: 1 if root.zen > 0 or root.tsumego_view else max(sp(Theme.CONTROLS_PANEL_MIN_HEIGHT),min(sp(Theme.CONTROLS_PANEL_MAX_HEIGHT),self.width / Theme.CONTROLS_PANEL_ASPECT_RATIO))
-                            opacity: 0 if root.zen > 0 or root.tsumego_view else 1
+                            height: 1 if root.zen > 0 or root.tsumego_view or root.compact_view else max(sp(Theme.CONTROLS_PANEL_MIN_HEIGHT),min(sp(Theme.CONTROLS_PANEL_MAX_HEIGHT),self.width / Theme.CONTROLS_PANEL_ASPECT_RATIO))
+                            opacity: 0 if root.zen > 0 or root.tsumego_view or root.compact_view else 1
                         SpectateBar:
                             id: spectate_bar
                             size_hint_y: None
@@ -1283,20 +1310,20 @@
                             watch_status: root.board_watch_status
                             watch_detail: root.board_watch_detail
                             size_hint_y: None
-                            height: dp(30) if (root.tsumego_book_status or root.tsumego_banner_flash or root.board_watch_status) else 0
-                            opacity: 1 if (root.tsumego_book_status or root.tsumego_banner_flash or root.board_watch_status) else 0
+                            height: dp(30) if (root.tsumego_book_status or root.tsumego_banner_flash or root.board_watch_status) and not root.compact_view else 0
+                            opacity: 1 if (root.tsumego_book_status or root.tsumego_banner_flash or root.board_watch_status) and not root.compact_view else 0
                         BadukPanWidget:
                             id: board_gui
                         BadukPanControls:
                             id: board_controls
                             size_hint_y: None
-                            height: 1 if root.zen > 0 else max(sp(Theme.CONTROLS_PANEL_MIN_HEIGHT),min(sp(Theme.CONTROLS_PANEL_MAX_HEIGHT),self.width / Theme.CONTROLS_PANEL_ASPECT_RATIO))
-                            opacity: 0 if root.zen > 0 else 1
+                            height: 1 if root.zen > 0 or root.compact_view else max(sp(Theme.CONTROLS_PANEL_MIN_HEIGHT),min(sp(Theme.CONTROLS_PANEL_MAX_HEIGHT),self.width / Theme.CONTROLS_PANEL_ASPECT_RATIO))
+                            opacity: 0 if root.zen > 0 or root.compact_view else 1
                     MDBoxLayout:
                         size_hint_x: None
                         # 観戦中は帯の「盤を拡大」で右パネルを畳める（盤を窓いっぱいに使う。勝率・目差は帯に出る）
-                        width: 1 if root.zen == 2 or root.tsumego_view or (root.spectate_active and root.spectate_panel_hidden) else self.height * Theme.RIGHT_PANEL_ASPECT_RATIO
-                        opacity: 0 if root.zen == 2 or root.tsumego_view or (root.spectate_active and root.spectate_panel_hidden) else 1
+                        width: 1 if root.zen == 2 or root.tsumego_view or root.compact_view or (root.spectate_active and root.spectate_panel_hidden) else self.height * Theme.RIGHT_PANEL_ASPECT_RATIO
+                        opacity: 0 if root.zen == 2 or root.tsumego_view or root.compact_view or (root.spectate_active and root.spectate_panel_hidden) else 1
                         orientation: 'vertical'
                         PlayAnalyzeSelect:
                             id: play_mode
@@ -1304,6 +1331,10 @@
                             height: analysis_controls.height
                         ControlsPanel:
                             id: controls
+            Screen:
+                name: 'compact'  # 小窓の「グラフ＋レポート」ページ
+                CompactPanel:
+                    id: compact_panel
         MyNavigationDrawer:
             id: nav_drawer
             state: "close"

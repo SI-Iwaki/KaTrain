@@ -17,6 +17,10 @@ paths:
   - "tests/test_board_spectate.py"
   - "tests/test_screen_ocr.py"
   - "tests/test_spectate_*.py"
+  - "katrain/core/compact_window.py"
+  - "katrain/gui/compact_view.py"
+  - "katrain/gui/widgets/compact_panel.py"
+  - "tests/test_compact_*.py"
 ---
 
 # 盤面監視
@@ -98,3 +102,14 @@ BlueStacks の縦画面の野狐囲碁。盤は木目盤経路（格子線検出
 - **警告を開始時の `_board_watch_status` 1回で済ませない** — 「監視中」は局面が変わるたびに出し直されるので最初の周で消える
 - **路数専用の戦略を足したら `BOARD_LEN` をクラスに持たせる** — ゲートに路数を直書きするなら `_STRATEGY_FIXED_BOARD_LEN`
   にも足す。どちらも無いと警告が出ない（`BOARD_LEN` を持つ戦略はテストが一覧から拾う）
+
+## 小窓（spec `2026-12-22-compact-window-design.md`）
+
+対局アプリと並べるために、KaTrain の窓を小さい表示に切り替える。窓は1つのままで、全体表示 ⇔「グラフ＋レポート」⇔「盤」。設定キーは `board_watch.view_hotkey`（既定 `ctrl+alt+s`）、状態は `ui_state/compact`（page / report / board / strategy）。起動は `python -m katrain --compact`。
+
+- **画面を読む処理を足すときは、busy を立ててから `self.compact_guard_capture()` を呼び、その後で読む**。小窓は最前面なので、除外しないと盤に写り込む。順序が逆だと 0.5 秒ごとの `_compact_tick` が除外を外しうる
+- 小窓の大きさを `ui_state` の size/left/top に書かない（終了時は `compact_close_geometry()` の値を使う）
+- `update_gui` は「グラフ＋レポート」の間、盤を描き直さない。盤へ戻るとき `compact_enter` が描き直す
+- 表の部品は1度だけ作って値を書き換える（作り直すと Kivy の bind が遅くなる）
+- 両者人間のときに小窓で選んだ戦略は覚えるだけで、`_do_board_watch_start` の先頭の `compact_prepare_watch()` が AI に入れる（選んだ時点で入れると、読み込んだ棋譜の続きを AI が打ち始める）
+- 小窓の間は対局を動かすキーを無視する（`compact_on_key`）。ポップアップは全体表示に戻してから開く

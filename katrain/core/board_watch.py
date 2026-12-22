@@ -1493,6 +1493,14 @@ class AppBoardReader:
             return grid_screen_point(window_rect, lines[0], lines[1], i, j)
         return intersection_screen_point(window_rect, board_rect, size, i, j)
 
+    def board_screen_rect(self):
+        """盤の画面座標 (left, top, right, bottom)。まだ確定していなければ None（小窓が盤を避けるために使う）"""
+        calibration = self._calibration  # screen_point と同じく別スレッドから呼ばれる＝1回で読み切る
+        if calibration is None:
+            return None
+        (left, top, *_), (x0, y0, x1, y1), _size, _lines = calibration
+        return left + x0, top + y0, left + x1 + 1, top + y1 + 1
+
     def player_icon_colors(self):
         """直近のフレームの対局者アイコンの色 (手前＝自分, 相手)（spec 追記10・13・17）。
 

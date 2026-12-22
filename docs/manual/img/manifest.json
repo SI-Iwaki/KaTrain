@@ -774,5 +774,23 @@
    1500,
    1000
   ]
+ },
+ {
+  "name": "compact_report",
+  "crop": null,
+  "desc": "小窓（グラフ＋レポート）",
+  "size": [
+   272,
+   472
+  ]
+ },
+ {
+  "name": "compact_board",
+  "crop": null,
+  "desc": "小窓（盤）",
+  "size": [
+   400,
+   460
+  ]
  }
 ]

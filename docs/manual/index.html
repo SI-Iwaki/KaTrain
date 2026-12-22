@@ -208,6 +208,7 @@
 </ul></li>
 <li><a href="#watch">盤面監視モード（対局アプリと連動）</a><ul>
 <li><a href="#watch-setup">準備と使い方</a></li>
+<li><a href="#watch-compact">小窓（画面が狭いとき）</a></li>
 <li><a href="#watch-highlight">AI 着手の強調表示</a></li>
 <li><a href="#watch-limits">できること・できないこと</a></li>
 <li><a href="#watch-spectate">観戦モード（プロの対局などを分析する）</a></li>
@@ -1622,6 +1623,26 @@ AI の応手は<b>アプリの盤の該当する交点の真上に光る輪</b>�
   <figure class="shot"><img src="img/board_watch_warn.png" alt="盤面監視の警告バナー"><figcaption><b>警告（橙）。</b>アプリの盤が「KaTrain の局面＋相手の 1 手」で説明できないときは盤に触らず警告だけ出して監視を続けます（整地・投了・パスの後など）。</figcaption></figure>
 </div>
 
+<h3 id="watch-compact">小窓（画面が狭いとき）</h3>
+<p>
+KaTrain を、監視に必要なものだけの<b>小さい窓</b>に切り替えられます。小窓は常に手前に表示され、対局アプリの左右の空いている側へ自動で置かれます。横に空きがないときは、盤に掛からない隅に置かれます。
+</p>
+<ol class="steps">
+  <li><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd> か、メニューの「小窓表示（盤面監視用）」で小窓になります。最初から小窓で起動するには <code>python -m katrain --compact</code> を使います。</li>
+  <li>戦略を選んで<b>監視を開始</b>を押します。動きは <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>D</kbd> と同じです。</li>
+  <li>もう一度 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd> を押すたびに、<b>グラフと評価レポート</b>／<b>盤</b>（地合いや候補手の評価）が切り替わります。対局アプリを操作している間も押せます。</li>
+  <li><b>全体表示</b>ボタンか <kbd>F12</kbd> で元の窓に戻ります。</li>
+</ol>
+<div class="shots">
+  <figure class="shot"><img src="img/compact_report.png" alt="小窓のグラフと評価レポート"><figcaption><b>グラフ＋レポート。</b>緑が勝率、青が目差です。表は左が黒、右が白です。</figcaption></figure>
+  <figure class="shot"><img src="img/compact_board.png" alt="小窓の盤"><figcaption><b>盤。</b>盤の表示の切り替えキー（地合い・候補手など）も使えます。</figcaption></figure>
+</div>
+<ul>
+  <li>窓の大きさと場所は自由に変えられ、ページごとに覚えます。</li>
+  <li>監視中の小窓は<b>スクリーンショットや画面録画に写りません</b>（KaTrain が盤を読み違えないようにするためです）。監視を止めると写ります。</li>
+  <li>小窓では、着手や手戻しなど対局を動かすキーは効きません。設定画面は全体表示に戻って開きます。</li>
+</ul>
+
 <h3 id="watch-highlight">AI 着手の強調表示</h3>
 <p>
 一般・エンジン設定の「AI 着手の強調表示（監視）」で輪の色を選べます（表示しない／シアン／マゼンタ／緑／赤／オレンジ／白）。
@@ -1837,6 +1858,7 @@ python -m katrain_debug --sgf 棋譜.sgf --strategy enigma13 --batch --player W 
     <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>D</kbd></td><td>盤面監視のトグル（詰碁の白番監視の停止にも）</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>A</kbd></td><td>詰碁の自動ループのトグル</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>W</kbd></td><td>観戦モードのトグル</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd></td><td>小窓に切り替え（小窓ではグラフと盤の切り替え。全体表示へは <kbd>F12</kbd>）</td></tr>
   </tbody>
 </table>
 </div>

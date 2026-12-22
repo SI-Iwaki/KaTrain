@@ -343,6 +343,27 @@ def build_tour(app):
             t.add(f"theme_{name}", (lambda n=name: shoot(f"theme_{n}", gui.board_gui, margin=0, desc=f"盤面テーマ {n}")), delay=0.5)
         t.add("_theme_default", lambda: (theme_manager.apply_theme("default", log=lambda *a, **k: None), gui.update_state(redraw_board=True)), delay=1.5)
 
+    # ---- 小窓（盤面監視用の小さい表示） ----
+    if want("compact"):
+
+        def compact_load():
+            gui.load_sgf_file(os.path.join(REPO, "tests", "data", "panda1.sgf"), fast=True, rewind=False)
+            return lambda: gui.engine.is_idle()
+
+        def compact_page(page):
+            gui.board_watch_status = "bw-watching"
+            gui.board_watch_detail = "盤面監視中（相手の手を自動反映）"
+            gui.compact_enter(page)
+            gui._compact_tick_event.cancel()  # 監視は動いていないので、ボタンの表示を監視中に見せるために止める
+            gui.compact_watching = True
+
+        t.add("_compact_load", compact_load, delay=2.0, timeout=120)
+        t.add("_compact_report", lambda: compact_page("report"), delay=1.5)
+        t.add("compact_report", lambda: shoot("compact_report", desc="小窓（グラフ＋レポート）"), delay=0.5)
+        t.add("_compact_board", lambda: compact_page("board"), delay=1.5)
+        t.add("compact_board", lambda: shoot("compact_board", desc="小窓（盤）"), delay=0.5)
+        t.add("_compact_exit", lambda: (gui.compact_exit(), setattr(gui, "board_watch_status", "")), delay=1.5)
+
     if not want("tsumego"):
         return t
 

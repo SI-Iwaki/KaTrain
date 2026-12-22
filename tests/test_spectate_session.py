@@ -182,6 +182,9 @@ class Harness(KaTrainBase):
     def _count_redraw(self):
         self.redraws += 1
 
+    def compact_guard_capture(self):  # 小窓（compact_view.py）は開いていない
+        pass
+
     @property
     def play_analyze_mode(self):
         return self.play_mode.mode

@@ -115,6 +115,7 @@
         "candidate_swap": true,
         "candidates_max_loss": 2.0,
         "spectate_hotkey": "ctrl+alt+w",
+        "view_hotkey": "ctrl+alt+s",
         "spectate_poll_ms": 1000
     },
     "tsumego_autoloop": {
