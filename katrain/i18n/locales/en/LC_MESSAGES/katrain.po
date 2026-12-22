@@ -2132,3 +2132,21 @@ msgstr "Top move"
 
 msgid "compact:top5"
 msgstr "Top 5"
+
+msgid "overlay:off"
+msgstr "Marks:off"
+
+msgid "overlay:all"
+msgstr "Marks:all"
+
+msgid "overlay:territory"
+msgstr "Marks:area"
+
+msgid "overlay:status:off"
+msgstr "Marks on the app's board: off"
+
+msgid "overlay:status:all"
+msgstr "Marks on the app's board: territory, dead stones and candidate moves"
+
+msgid "overlay:status:territory"
+msgstr "Marks on the app's board: territory and dead stones"

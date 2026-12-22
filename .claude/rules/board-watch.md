@@ -21,6 +21,10 @@ paths:
   - "katrain/gui/compact_view.py"
   - "katrain/gui/widgets/compact_panel.py"
   - "tests/test_compact_*.py"
+  - "katrain/core/board_overlay.py"
+  - "katrain/gui/overlay_view.py"
+  - "tests/test_board_overlay.py"
+  - "tests/test_overlay_view.py"
 ---
 
 # 盤面監視
@@ -113,3 +117,15 @@ BlueStacks の縦画面の野狐囲碁。盤は木目盤経路（格子線検出
 - 表の部品は1度だけ作って値を書き換える（作り直すと Kivy の bind が遅くなる）
 - 両者人間のときに小窓で選んだ戦略は覚えるだけで、`_do_board_watch_start` の先頭の `compact_prepare_watch()` が AI に入れる（選んだ時点で入れると、読み込んだ棋譜の続きを AI が打ち始める）
 - 小窓の間は対局を動かすキーを無視する（`compact_on_key`）。ポップアップは全体表示に戻してから開く
+
+## 重ね描き（spec `2026-12-22-board-overlay-design.md`）
+
+アプリの盤の真上に、地の見込み・死にそうな石・候補手の損失を直接描く。設定は `board_watch.overlay`（`off` / `all` / `territory`・同梱の既定 `off`）、切り替えは `board_watch.overlay_hotkey`（既定 `ctrl+alt+v`）と小窓の「重ね」ボタン。対局監視と観戦で動く（詰碁では出さない）。
+
+- ファイル: `board_overlay.py`（印の決定・描画・窓・監視との照合 `OverlayFeed`。Kivy 非依存）、`gui/overlay_view.py`（KaTrain とのつなぎ）。回帰は `tests/test_board_overlay.py` / `tests/test_overlay_view.py`
+- **アプリに今出ている盤と一致する局面だけを描く**。監視の `get_state_fn` を包み、監視が判定に使った盤（`current_grid` / `previous_grid`）と観測した盤を比べる。`game.stones` を読み直すと監視とずれる
+- 印の座標は (行, 列)・上が 0。KaTrain の `coords`（(列, 下からの行)）と取り違えると対角線で反転する。テストは対角線から外れた点で書く
+- 重ね描きは**輪と小窓のすぐ下**に置く。最前面の窓のいちばん下にすると、対局アプリが「常に手前」のとき隠れる（実測 2026-12-22）
+- 監視の画面キャプチャから除外してあるので、画面を撮っても写らない。目で確かめるときは監視を止めてから除外を外して撮る
+- 監視の周回を止める処理を足したら `overlay_close()` も呼ぶ。周回が止まると盤の変化に追従できず、古い印が残る（観戦の自動反映 OFF で実際に踏んだ）
+- 重ね描きの例外を監視へ伝えない（`OverlayFeed.sync` が受け止めて記録する）

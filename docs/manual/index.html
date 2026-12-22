@@ -209,6 +209,7 @@
 <li><a href="#watch">盤面監視モード（対局アプリと連動）</a><ul>
 <li><a href="#watch-setup">準備と使い方</a></li>
 <li><a href="#watch-compact">小窓（画面が狭いとき）</a></li>
+<li><a href="#watch-overlay">重ね描き（アプリの盤に評価を表示）</a></li>
 <li><a href="#watch-highlight">AI 着手の強調表示</a></li>
 <li><a href="#watch-limits">できること・できないこと</a></li>
 <li><a href="#watch-spectate">観戦モード（プロの対局などを分析する）</a></li>
@@ -1643,6 +1644,22 @@ KaTrain を、監視に必要なものだけの<b>小さい窓</b>に切り替�
   <li>小窓では、着手や手戻しなど対局を動かすキーは効きません。設定画面は全体表示に戻って開きます。</li>
 </ul>
 
+<h3 id="watch-overlay">重ね描き（アプリの盤に評価を表示）</h3>
+<p>
+対局アプリの盤の真上に、KaTrain の評価を直接描きます。小窓でグラフを出したままでも、石の生死や候補手の評価が見えます。<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>V</kbd> か小窓の<b>重ね</b>ボタンを押すたびに、<b>なし → 全部 → 地だけ</b>の順に切り替わります。選んだ表示は次回も使われます。盤面監視中と観戦中（自動反映がオンの間）に出ます。
+</p>
+<div class="shots">
+  <figure class="shot"><img src="img/board_overlay.png" alt="アプリの盤への重ね描き"><figcaption><b>全部。</b>四角が地の見込みと死にそうな石、丸が候補手です。</figcaption></figure>
+</div>
+<ul>
+  <li><b>空点の小さい四角</b>＝地になりそうな場所。黒い四角は黒の地、白い四角は白の地で、大きいほど確実です。</li>
+  <li><b>石の上の四角</b>＝死にそうな石。相手の色の四角が付きます。印の無い石は生きている見込みです。</li>
+  <li><b>色つきの丸</b>＝候補手。数字は損失（目）で、色は評価レポートと同じです。水色の縁が最善手です。</li>
+  <li>描くのは<b>アプリに今出ている盤</b>の評価です。AI の手をまだアプリで打っていない間は、その手を打つ前の候補手が出ます。</li>
+  <li>盤が他の窓に隠れて読めなくなると消え、読めるようになると戻ります。</li>
+  <li>重ね描きも<b>スクリーンショットや画面録画に写りません</b>。</li>
+</ul>
+
 <h3 id="watch-highlight">AI 着手の強調表示</h3>
 <p>
 一般・エンジン設定の「AI 着手の強調表示（監視）」で輪の色を選べます（表示しない／シアン／マゼンタ／緑／赤／オレンジ／白）。
@@ -1859,6 +1876,7 @@ python -m katrain_debug --sgf 棋譜.sgf --strategy enigma13 --batch --player W 
     <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>A</kbd></td><td>詰碁の自動ループのトグル</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>W</kbd></td><td>観戦モードのトグル</td></tr>
     <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd></td><td>小窓に切り替え（小窓ではグラフと盤の切り替え。全体表示へは <kbd>F12</kbd>）</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>V</kbd></td><td>アプリの盤への重ね描きの切り替え（なし → 全部 → 地だけ）</td></tr>
   </tbody>
 </table>
 </div>

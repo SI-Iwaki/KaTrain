@@ -126,9 +126,10 @@ from katrain.gui.badukpan import AnalysisControls, BadukPanControls, BadukPanWid
 from katrain.gui.controlspanel import ControlsPanel  # noqa F401
 from katrain.gui.widgets.compact_panel import CompactBar, CompactPanel  # noqa F401
 from katrain.gui.compact_view import CompactViewMixin
+from katrain.gui.overlay_view import BoardOverlayMixin
 
 
-class KaTrainGui(CompactViewMixin, Screen, KaTrainBase):
+class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
     """Top level class responsible for tying everything together"""
 
     zen = NumericProperty(0)
@@ -183,6 +184,7 @@ class KaTrainGui(CompactViewMixin, Screen, KaTrainBase):
         self._autoloop_instances = []  # 起動したコントローラ全部（孤児が出ても停止で取りこぼさない）
         self._spectate_session = None  # 観戦モードのセッション（dict）。None＝観戦していない
         self._spectate_importing = False  # 観戦自身の取り込み中（_do_new_game の「観戦を終える」フックを外す）
+        self.overlay_load_mode()
 
     def log(self, message, level=OUTPUT_INFO):
         super().log(message, level)
@@ -309,6 +311,7 @@ class KaTrainGui(CompactViewMixin, Screen, KaTrainBase):
         # AI and Trainer/auto-undo handlers
         if not self.game or not self.game.current_node:
             return
+        self.overlay_mark_dirty()  # 解析が届いた・設定が変わった＝アプリの盤への重ね描きを次の周で更新する
         cn = self.game.current_node
         if not self.contributing:
             last_player, next_player = self.players_info[cn.player], self.players_info[cn.next_player]
@@ -908,8 +911,8 @@ class KaTrainGui(CompactViewMixin, Screen, KaTrainBase):
             )
         hotkey = watch_cfg.get("hotkey") or "ctrl+alt+d"
         watcher = BoardWatcher(
-            capture_fn=reader.read,
-            get_state_fn=self._board_watch_state,
+            capture_fn=self.overlay_open(reader),  # 読んだ盤を重ね描きにも渡す（撮影は増えない）
+            get_state_fn=self.overlay_game_state,
             on_move=on_move,
             on_status=self._board_watch_game_status,
             on_ahead=self._board_watch_ahead,
@@ -1223,6 +1226,8 @@ class KaTrainGui(CompactViewMixin, Screen, KaTrainBase):
             specs.append((watch, "board_watch", "spectate_hotkey", "ctrl+alt+w", "_spectate_trigger", (), "観戦モード トグル"))
             # 小窓（compact spec）。s は KEY_SAVE_GAME（ctrl+s）と KEY_ANALYZE_EXTRA_EQUALIZE だが、ctrl+alt+s とは別の組み合わせ
             specs.append((watch, "board_watch", "view_hotkey", "ctrl+alt+s", "_compact_trigger", (), "小窓の切り替え"))
+            # アプリの盤への重ね描き（overlay spec）。v は ctrl+v（棋譜の貼り付け）とは別の組み合わせ
+            specs.append((watch, "board_watch", "overlay_hotkey", "ctrl+alt+v", "_overlay_trigger", (), "重ね描きの切り替え"))
         if autoloop.get("enabled", False):
             # F キーは使わない（Theme.KEY_* と重なると KaTrain 本体のショートカットが黙って死ぬ）
             specs.append((autoloop, "tsumego_autoloop", "hotkey", "ctrl+alt+a", "_autoloop_trigger", (), "詰碁自動ループ トグル"))
@@ -1303,6 +1308,10 @@ class KaTrainGui(CompactViewMixin, Screen, KaTrainBase):
     def _compact_trigger(self):
         """小窓の切り替え（board_watch/view_hotkey・既定 ctrl+alt+s）。ワーカースレッドなので Kivy スレッドへ回す"""
         Clock.schedule_once(lambda _dt: self.compact_toggle_page(), 0)
+
+    def _overlay_trigger(self):
+        """重ね描きの切り替え（board_watch/overlay_hotkey・既定 ctrl+alt+v）。ワーカースレッドなので Kivy スレッドへ回す"""
+        Clock.schedule_once(lambda _dt: self.overlay_cycle(), 0)
 
     def _tsumego_capture_trigger(self, black_to_attack=None, frameless=False, force=False):
         # ホットキースレッドが起こした作業スレッドで実行される。
@@ -1789,6 +1798,7 @@ class KaTrainGui(CompactViewMixin, Screen, KaTrainBase):
         reader = getattr(self, "_board_watch_reader", None)
         point = reader.screen_point(*move) if (move is not None and reader is not None) else None
         marker = getattr(self, "_board_watch_marker", None)
+        lettered = []  # 字のある輪が出る交点＝重ね描きは数字を省く
         if marker is not None:
             color = ring_color(cfg.get("highlight_color"))  # None ＝設定「表示しない」
             if color is not None and cfg.get("highlight_difficulty"):
@@ -1799,17 +1809,19 @@ class KaTrainGui(CompactViewMixin, Screen, KaTrainBase):
             if point is None or color is None:
                 marker.hide()
             else:
-                marker.show(self._board_watch_marks(cfg, reader, move, point, color))
+                marker.show(self._board_watch_marks(cfg, reader, move, point, color, lettered))
+        self.overlay_set_lettered(lettered)
         parker = getattr(self, "_board_watch_cursor", None)
         if parker is not None:
             parker.park(move, point, enabled=bool(cfg.get("move_cursor", False)))
 
-    def _board_watch_marks(self, cfg, reader, move, point, color):
+    def _board_watch_marks(self, cfg, reader, move, point, color, lettered=None):
         """輪の一覧 [(x, y, セル幅, 字, 太い輪か, 色)]。先頭が決定手（今までの輪）。
 
         候補の表示（設定 highlight_candidates・spec 追記15）が ON で、輪の指す手が AI の最終手なら、最善手（最）・
         第一感（感）・人間らしい手（人・第一感と違うときだけ）を細い輪で足し、決定手が罠なら「罠」と書く。
         同じ点の役割は1つの輪にまとめる。ほかの候補は難易度で塗り分けず設定色のまま。
+        lettered（リスト）を渡すと、字を書いた輪の交点を足す。
         """
         from katrain.core.board_watch import ring_candidates_enabled
         from katrain.core.move_candidates import CANDIDATE_MAX_LOSS, current_move_marks
@@ -1835,6 +1847,8 @@ class KaTrainGui(CompactViewMixin, Screen, KaTrainBase):
             at = point if decision else reader.screen_point(i, j)
             if at is not None:
                 out.append((*at, text, decision, color if decision else base))
+                if text and lettered is not None:
+                    lettered.append((i, j))
         return out or decision_only
 
     def _board_watch_highlight_refresh(self):
@@ -1851,6 +1865,7 @@ class KaTrainGui(CompactViewMixin, Screen, KaTrainBase):
         self._board_watch_marker = None
         self._board_watch_cursor = None
         self._board_watch_reader = None
+        self.overlay_close()
         if marker is not None:
             marker.close()
 
@@ -2303,8 +2318,8 @@ class KaTrainGui(CompactViewMixin, Screen, KaTrainBase):
             self("spectate-reimport", grid, reason, info, tip=stash.get("tip"))
 
         return SpectateWatcher(
-            capture_fn=reader.read,
-            get_state_fn=lambda: self._spectate_state(session, stash),
+            capture_fn=self.overlay_open(reader),  # 読んだ盤を重ね描きにも渡す（撮影は増えない）
+            get_state_fn=lambda: self.overlay_spectate_state(session, stash),
             on_moves=on_moves,
             on_reimport=on_reimport,
             on_status=lambda kind, text: self._spectate_watch_status(session, kind, text),
@@ -2685,6 +2700,7 @@ class KaTrainGui(CompactViewMixin, Screen, KaTrainBase):
             watcher = session.get("watcher")
             if watcher is not None:
                 watcher.stop()  # 止めた監視はセッションに残す（「今すぐ反映」が step_once に使う）
+            self.overlay_close()  # 周回が止まると盤の変化に追従できない＝古い印を残さない（ON で作り直す）
             if not session.get("notice"):
                 self._board_watch_status("", "")  # 止めた監視の表示（過去局面など）を残さない
             self._spectate_props(spectate_auto=False)
@@ -2748,6 +2764,7 @@ class KaTrainGui(CompactViewMixin, Screen, KaTrainBase):
             if getattr(self, "_board_watcher", None) is watcher:
                 self._board_watcher = None
                 self._board_watch_kind = None
+            self.overlay_close()
         for bw, (player_type, player_subtype) in session["saved_players"].items():
             self.update_player(bw, player_type=player_type, player_subtype=player_subtype)
         self._spectate_props(spectate_active=False, spectate_auto=True, spectate_text="")

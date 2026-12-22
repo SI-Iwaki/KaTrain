@@ -1493,6 +1493,21 @@ class AppBoardReader:
             return grid_screen_point(window_rect, lines[0], lines[1], i, j)
         return intersection_screen_point(window_rect, board_rect, size, i, j)
 
+    def screen_points(self):
+        """全交点の画面座標とセル幅 (points, cell)。points[行][列] = (x, y)。盤が未確定なら None（重ね描き用）"""
+        calibration = self._calibration  # 1回で読み切る＝窓と盤の位置が食い違わない
+        if calibration is None:
+            return None
+        window_rect, board_rect, size, lines = calibration
+        if lines is not None:
+            located = [[grid_screen_point(window_rect, *lines, i, j) for j in range(size)] for i in range(size)]
+        else:
+            located = [
+                [intersection_screen_point(window_rect, board_rect, size, i, j) for j in range(size)]
+                for i in range(size)
+            ]
+        return [[(x, y) for x, y, _cell in row] for row in located], located[0][0][2]
+
     def board_screen_rect(self):
         """盤の画面座標 (left, top, right, bottom)。まだ確定していなければ None（小窓が盤を避けるために使う）"""
         calibration = self._calibration  # screen_point と同じく別スレッドから呼ばれる＝1回で読み切る
