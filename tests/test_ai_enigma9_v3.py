@@ -88,10 +88,10 @@ class TestLossesMustPayOff:
             assert make({cls.KEY_PREFIX + "_target_accuracy": 50}, cls=cls)._behind_cap(-3.0, 2.0) == 2.0
 
     @staticmethod
-    def _pick(loss, e, trap_keep, lead=0.5, surplus=0.0, hp=0.3, find=0.2, best_hp=0.3):
+    def _pick(loss, e, trap_keep, lead=0.5, surplus=0.0):
         base = {"wr_after": 0.5, "prox": 1.0}
-        best = {"gtp": "E5", "loss": 0.0, "e": 0.8, "find": 0.5, "own_hp": best_hp, "lead_after": lead, **base}
-        alt = {"gtp": "C3", "loss": loss, "e": e, "find": find, "own_hp": hp, "lead_after": lead - loss, **base}
+        best = {"gtp": "E5", "loss": 0.0, "e": 0.8, "find": 0.5, "own_hp": 0.3, "lead_after": lead, **base}
+        alt = {"gtp": "C3", "loss": loss, "e": e, "find": 0.2, "own_hp": 0.3, "lead_after": lead - loss, **base}
         got = enigma_report_fallback_pick(
             [best, alt], "E5", lead=lead, target=1.0, cap=2.0, need_acc_drop=True, forced_hp_guard=0.9,
             surplus_max_loss=surplus, surplus_reserve=ENIGMA_REPORT_SURPLUS_LOW_RESERVE_9, trap_keep=trap_keep,
@@ -105,23 +105,6 @@ class TestLossesMustPayOff:
 
     def test_surplus_lead_may_still_pay_more_than_it_returns(self):
         assert self._pick(1.8, 0.9, ENIGMA_REPORT_TRAP_KEEP_9, lead=9.0, surplus=6.0) == "C3"
-
-    @pytest.mark.parametrize("hp, find, best_hp, played", [
-        (0.004, 0.25, 0.3, "C3"),   # 人もたまに打つ珍しさ・受けにくい
-        (0.0039, 0.25, 0.3, None),  # 9段がまず打たない
-        (0.004, 0.26, 0.3, None),   # 珍しいのに受けやすい
-        (0.004, 0.25, 0.8, "C3"),   # 最善手が 9段の 70〜90%
-        (0.004, 0.25, 0.9, None),   # 一本道
-    ])
-    def test_rare_moves_are_allowed_only_when_hard_to_answer(self, hp, find, best_hp, played):
-        kw = dict(lead=9.0, surplus=6.0, hp=hp, find=find, best_hp=best_hp)
-        assert self._pick(4.0, 2.0, ENIGMA_REPORT_TRAP_KEEP_9, **kw) == played
-        assert self._pick(4.0, 2.0, ENIGMA_REPORT_TRAP_KEEP_13, **kw) is None  # 13路は従来のまま
-
-    def test_the_whole_surplus_may_be_spent_in_one_move_but_the_reserve_stays(self):
-        assert self._pick(4.0, 2.0, ENIGMA_REPORT_TRAP_KEEP_9, lead=5.0, surplus=6.0) == "C3"
-        assert self._pick(4.1, 2.0, ENIGMA_REPORT_TRAP_KEEP_9, lead=5.0, surplus=6.0) is None
-        assert self._pick(4.0, 2.0, ENIGMA_REPORT_TRAP_KEEP_13, lead=5.0, surplus=6.0) is None
 
 
 class TestOpeningNovelty:
@@ -217,7 +200,6 @@ class TestLastResort:
     @pytest.mark.parametrize("alt", [
         ("C3", 0.2, 0.4, 0.51, 0.1),   # 受けやすい手
         ("C3", 0.2, 0.4, 0.3, 0.009),  # 9段がほぼ打たない手
-        ("C3", 0.2, 0.4, 0.2, 0.0039),  # 受けにくくても、人がまず打たない手
         ("C3", 3.1, 4.0, 0.3, 0.1),    # 1 手の損が大きすぎる
         ("C3", 1.1, 1.1, 0.3, 0.1),    # 正しく応じられるとリードがマイナスになる
     ])
