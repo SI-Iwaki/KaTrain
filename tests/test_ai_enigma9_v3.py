@@ -174,3 +174,50 @@ class TestConfirmTheChosenMove:
 
     def test_nothing_is_read_when_the_feature_is_off(self, monkeypatch):
         assert self.run(monkeypatch, ["C4"], {}, settings={})[:2] == ("C4", [])
+
+
+class TestLastResort:
+    """ほかの出口に替え先が無い手番の最後の差し替え: 最善手より失う見込みの目数（費用）が小さい手だけ。"""
+
+    RULE = ai_module.ENIGMA_REPORT_LAST_RESORT_9
+
+    def pick(self, alts, *, lead=1.0, best_e=0.4, best_hp=0.3, **kw):
+        best = {"gtp": "E5", "loss": 0.0, "e": best_e, "find": 0.6, "own_hp": best_hp, "lead_after": lead, "wr_after": 0.6}
+        entries = [best] + [
+            {"gtp": g, "loss": loss, "e": e, "find": find, "own_hp": hp, "lead_after": lead - loss, "wr_after": 0.5}
+            for g, loss, e, find, hp in alts
+        ]
+        got = ai_module.enigma_report_last_resort_pick(entries, "E5", lead=lead, rule=self.RULE, forced_hp_guard=0.9, **kw)
+        return got and got["gtp"]
+
+    def test_the_cheapest_move_is_chosen(self):
+        assert self.pick([("C3", 1.0, 0.2, 0.3, 0.1), ("D3", 1.2, 0.9, 0.3, 0.1)]) == "D3"  # 費用 1.2 と 0.7
+
+    def test_cost_counts_what_the_best_move_would_have_gained(self):
+        assert self.pick([("C3", 1.2, 0.3, 0.3, 0.1)], best_e=0.4) == "C3"
+        assert self.pick([("C3", 1.2, 0.3, 0.3, 0.1)], best_e=0.8) is None
+
+    @pytest.mark.parametrize("alt", [
+        ("C3", 0.2, 0.4, 0.51, 0.1),   # 受けやすい手
+        ("C3", 0.2, 0.4, 0.3, 0.009),  # 9段がほぼ打たない手
+        ("C3", 3.1, 4.0, 0.3, 0.1),    # 1 手の損が大きすぎる
+        ("C3", 2.6, 2.6, 0.3, 0.1),    # 正しく応じられると 1.5 目を超える劣勢
+    ])
+    def test_what_is_never_played(self, alt):
+        assert self.pick([alt]) is None
+
+    def test_near_forced_best_moves_need_a_harder_reply_and_forced_ones_stay(self):
+        assert self.pick([("C3", 0.2, 0.4, 0.3, 0.02)], best_hp=0.8) == "C3"
+        assert self.pick([("C3", 0.2, 0.4, 0.4, 0.02)], best_hp=0.8) is None
+        assert self.pick([("C3", 0.2, 0.4, 0.3, 0.02)], best_hp=0.9) is None
+
+    def test_a_winning_endgame_keeps_its_margin(self):
+        assert self.pick([("C3", 0.5, 0.4, 0.3, 0.1)], lead=1.2) == "C3"
+        assert self.pick([("C3", 0.5, 0.4, 0.3, 0.1)], lead=1.2, in_yose=True) is None
+        assert self.pick([("C3", 0.5, 0.4, 0.3, 0.1)], lead=-0.5, in_yose=True) == "C3"
+
+    def test_only_9x9_with_report_lowering_uses_it(self):
+        assert make({P + "target_accuracy": 50})._last_resort_rule() is self.RULE
+        assert make()._last_resort_rule() is None and make(cls=Enigma9Strategy)._last_resort_rule() is None
+        for cls in (Enigma13PlusStrategy, Enigma19PlusStrategy):
+            assert make({cls.KEY_PREFIX + "_target_accuracy": 50}, cls=cls)._last_resort_rule() is None

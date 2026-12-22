@@ -2278,6 +2278,16 @@ ENIGMA_REPORT_OWN_RARE_UNTIL_9 = 6
 ENIGMA_REPORT_CONFIRM_VISITS_9 = 1000
 ENIGMA_REPORT_CONFIRM_DROP_9 = 0.7
 ENIGMA_REPORT_CONFIRM_ROUNDS_9 = 3  # 1 手番で読み直す最大回数
+# 9路だけ: ほかの出口に替え先が無く最善手になる手番の、最後の差し替え（`enigma_report_last_resort_pick`・レポート引き下げ ON のとき）。
+# 費用 = 損 −（E − 最善手の E）＝最善手を打ったときに比べて失う見込みの目数。見落としの読み直しを入れた後の実測（2500 相当の相手・
+# 60 局の最善手 732 手番）の試算で、1 局に約 1.2 手・約 0.6 目の費用で一致率を約 4.6pt 下げる
+ENIGMA_REPORT_LAST_RESORT_9 = {
+    "max_loss": 3.0, "max_cost": 1.5,      # 1 手の損と費用の上限（目）
+    "min_lead": -1.5,                      # 打った後のリードの下限（正しく応じられた場合・目）
+    "min_hp": 0.01, "max_find": 0.50,      # 9段が打つ確率の下限・相手が正しい受けを見つける確率の上限
+    "semi_min_hp": 0.02, "semi_max_find": 0.35,  # 最善手が 9段のほぼ打つ手（70% 以上・forced_hp_guard 未満）のとき
+    "probes": 4,                           # 通常の上限 cap の外から追加で読む候補の数
+}
 
 # 「二段の漏斗」: 9路の通常解析（1000visits・wRN=0.04）は visits を1〜3手に集中させる
 # ため、visits >= 10 の候補だけでは外し候補が 0〜1 手しか残らない（実測 2026-08-10・
@@ -3289,7 +3299,7 @@ def enigma_surplus_cap(lead, surplus_max_loss, surplus_reserve, *, in_yose=False
 
 
 def enigma_surplus_probe_picks(candidates, best_gtp, taken, cap, surplus_cap, own_hp_of, min_wr,
-                               k=ENIGMA_REPORT_SURPLUS_PROBES):
+                               k=ENIGMA_REPORT_SURPLUS_PROBES, min_hp=ENIGMA_REPORT_SURPLUS_HARD_HP):
     """余剰リードの罠の在庫を足す追加プローブ: 生 loss が通常上限 cap の外で surplus_cap + 余裕 以内の手を k 手まで返す。
 
     通常の候補は生 loss <= cap で足切りするので、ヨセ（cap = max_loss）などでは差し替えの出口が許す余剰リードの罠を
@@ -3308,7 +3318,7 @@ def enigma_surplus_probe_picks(candidates, best_gtp, taken, cap, surplus_cap, ow
         if c["gtp"] not in (best_gtp, "pass") and c["gtp"] not in taken
         and cap < c["loss"] <= hi + eps
         and (c.get("wr") is None or c["wr"] >= min_wr - eps)
-        and own_hp_of(c["gtp"]) >= ENIGMA_REPORT_SURPLUS_HARD_HP - eps
+        and own_hp_of(c["gtp"]) >= min_hp - eps
     ]
     picks = sorted(band, key=lambda c: (-own_hp_of(c["gtp"]), c["loss"], c["gtp"]))[: (k + 1) // 2]
     got = {c["gtp"] for c in picks}
@@ -3503,6 +3513,43 @@ def enigma_report_fallback_pick(
         return (s, -c["find"], c.get("own_hp") or 0.0)
 
     return max(ok, key=_rank)
+
+
+def enigma_report_last_resort_pick(
+    entries, best_gtp, *, lead, rule, forced_hp_guard=ENIGMA9_NATURAL_FORCED_HP, in_yose=False,
+    yose_target=ENIGMA_REPORT_YOSE_LOW_TARGET, min_wr=0.0, min_own_hp=0.0,
+):
+    """9路のレポート引き下げの最後の差し替え: 最善手より失う見込みの目数（費用）がいちばん小さい手。無ければ None。
+
+    費用 = 損 −（E − 最善手の E）。`rule`（`ENIGMA_REPORT_LAST_RESORT_9`）の上限の内側だけ。受けやすい手（find_hp > 0.5）・
+    9段がほぼ打たない手（1% 未満）・`forced_hp_guard` 以上の本命手番は替えない。勝っているヨセは着手後リード
+    `yose_target` を守る。entries は `enigma_report_fallback_pick` と同じ。
+    """
+    eps = 1e-9
+    best = next((c for c in entries if c["gtp"] == best_gtp), None)
+    if best is None or lead is None:
+        return None
+    best_hp = best.get("own_hp") or 0.0
+    if best_hp >= forced_hp_guard - eps:
+        return None
+    semi = best_hp >= ENIGMA9_NATURAL_FORCED_HP - eps
+    min_hp = max(rule["semi_min_hp"] if semi else rule["min_hp"], min_own_hp)
+    max_find = rule["semi_max_find"] if semi else rule["max_find"]
+    floor = max(rule["min_lead"], yose_target) if in_yose and lead > 0 else rule["min_lead"]
+    ok = []
+    for c in entries:
+        if c["gtp"] in (best_gtp, "pass"):
+            continue
+        la, wr = c.get("lead_after"), c.get("wr_after")
+        cost = c["loss"] - c["e"] + best["e"]
+        if (
+            la is None or la < floor - eps or (min_wr > 0 and wr is not None and wr < min_wr - eps)
+            or (c.get("own_hp") or 0.0) < min_hp - eps or c["find"] > max_find + eps
+            or c["loss"] > rule["max_loss"] + eps or cost > rule["max_cost"] + eps
+        ):
+            continue
+        ok.append((cost, c["find"], -(c.get("own_hp") or 0.0), c["gtp"], c))
+    return min(ok, key=lambda t: t[:4])[4] if ok else None
 
 
 def enigma_terminal_swap(
@@ -3869,6 +3916,10 @@ class Enigma9Strategy(AIStrategy):
         """レポート引き下げ ON でも従来の net（own_rare つき）で外す手を選ぶ手番か。基底は False。難解＋9路の序盤だけ True。"""
         return False
 
+    def _last_resort_rule(self):
+        """レポート引き下げの最後の差し替え（`enigma_report_last_resort_pick`）の上限の組。None = 使わない（9路の難解＋だけ使う）。"""
+        return None
+
     def _behind_cap(self, lead, cap):
         """負けている手番で外す手に払ってよい損の上限を絞る。基底は cap のまま＝ビット同一。難解＋9路のレポート引き下げ ON だけが絞る。"""
         return cap
@@ -4005,6 +4056,14 @@ class Enigma9Strategy(AIStrategy):
             surplus_reserve=self._effective_surplus_reserve(need_acc_drop, aim_jigo),
             trap_keep=getattr(self, "TRAP_KEEP", None),
         )
+        kind = "natural trap fallback"
+        rule = self._last_resort_rule()
+        if pick is None and rule is not None and not aim_jigo:
+            pick = enigma_report_last_resort_pick(
+                entries, best_gtp, lead=lead, rule=rule, forced_hp_guard=forced_hp_guard, in_yose=in_yose,
+                min_wr=min_wr, min_own_hp=min_own_hp,
+            )
+            kind = "last-resort deviation"
         if pick is None:
             return None
         best_entry = next((c for c in entries if c["gtp"] == best_gtp), None)
@@ -4013,7 +4072,7 @@ class Enigma9Strategy(AIStrategy):
         wr_txt = "n/a" if pick.get("wr_after") is None else f"{pick['wr_after']:.1%}"
         la_txt = "n/a" if pick.get("lead_after") is None else f"{pick['lead_after']:+.2f}"
         self._log(
-            f"Report fallback: played {pick['gtp']} (vloss={pick['loss']:.2f}, la={la_txt}, "
+            f"Report {'fallback' if kind.startswith('natural') else 'last resort'}: played {pick['gtp']} (vloss={pick['loss']:.2f}, la={la_txt}, "
             f"E={pick['e']:.2f} vs best {best_e_txt}, find_hp={pick['find']:.3f}, "
             f"own_hp={(pick.get('own_hp') or 0.0):.3f} vs best {best_hp_txt}, "
             f"wr={wr_txt}, need_acc_drop={need_acc_drop}) instead of {best_gtp}"
@@ -4026,7 +4085,7 @@ class Enigma9Strategy(AIStrategy):
         }
         return (
             Move.from_gtp(pick["gtp"], player=player),
-            f"{self.LABEL}: natural trap fallback {pick['gtp']} (verified loss {pick['loss']:.2f}, "
+            f"{self.LABEL}: {kind} {pick['gtp']} (verified loss {pick['loss']:.2f}, "
             f"expected punish {pick['e']:.2f} vs best {best_e_txt}, reply findability {pick['find']:.1%}, "
             f"9d policy {(pick.get('own_hp') or 0.0):.1%}) instead of {best_gtp}.",
         )
@@ -5114,6 +5173,17 @@ class Enigma9Strategy(AIStrategy):
                     f"+{len(surplus_picks)} {[(c['gtp'], round(c['loss'], 2)) for c in surplus_picks]}"
                 )
                 existing_gtps |= {c["gtp"] for c in surplus_picks}
+            last_resort = self._last_resort_rule()
+            if last_resort is not None and own_hp_of(best_gtp) < forced_hp_guard:
+                # 9路の最後の差し替えの候補: 通常の上限 cap の外も読む（surplus と同じく出口の在庫にだけ回す）
+                more = enigma_surplus_probe_picks(
+                    candidates, best_gtp, existing_gtps, cap, last_resort["max_loss"], own_hp_of, min_wr,
+                    k=last_resort["probes"], min_hp=last_resort["min_hp"],
+                )
+                if more:
+                    self._log(f"Last resort: probes +{len(more)} {[(c['gtp'], round(c['loss'], 2)) for c in more]}")
+                    surplus_picks = surplus_picks + more
+                    existing_gtps |= {c["gtp"] for c in more}
             wide = (
                 surplus_cap > 0 and lead_here is not None
                 and lead_here - surplus_reserve >= ENIGMA_REPORT_INJECT_WIDE_SURPLUS
@@ -5208,6 +5278,8 @@ class Enigma9Strategy(AIStrategy):
         over_scored = []  # 捨て身の罠: 検証済み損失が cap を超えた候補（窓が開いている手番だけ）
         verified_all = []  # レポート引き下げ出口用: cap 超え〜surplus_trap_max_loss の検証済み候補も保持
         verified_cap = max(cap, over_win[1] if over_win is not None else 0.0, surplus_trap_max_loss, surplus_cap)
+        if report_active and self._last_resort_rule() is not None:
+            verified_cap = max(verified_cap, self._last_resort_rule()["max_loss"])
         surplus_extra = {c["gtp"] for c in surplus_picks}  # 余剰リードの罠の追加プローブ（出口の在庫専用）
         # 劣勢演出の罠の追加プローブは罠の候補にだけ回す（検証済み損失が cap の内側でも通常の net 比較・賭け罠
         # には参加させない）＝資格のある罠が無い手番の選択は OFF と同じ候補集合で決まる
@@ -6078,6 +6150,9 @@ class Enigma9PlusStrategy(EnigmaDeficitMixin, Enigma9Strategy):
         if lead is None or lead >= 0 or not self._report_lowering_active():
             return cap
         return min(cap, ENIGMA_REPORT_BEHIND_MAX_LOSS_9)
+
+    def _last_resort_rule(self):
+        return ENIGMA_REPORT_LAST_RESORT_9 if self._report_lowering_active() else None
 
     def _generate_move(self):
         self._turn_probe_seed = None
