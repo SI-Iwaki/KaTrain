@@ -13,6 +13,7 @@ import pytest
 import katrain.core.ai as ai_mod
 from katrain.core.ai import (
     Enigma9PlusStrategy,
+    Enigma9Strategy,
     Enigma13PlusStrategy,
     Enigma13Strategy,
     Enigma19PlusStrategy,
@@ -167,10 +168,21 @@ class TestSettings:
                 assert cls.SETTING_DEFAULTS[k] == v
                 assert v in H._plain(AI_OPTION_VALUES[f"{cls.KEY_PREFIX}_{k}"]), (cls.__name__, k)
         keys = {k.split("_")[0] for k in AI_OPTION_VALUES if "opening_deficit" in k}
-        assert keys == {"enigma13plus", "enigma19plus"}
+        assert keys == {"enigma9plus", "enigma13plus", "enigma19plus"}
+
+    def test_9plus_has_smaller_defaults(self):
+        """9路は 2 目の劣勢で勝率が約 10% まで落ちるので、止める劣勢・許す劣勢の既定値が小さい（窓は同じく OFF）。"""
+        assert Enigma9PlusStrategy.DEFICIT_DEFAULTS == {
+            "opening_deficit_until_move": 0,
+            "opening_deficit_stop": 1.0,
+            "opening_deficit_limit": 2.0,
+        }
+        for k, v in Enigma9PlusStrategy.DEFICIT_DEFAULTS.items():
+            assert Enigma9PlusStrategy.SETTING_DEFAULTS[k] == v
+            assert v in H._plain(AI_OPTION_VALUES[f"enigma9plus_{k}"]), k
 
     def test_other_boards_and_the_base_never_fire(self):
-        for cls in (Enigma9PlusStrategy, Enigma13Strategy, Enigma19Strategy):
+        for cls in (Enigma9Strategy, Enigma13Strategy, Enigma19Strategy):
             assert H._stub(cls, ON)._opening_deficit_move("B") is None, cls.__name__
             assert H._stub(cls, ON)._deficit_swap("Q16", "B") is None, cls.__name__
 

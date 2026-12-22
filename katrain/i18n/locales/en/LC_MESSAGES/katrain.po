@@ -1103,6 +1103,24 @@ msgstr "[9x9+] Winning swap: start lead (0 = off)"
 msgid "enigma9plus_winning_natural_loss"
 msgstr "[9x9+] Winning swap: max loss"
 
+msgid "enigma9plus_opening_deficit_until_move"
+msgstr "[9x9+] Opening deficit: until move (0 = off)"
+
+msgid "enigma9plus_opening_deficit_stop"
+msgstr "[9x9+] Opening deficit: stop when behind by"
+
+msgid "enigma9plus_opening_deficit_limit"
+msgstr "[9x9+] Opening deficit: max deficit after the move"
+
+msgid "enigma9plus_target_accuracy"
+msgstr "[9x9+] End-game report: target accuracy (0 = OFF)"
+
+msgid "enigma9plus_surplus_trap_max_loss"
+msgstr "[9x9+] End-game report: surplus trap max loss (0 = OFF)"
+
+msgid "enigma9plus_forced_hp_guard"
+msgstr "[9x9+] End-game report: near-forced 9d guard (%)"
+
 msgid "ai:enigma13"
 msgstr "Enigma (13x13)"
 

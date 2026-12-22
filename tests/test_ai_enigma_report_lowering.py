@@ -16,7 +16,9 @@ from katrain.core.ai import (
     ENIGMA_REPORT_SURPLUS_RESERVE,
     ENIGMA_REPORT_EASY_FIND,
     ENIGMA_REPORT_SURPLUS_E_RATIO,
+    ENIGMA_REPORT_SURPLUS_LOW_RESERVE_9,
     ENIGMA_REPORT_SURPLUS_RESERVE_13,
+    ENIGMA_REPORT_SURPLUS_RESERVE_9,
     ENIGMA_REPORT_TRAP_KEEP,
     ENIGMA_REPORT_TRAP_KEEP_13,
     ENIGMA_REPORT_TRAP_KEEP_19,
@@ -24,6 +26,7 @@ from katrain.core.ai import (
     ENIGMA_REPORT_NAT_HP_REF,
     ENIGMA_REPORT_W_DECEPTIVE_NAT,
     Enigma9PlusStrategy,
+    Enigma9Strategy,
     Enigma13PlusStrategy,
     Enigma19PlusStrategy,
     Enigma19Strategy,
@@ -50,6 +53,11 @@ from katrain.core.sgf_parser import Move
 from katrain.core.utils import find_package_resource
 from katrain.gui import ai_help
 
+KEYS_9 = (
+    "enigma9plus_target_accuracy",
+    "enigma9plus_surplus_trap_max_loss",
+    "enigma9plus_forced_hp_guard",
+)
 KEYS_13 = (
     "enigma13plus_target_accuracy",
     "enigma13plus_surplus_trap_max_loss",
@@ -135,8 +143,9 @@ def _build_analyzed_tree():
 
 
 class TestReportLoweringSettings:
-    def test_only_13plus_and_19plus_have_the_keys_and_defaults_are_off(self):
+    def test_only_the_plus_modes_have_the_keys_and_defaults_are_off(self):
         for cls, keys, want_reserve in (
+            (Enigma9PlusStrategy, KEYS_9, ENIGMA_REPORT_SURPLUS_RESERVE_9),
             (Enigma13PlusStrategy, KEYS_13, ENIGMA_REPORT_SURPLUS_RESERVE_13),
             (Enigma19PlusStrategy, KEYS_19, ENIGMA_REPORT_SURPLUS_RESERVE),
         ):
@@ -153,7 +162,7 @@ class TestReportLoweringSettings:
             assert AI_OPTION_VALUES[f"{p}_forced_hp_guard"][0] == (0.7, "70%")
         assert Enigma13PlusStrategy.SURPLUS_RESERVE == 6.0
         assert Enigma19PlusStrategy.SURPLUS_RESERVE == 10.0
-        for cls in (Enigma9PlusStrategy, Enigma19Strategy):
+        for cls in (Enigma9Strategy, Enigma19Strategy):
             for suffix in ("target_accuracy", "surplus_trap_max_loss", "forced_hp_guard"):
                 assert suffix not in cls.SETTING_DEFAULTS
             game = types.SimpleNamespace(current_node=None, katrain=types.SimpleNamespace(log=lambda *a, **k: None))
@@ -1792,7 +1801,11 @@ class TestV3LowReserve:
             assert on._effective_surplus_reserve(True, True) == normal  # 持碁狙いは従来の確保ライン
             off = cls(_v3_game(), {})
             assert off._effective_surplus_reserve(True, False) == normal  # 束 OFF はビット同一
-        for cls in (Enigma9PlusStrategy, Enigma19Strategy):
+        off9 = Enigma9PlusStrategy(_v3_game(), {})
+        assert off9._effective_surplus_reserve(True, False) == ENIGMA_REPORT_SURPLUS_RESERVE_9
+        on9 = Enigma9PlusStrategy(_v3_game(), {"enigma9plus_target_accuracy": 50})
+        assert on9._effective_surplus_reserve(True, False) == ENIGMA_REPORT_SURPLUS_LOW_RESERVE_9
+        for cls in (Enigma9Strategy, Enigma19Strategy):
             assert cls(_v3_game(), {})._effective_surplus_reserve(True, False) == ENIGMA_REPORT_SURPLUS_RESERVE
 
     def test_low_reserve_reaches_the_fallback_and_the_surplus_cap(self, monkeypatch):

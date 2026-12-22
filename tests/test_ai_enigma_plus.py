@@ -170,7 +170,7 @@ class TestRegistration:
     def test_setting_defaults_extend_the_base(self, cls, base, prefix, ai_key, const):
         plus = cls.SETTING_DEFAULTS
         assert {k: plus[k] for k in base.SETTING_DEFAULTS} == base.SETTING_DEFAULTS
-        # 13路と19路だけ「序盤の劣勢」の 3 項目を持つ（test_ai_enigma_opening_deficit.py）
+        # 「序盤の劣勢」の 3 項目（9路だけ既定値が小さい・test_ai_enigma_opening_deficit.py）と終局レポートの 3 項目
         extra = {
             **EnigmaPlusMixin.PLUS_DEFAULTS,
             **getattr(cls, "DEFICIT_DEFAULTS", {}),

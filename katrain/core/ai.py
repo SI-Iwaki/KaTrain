@@ -6034,13 +6034,16 @@ class Enigma9PlusStrategy(EnigmaDeficitMixin, Enigma9Strategy):
     SURPLUS_RESERVE = ENIGMA_REPORT_SURPLUS_RESERVE_9
     SURPLUS_LOW_RESERVE = ENIGMA_REPORT_SURPLUS_LOW_RESERVE_9
     TRAP_KEEP = ENIGMA_REPORT_TRAP_KEEP_9
+    DEFICIT_DEFAULTS = {
+        **EnigmaDeficitMixin.DEFICIT_DEFAULTS,
+        "opening_deficit_stop": 1.0,
+        "opening_deficit_limit": 2.0,
+    }
     SETTING_DEFAULTS = {
         **Enigma9Strategy.SETTING_DEFAULTS,
         **EnigmaPlusMixin.PLUS_DEFAULTS,
-        **EnigmaDeficitMixin.DEFICIT_DEFAULTS,
+        **DEFICIT_DEFAULTS,
         **EnigmaDeficitMixin.REPORT_DEFAULTS,
-        "opening_deficit_stop": 1.0,
-        "opening_deficit_limit": 2.0,
     }
 
     def _traps_when_behind(self):

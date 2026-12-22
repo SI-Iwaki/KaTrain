@@ -791,6 +791,24 @@ msgstr "[9路＋] 勝勢の差し替え: 始めるリード（目・0=OFF）"
 msgid "enigma9plus_winning_natural_loss"
 msgstr "[9路＋] 勝勢の差し替え: 許す損（目）"
 
+msgid "enigma9plus_opening_deficit_until_move"
+msgstr "[9路＋] 序盤の劣勢: 何手目まで（0=OFF）"
+
+msgid "enigma9plus_opening_deficit_stop"
+msgstr "[9路＋] 序盤の劣勢: 止める劣勢（目）"
+
+msgid "enigma9plus_opening_deficit_limit"
+msgstr "[9路＋] 序盤の劣勢: 許す最大の劣勢（目）"
+
+msgid "enigma9plus_target_accuracy"
+msgstr "[9路＋] 終局レポート: 目標正確度（0=OFF）"
+
+msgid "enigma9plus_surplus_trap_max_loss"
+msgstr "[9路＋] 終局レポート: 余剰リードの罠上限（目・0=OFF）"
+
+msgid "enigma9plus_forced_hp_guard"
+msgstr "[9路＋] 終局レポート: 本命見送りの上限（%）"
+
 msgid "ai:enigma13"
 msgstr "難解（13路）"
 

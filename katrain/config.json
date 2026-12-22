@@ -287,7 +287,13 @@
             "enigma9plus_yose_natural_loss": 0.0,
             "enigma9plus_natural_min_hp": 0.1,
             "enigma9plus_winning_natural_lead": 0.0,
-            "enigma9plus_winning_natural_loss": 2.0
+            "enigma9plus_winning_natural_loss": 2.0,
+            "enigma9plus_opening_deficit_until_move": 0,
+            "enigma9plus_opening_deficit_stop": 1.0,
+            "enigma9plus_opening_deficit_limit": 2.0,
+            "enigma9plus_target_accuracy": 0,
+            "enigma9plus_surplus_trap_max_loss": 0.0,
+            "enigma9plus_forced_hp_guard": 0.7
         },
         "ai:enigma13": {
             "enigma13_max_loss": 1.5,
