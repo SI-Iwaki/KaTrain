@@ -223,3 +223,44 @@ class TestLastResort:
         assert make()._last_resort_rule() is None and make(cls=Enigma9Strategy)._last_resort_rule() is None
         for cls in (Enigma13PlusStrategy, Enigma19PlusStrategy):
             assert make({cls.KEY_PREFIX + "_target_accuracy": 50}, cls=cls)._last_resort_rule() is None
+
+
+class TestEndgameJudgement:
+    """ヨセ判定: レポート引き下げ ON の 9路だけ、ほぼ決まった（所有率 90%）点以外を数え、毎手番判定し直す。"""
+
+    def test_only_9x9_with_report_lowering_uses_the_finer_count(self):
+        old = (ai_module.PARITY9_UNSETTLED_ABS, True)
+        assert make({P + "target_accuracy": 50})._yose_rule() == (ai_module.ENIGMA_REPORT_UNSETTLED_ABS_9, False)
+        assert make()._yose_rule() == old and make(cls=Enigma9Strategy)._yose_rule() == old
+        for cls in (Enigma13PlusStrategy, Enigma19PlusStrategy):
+            assert make({cls.KEY_PREFIX + "_target_accuracy": 50}, cls=cls)._yose_rule() == old
+
+    def test_points_that_could_still_change_hands_delay_the_endgame(self):
+        ownership = [0.95] * 60 + [0.7] * 21  # どちらの地か見えてはいるが、21 点はまだ間違えうる
+        assert ai_module.parity9_is_endgame(40, ownership, 34, 8) is True
+        assert ai_module.parity9_is_endgame(40, ownership, 34, 8, ai_module.ENIGMA_REPORT_UNSETTLED_ABS_9) is False
+        assert ai_module.parity9_is_endgame(40, [0.95] * 81, 34, 8, ai_module.ENIGMA_REPORT_UNSETTLED_ABS_9) is True
+        assert ai_module.parity9_is_endgame(20, [0.95] * 81, 34, 8, ai_module.ENIGMA_REPORT_UNSETTLED_ABS_9) is False
+
+    @pytest.mark.parametrize("settings, judged_again", [({P + "target_accuracy": 50}, True), ({}, False)])
+    def test_the_endgame_is_not_kept_once_judged(self, settings, judged_again):
+        """盤が落ち着いてヨセと判定した次の手番に戦いが起きたら、ヨセから戻る（OFF は従来どおり戻らない）。"""
+        s = make(settings, depth=40, lead=3.0, winrate=0.8)
+        s.cn.children, s.game._enigma9plus_endgame = [], True
+        logs = []
+        s.game.board_size, s.game.katrain.log = (9, 9), lambda msg, *a: logs.append(msg)
+        s._cancel_ponder = s.wait_for_analysis = lambda: None
+        s._terminal_band_move = lambda *a: None
+        s._run_query = lambda label, **k: {"ownership": [0.0] * 81, "rootInfo": {"scoreLead": 3.0}}
+
+        class Reached(Exception):
+            pass
+
+        def stop(*a, **k):
+            raise Reached
+
+        s._net_price = stop  # 判定の直後で止める
+        with pytest.raises(Reached):
+            s._generate_move()
+        check = next(m for m in logs if "Endgame check" in m)
+        assert check.endswith("not yet" if judged_again else "yose")

@@ -1619,7 +1619,7 @@ def parity9_rate_gate(mine, opp, counted, target_rate):
     return projected > target_rate, target_rate, my_rate, opp_rate
 
 
-def parity9_is_endgame(depth, ownership, endgame_move, unsettled_max):
+def parity9_is_endgame(depth, ownership, endgame_move, unsettled_max, unsettled_abs=PARITY9_UNSETTLED_ABS):
     """ヨセ段階に入ったか（手数閾値 AND 盤上の未確定度）。
 
     ownership が None（取れなかった）ときは手数だけでヨセ入りに倒す。
@@ -1630,7 +1630,7 @@ def parity9_is_endgame(depth, ownership, endgame_move, unsettled_max):
         return False
     if ownership is None:
         return True
-    unsettled = sum(1 for o in ownership if abs(o) < PARITY9_UNSETTLED_ABS)
+    unsettled = sum(1 for o in ownership if abs(o) < unsettled_abs)
     return unsettled <= unsettled_max
 
 
@@ -2288,6 +2288,13 @@ ENIGMA_REPORT_LAST_RESORT_9 = {
     "semi_min_hp": 0.02, "semi_max_find": 0.35,  # 最善手が 9段のほぼ打つ手（70% 以上・forced_hp_guard 未満）のとき
     "probes": 4,                           # 通常の上限 cap の外から追加で読む候補の数
 }
+
+# 9路のレポート引き下げ ON のヨセ判定: 所有率の絶対値がこれ未満の点を「まだ決まっていない点」と数え、毎手番判定し直す
+# （従来は 0.5 未満で数え、一度ヨセになったら戻らない）。実測 2026-12-22（2500 相当の相手・220 局の 34 手目以降 1972 手番）:
+# 「続く相手の 3 手に 2 目以上の間違いが出るか」を当てる力（AUC）は 手数 0.62・0.5 未満の点 0.64〜0.68・0.9 未満の点 0.73。
+# 従来の判定は 34 手目以降の 87% をヨセにしていた。0.9 未満が 8 点以下なら間違いは 11%、9 点以上なら 29%。
+# 34 手より前は 8 点以下でも 17% 以上あるので、手数の下限（endgame_move）は残す
+ENIGMA_REPORT_UNSETTLED_ABS_9 = 0.9
 
 # 「二段の漏斗」: 9路の通常解析（1000visits・wRN=0.04）は visits を1〜3手に集中させる
 # ため、visits >= 10 の候補だけでは外し候補が 0〜1 手しか残らない（実測 2026-08-10・
@@ -3916,6 +3923,10 @@ class Enigma9Strategy(AIStrategy):
         """レポート引き下げ ON でも従来の net（own_rare つき）で外す手を選ぶ手番か。基底は False。難解＋9路の序盤だけ True。"""
         return False
 
+    def _yose_rule(self):
+        """ヨセ判定の (まだ決まっていない点とみなす所有率の絶対値, 一度ヨセになったら戻らないか)。基底は従来どおり。"""
+        return PARITY9_UNSETTLED_ABS, True
+
     def _last_resort_rule(self):
         """レポート引き下げの最後の差し替え（`enigma_report_last_resort_pick`）の上限の組。None = 使わない（9路の難解＋だけ使う）。"""
         return None
@@ -4856,7 +4867,8 @@ class Enigma9Strategy(AIStrategy):
         # ヨセ前は Probe を撃たない（parity9_is_endgame は depth < endgame_move で
         # 常に False なので ownership が要らない）＝序盤〜中盤はクエリ1本節約
         endgame_flag = f"_{self.KEY_PREFIX}_endgame"
-        in_yose = bool(getattr(self.game, endgame_flag, False))
+        yose_abs, yose_sticky = self._yose_rule()
+        in_yose = yose_sticky and bool(getattr(self.game, endgame_flag, False))
         cap = max_loss
         # 盤面監視モードのヨセ（sticky 後）は、cap が飽和していれば Probe を省く
         # （`enigma9_yose_probe_skippable`）。省いた手番の cap は max_loss で従来と同値、
@@ -4889,10 +4901,13 @@ class Enigma9Strategy(AIStrategy):
                 ownership = probe.get("ownership") if probe else None
                 n_unsettled = (
                     None if ownership is None
-                    else sum(1 for o in ownership if abs(o) < PARITY9_UNSETTLED_ABS)
+                    else sum(1 for o in ownership if abs(o) < yose_abs)
                 )
-                if not in_yose and parity9_is_endgame(self.cn.depth, ownership, endgame_move, unsettled_max):
-                    setattr(self.game, endgame_flag, True)  # sticky
+                if not in_yose and parity9_is_endgame(
+                    self.cn.depth, ownership, endgame_move, unsettled_max, yose_abs
+                ):
+                    if yose_sticky:
+                        setattr(self.game, endgame_flag, True)
                     in_yose = True
                 self._log(
                     f"Endgame check: depth={self.cn.depth} thr={endgame_move} "
@@ -6150,6 +6165,9 @@ class Enigma9PlusStrategy(EnigmaDeficitMixin, Enigma9Strategy):
         if lead is None or lead >= 0 or not self._report_lowering_active():
             return cap
         return min(cap, ENIGMA_REPORT_BEHIND_MAX_LOSS_9)
+
+    def _yose_rule(self):
+        return (ENIGMA_REPORT_UNSETTLED_ABS_9, False) if self._report_lowering_active() else super()._yose_rule()
 
     def _last_resort_rule(self):
         return ENIGMA_REPORT_LAST_RESORT_9 if self._report_lowering_active() else None
