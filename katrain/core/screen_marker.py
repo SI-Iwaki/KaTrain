@@ -458,15 +458,19 @@ def _hinstance():
     return kernel32.GetModuleHandleW(None)
 
 
-def _update_layered(hwnd, left, top, size, bgra):
-    """事前乗算 BGRA のビットマップを DIB に写し、位置・大きさごと窓に載せる（UpdateLayeredWindow）"""
+def _update_layered(hwnd, left, top, width, bgra, height=None):
+    """事前乗算 BGRA のビットマップを DIB に写し、位置・大きさごと窓に載せる（UpdateLayeredWindow）。
+
+    height を省くと正方形（輪）。重ね描き（board_overlay）は盤の大きさの長方形を渡す
+    """
+    height = width if height is None else height
     w = ctypes.wintypes
     user32 = _user32()
     gdi32 = _gdi32()
     bmi = _BITMAPINFOHEADER()
     bmi.biSize = ctypes.sizeof(_BITMAPINFOHEADER)
-    bmi.biWidth = size
-    bmi.biHeight = -size  # 上から下（トップダウン DIB）
+    bmi.biWidth = width
+    bmi.biHeight = -height  # 上から下（トップダウン DIB）
     bmi.biPlanes = 1
     bmi.biBitCount = 32
     bits = ctypes.c_void_p()
@@ -480,7 +484,7 @@ def _update_layered(hwnd, left, top, size, bgra):
         old = gdi32.SelectObject(mem_dc, bitmap)
         try:
             dst = w.POINT(left, top)
-            dst_size = w.SIZE(size, size)
+            dst_size = w.SIZE(width, height)
             src = w.POINT(0, 0)
             blend = _BLENDFUNCTION(_AC_SRC_OVER, 0, 255, _AC_SRC_ALPHA)
             ok = user32.UpdateLayeredWindow(

@@ -182,6 +182,9 @@ Builder.load_string("""
             text: i18n._('compact:to-report') if root.katrain and root.katrain.compact_view == 'board' else i18n._('compact:to-board')
             on_left_press: root.katrain.compact_toggle_page()
         CompactButton:
+            text: i18n._('overlay:' + (root.katrain.board_overlay if root.katrain else 'off'))
+            on_left_press: root.katrain.overlay_cycle()
+        CompactButton:
             text: i18n._('compact:full')
             on_left_press: root.katrain.compact_exit()
 

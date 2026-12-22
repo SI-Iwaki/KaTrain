@@ -138,7 +138,8 @@
 | `2026-08-22-tsumego-white-auto-apply-design.md` | 🟢 `board_watch.py` + `__main__.py`。詰碁モードでアプリの白の応手を自動反映（影グリッド方式・`reconcile` は無変更） |
 | `2026-08-23-tsumego-autoloop-design.md` | 🟢 実装済み。詰碁の自動ループ（ADB でアプリを操作し 出題→回答→正誤→誤答なら ヒント歩きで回答帳へ自動収穫→次の問題）。前提実測（ADB 疎通・役割推定誤り 3.7%・再出題率）と台帳 `tsumego_ledger.jsonl` |
 | `2026-11-15-spectate-watch-design.md` | 🟢 実装済み。観戦モード（トグル `ctrl+alt+w`）: 黒白とも画面から来る対局を取り込んで分析するだけ。`board_spectate.py` / `screen_ocr.py`。野狐は窓タイトルと文字認識でルール・コミ・アゲハマを読む。アゲハマのコミ換算は KataGo で検証済み（§5.4） |
-| `2026-12-22-compact-window-design.md` | 🟢 実装済み（実対局は未確認）。小窓（`ctrl+alt+s`・`--compact` 起動）: KaTrain の窓を「グラフ＋レポート」か「盤」だけの小さい表示に切り替え、対局アプリの横へ自動配置。`compact_window.py` / `compact_view.py` / `compact_panel.py`。アプリの盤への重ね描きは次の段階（未着手） |
+| `2026-12-22-compact-window-design.md` | 🟢 実装済み（実対局は未確認）。小窓（`ctrl+alt+s`・`--compact` 起動）: KaTrain の窓を「グラフ＋レポート」か「盤」だけの小さい表示に切り替え、対局アプリの横へ自動配置。`compact_window.py` / `compact_view.py` / `compact_panel.py`。続きは重ね描き（次の行） |
+| `2026-12-22-board-overlay-design.md` | 🟢 実装済み（既定 OFF・実対局は未確認）。重ね描き（`ctrl+alt+v`）: 対局アプリの盤の真上に、地の見込み・死にそうな石・候補手の損失を描く。アプリに出ている盤と一致する局面だけを描く。`board_overlay.py` / `overlay_view.py` |
 
 ---
 

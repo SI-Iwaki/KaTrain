@@ -14,7 +14,7 @@ KaTrain v1.17.1.1 修正版。囲碁AI学習ツール。
 |---|---|---|
 | Human-like AI 戦略 | 悪手フィルタに加え、力戦派 / 攻城 / 狩猟 / 一致率低減 / 持碁 / 一致率追随（9路）/ 難解（9・13・19路）/ 難解＋（9・13・19路＝罠探索の拡張＋ΔE 床の改良版・`EnigmaPlusMixin`）/ 擬態（13路＝相手より低い一致率で勝つ・`Mimic13Strategy`）/ 一致率ひかえめ（旧名 韜晦・9・13・19路＝勝ち優先で自分の一致率を絶対目標まで下げる・序盤の窓を難解＋に任せる研究外しの層〈既定 OFF〉つき・`Veil9Strategy`） | `.claude/rules/ai-strategies.md`（設計と実測）<br>`.claude/rules/ai-parameters.md`（全パラメータ値）<br>`.claude/rules/ai-humanstyle.md`（フィルタ実装） |
 | 詰碁 | 画面キャプチャ→盤面認識→枠→着手選択 `ai:tsumego`→死活ソルバ（Rust df-pn）→回答帳 | `.claude/rules/tsumego.md`（設計と落とし穴）<br>`.claude/rules/tsumego-parameters.md`（パラメータ値） |
-| 盤面監視 | `board_watch.py`: BlueStacks 上の対局アプリ（黄盤＝囲碁クエスト系／明るい木目盤／野狐囲碁の PC 版・スマホ版）の着手を検出して人間側の手として片方向注入（トグル `ctrl+alt+d`）。AI の色の自動判定と連続対局、AI の着手をアプリ盤の真上に示す輪（`screen_marker.py`・難易度の色分けは `move_difficulty.py`・最善手／第一感／人間らしい手／罠かどうかを輪の中の字で並べる複数候補の表示と、表示した候補をアプリで打ったときの決定手の差し替えは `move_candidates.py`）、交点へのカーソル移動（`screen_cursor.py`・クリックはしない）、5分進まなければ自動停止 ／ `tsumego_autoloop.py`: 詰碁の自動ループ（ADB でアプリを操作。トグルは `ctrl+alt+a`。spec `2026-08-23-tsumego-autoloop-design.md`） ／ 観戦モード: 黒白とも画面から来る対局（プロの対局など）を取り込んで分析するだけ（`board_spectate.py`・トグル `ctrl+alt+w`・spec `2026-11-15-spectate-watch-design.md`） ／ 小窓: 対局アプリと並べるための小さい表示（グラフ＋レポート ⇔ 盤・`ctrl+alt+s`・`--compact` 起動・spec `2026-12-22-compact-window-design.md`） | `.claude/rules/board-watch.md`（機能の全体像と設定キー）<br>`docs/superpowers/specs/2026-08-18-board-watch-design.md` |
+| 盤面監視 | `board_watch.py`: BlueStacks 上の対局アプリ（黄盤＝囲碁クエスト系／明るい木目盤／野狐囲碁の PC 版・スマホ版）の着手を検出して人間側の手として片方向注入（トグル `ctrl+alt+d`）。AI の色の自動判定と連続対局、AI の着手をアプリ盤の真上に示す輪（`screen_marker.py`・難易度の色分けは `move_difficulty.py`・最善手／第一感／人間らしい手／罠かどうかを輪の中の字で並べる複数候補の表示と、表示した候補をアプリで打ったときの決定手の差し替えは `move_candidates.py`）、交点へのカーソル移動（`screen_cursor.py`・クリックはしない）、5分進まなければ自動停止 ／ `tsumego_autoloop.py`: 詰碁の自動ループ（ADB でアプリを操作。トグルは `ctrl+alt+a`。spec `2026-08-23-tsumego-autoloop-design.md`） ／ 観戦モード: 黒白とも画面から来る対局（プロの対局など）を取り込んで分析するだけ（`board_spectate.py`・トグル `ctrl+alt+w`・spec `2026-11-15-spectate-watch-design.md`） ／ 小窓: 対局アプリと並べるための小さい表示（グラフ＋レポート ⇔ 盤・`ctrl+alt+s`・`--compact` 起動・spec `2026-12-22-compact-window-design.md`） ／ 重ね描き: アプリの盤の真上に地の見込み・死に石・候補手の損失を描く（`board_overlay.py`・`ctrl+alt+v`・既定 OFF・spec `2026-12-22-board-overlay-design.md`） | `.claude/rules/board-watch.md`（機能の全体像と設定キー）<br>`docs/superpowers/specs/2026-08-18-board-watch-design.md` |
 
 ## 盤面テーマ（盤・碁石のデザイン）
 
@@ -71,6 +71,7 @@ katrain/
     base_katrain.py   -- 設定管理・アプリベース
     board_watch.py    -- 対局盤面の監視モード（アプリ側の着手を検出し人間側の手として注入。トグル ctrl+alt+d）
     compact_window.py -- 小窓の配置計算と Win32（spec 2026-12-22-compact-window-design.md。Kivy 非依存）
+    board_overlay.py  -- アプリの盤への重ね描き（地の見込み・死に石・候補手の損失。印の決定・描画・窓。Kivy 非依存）
     board_spectate.py -- 観戦モード（黒白とも画面から来る対局を取り込んで分析。同期判定・取り込み・対局情報。トグル ctrl+alt+w）
     screen_ocr.py     -- Windows 標準 OCR（screen_ocr.ps1）で野狐のパネルからコミ・アゲハマを読む（観戦の開始時と再取り込み時のみ）
     screen_marker.py  -- 対局監視で AI の着手をアプリ盤の真上に輪で示す（Win32 の最前面・クリック透過窓。Kivy 非依存）
@@ -88,6 +89,7 @@ katrain/
     ...               -- utils.py, lang.py, contribute_engine.py, tsumego_frame.py 等
   gui/                -- Kivy GUIウィジェット
     compact_view.py   -- 小窓の切り替え（ctrl+alt+s・`python -m katrain --compact`）。中身は widgets/compact_panel.py
+    overlay_view.py   -- 重ね描きと KaTrain のつなぎ（ctrl+alt+v・設定 board_watch/overlay）
     theme_manager.py  -- 盤面テーマ（盤・碁石）の一覧と切り替え（設定 general/board_theme）
     ai_help.py        -- AI設定画面の説明欄（概要＋「■ 英語キー（日本語名）［既定］: 解説」の一覧。訳文は .po の aiopt:<key>）
   themes/             -- 同梱の盤面テーマ（koast / lizzie / milos。1テーマ=1ディレクトリ）

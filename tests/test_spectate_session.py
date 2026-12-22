@@ -185,6 +185,19 @@ class Harness(KaTrainBase):
     def compact_guard_capture(self):  # 小窓（compact_view.py）は開いていない
         pass
 
+    # 重ね描き（overlay_view.py）の代役。開いているかどうかだけを持ち、局面はそのまま監視へ渡す
+    overlay = False
+
+    def overlay_open(self, reader):
+        self.overlay = True
+        return reader.read
+
+    def overlay_spectate_state(self, session, stash):
+        return self._spectate_state(session, stash)
+
+    def overlay_close(self):
+        self.overlay = False
+
     @property
     def play_analyze_mode(self):
         return self.play_mode.mode
@@ -283,7 +296,7 @@ def test_stop_restores_players_and_keeps_the_game_attributes(h):
     start(h)
     root = h.game.root
     h._do_spectate_stop()
-    assert h._spectate_session is None and h._board_watcher is None and not h.spectate_active
+    assert h._spectate_session is None and h._board_watcher is None and not h.spectate_active and not h.overlay
     assert h.players() == {"B": AI, "W": HUMAN}
     assert h.game.root is root and root.engine_komi_offset == -2.0 and h.game.capture_base == {"W": 2, "B": 0}
     h._do_spectate_stop()  # 2 度目は何もしない
@@ -599,14 +612,16 @@ def test_toggle_auto_and_sync_now(h):
     reader = start(h)
     s = h._spectate_session
     first_watcher = s["watcher"]
+    assert h.overlay
     h._do_spectate_toggle_auto()
     assert not s["auto"] and not h.spectate_auto and h._board_watcher is first_watcher
+    assert not h.overlay  # 周回が止まっている間は古い印を残さない
     reader.grid, reader.last_mover = put(G0, (4, 4, "W")), "W"
     h._do_spectate_sync_now()  # ワーカーはその場で走る（SyncThread）
     h.dispatch()
     assert s["tip"].depth == 1 and not s["syncing"]
     h._do_spectate_toggle_auto()
-    assert s["auto"] and s["watcher"] is not first_watcher and h._board_watcher is s["watcher"]
+    assert s["auto"] and s["watcher"] is not first_watcher and h._board_watcher is s["watcher"] and h.overlay
     h._do_spectate_sync_now()  # 自動反映 ON の間は何もしない
     assert not h.messages
 
