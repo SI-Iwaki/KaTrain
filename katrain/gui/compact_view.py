@@ -116,6 +116,7 @@ class CompactViewMixin:
                 self.compact_panel.refresh_report()
             self.update_state(redraw_board=True)
             self.compact_sync_players()
+            self._sync_engine_board_len()
 
     def compact_exit(self):
         """全体表示（従来の画面・元の大きさと場所）に戻す"""
@@ -136,6 +137,7 @@ class CompactViewMixin:
             if full.get("maximized"):
                 Window.maximize()
         self.update_state(redraw_board=True)
+        self._sync_engine_board_len()
 
     def compact_run_in_full(self, fn):
         """小窓なら全体表示に戻してから fn を呼ぶ（設定画面などは小窓の大きさでは操作できない）"""
@@ -195,6 +197,8 @@ class CompactViewMixin:
         self._compact_state()["strategy"] = subtype
         if any(info.ai for info in self.players_info.values()):
             self._compact_set_ai(subtype)
+        else:
+            self._sync_engine_board_len()
 
     def compact_prepare_watch(self):
         """小窓から監視を始めるとき、片方だけ AI になっていなければ、選ばれている戦略を AI に入れる"""

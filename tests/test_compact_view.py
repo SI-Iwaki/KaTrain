@@ -47,6 +47,9 @@ class Gui(CompactViewMixin):
         self.calls.append(bw)
         self.players_info[bw].update(**kwargs)
 
+    def _sync_engine_board_len(self):  # 本体は KaTrainGui（tests/test_engine_board_len.py）
+        self.calls.append("engine")
+
 
 @pytest.mark.parametrize(
     "black, white, side",
@@ -68,6 +71,7 @@ def test_without_an_ai_the_strategy_is_applied_only_when_watching_starts():
     gui = Gui(None, None)
     gui.compact_select_strategy("ai:enigma13plus")
     assert gui.ai() == []  # 読み込んだ棋譜の続きを AI が打ち始めない
+    assert gui.calls == ["engine"]  # KataGo の準備だけは先に始める（監視を始めてからでは初手に間に合わない）
     gui.compact_prepare_watch()
     assert gui.ai() == ["ai:enigma13plus"]  # 監視の開始条件（片方だけ AI）を満たす
 

@@ -70,7 +70,12 @@ from kivy.properties import BooleanProperty, NumericProperty, ObjectProperty, St
 from kivy.clock import Clock
 from kivy.metrics import dp
 from katrain.core.ai import generate_ai_move, tsumego_book_status as compute_tsumego_book_status
-from katrain.core.board_watch import STATUS_WARN as BW_STATUS_WARN, apply_game_watch_flags, clear_game_watch_flags
+from katrain.core.board_watch import (
+    STATUS_WARN as BW_STATUS_WARN,
+    apply_game_watch_flags,
+    clear_game_watch_flags,
+    engine_board_len,
+)
 
 from katrain.core.lang import DEFAULT_LANGUAGE, i18n
 from katrain.core.constants import (
@@ -361,12 +366,24 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
         if self.game:
             sgf_name = self.game.root.get_property("P" + bw)
             self.players_info[bw].name = None if not sgf_name or SGF_INTERNAL_COMMENTS_MARKER in sgf_name else sgf_name
+            self._sync_engine_board_len()
         if self.controls:
             self.controls.update_players()
             self.update_state()
             self.compact_sync_players()
         for player_setup_block in PlayerSetupBlock.INSTANCES:
             player_setup_block.update_player_info(bw, self.players_info[bw])
+
+    def _sync_engine_board_len(self):
+        """AI の戦略に合わせて KataGo の NN バッファの大きさを切り替える（9路専用の戦略だけ小さくする＝同じ読みが約3倍速い）"""
+        prefer = getattr(self.engine, "prefer_board_len", None)  # 貢献モードのエンジンには無い
+        if prefer is None or not self.game:
+            return
+        human_moved = any(n.move and self.players_info[n.player].human for n in self.game.current_node.nodes_from_root)
+        ai_subtypes = [info.player_subtype for info in self.players_info.values() if info.ai]
+        if not ai_subtypes and self.compact_view and not (self._spectate_session or self._spectate_importing):
+            ai_subtypes = [self.compact_panel.strategy.selected[1]]  # 小窓で選んである戦略（監視を始めたときに AI になる）
+        prefer(engine_board_len(ai_subtypes, self.game.board_size, human_moved))
 
     def set_note(self, note):
         self.game.current_node.note = note

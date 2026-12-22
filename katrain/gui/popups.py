@@ -1000,6 +1000,7 @@ class ConfigPopup(BaseConfigPopup):
                 new_engine = KataGoEngine(self.katrain, self.katrain.config("engine"))
                 self.katrain.engine = new_engine
                 self.katrain.game.engines = {"B": new_engine, "W": new_engine}
+                self.katrain._sync_engine_board_len()
                 self.katrain.game.analyze_all_nodes(
                     analyze_fast=True
                 )  # old engine was possibly broken, so make sure we redo any failures

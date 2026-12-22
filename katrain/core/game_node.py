@@ -210,17 +210,23 @@ class GameNode(SGFNode):
         report_every=REPORT_DT,
         extra_settings=None,
         ownership=None,
+        on_complete=None,
     ):
+        # on_complete は最終結果を反映した後に1回呼ぶ（難解の先読みが「自ノードの解析が済んだら次へ」に使う）
         # ownership=None なら engine 側の既定（_enable_ownership）に委ねる。詰碁のように
         # クエリ単位で要る場合だけ True を渡す（全体で有効にすると通常の対局・検討の全クエリに
         # includeMovesOwnership＝候補手ごとに盤面全点の ownership が乗る）
         if region_of_interest:
             self.analysis["region_requested"] = True
+
+        def on_result(result, partial_result):
+            self.set_analysis(result, refine_move, find_alternatives, region_of_interest, partial_result)
+            if on_complete is not None and not partial_result:
+                on_complete()
+
         engine.request_analysis(
             self,
-            callback=lambda result, partial_result: self.set_analysis(
-                result, refine_move, find_alternatives, region_of_interest, partial_result
-            ),
+            callback=on_result,
             priority=priority,
             visits=visits,
             ponder=ponder,

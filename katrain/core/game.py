@@ -751,6 +751,8 @@ class Game(BaseGame):
         `Enigma9Strategy._ponder_worker` の own ジョブが温めの後に発行する（相手が先に打てば fast のまま＝
         表示だけの差。判定には使われない）。監視モード外は従来どおり即時にフル解析。
         """
+        if getattr(self, "_enigma_ponder_own_first", False):
+            return False  # 子局面を読まずに決めた手番の先読みは、自ノードのフル解析が済んでから始まる（`_ponder_worker`）
         return bool(getattr(self, "board_watch_active", False)) and (
             move is not None and getattr(self, "_enigma_ponder_owner", None) == move.player
         )

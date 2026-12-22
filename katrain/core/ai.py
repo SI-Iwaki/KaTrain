@@ -3915,6 +3915,12 @@ class Enigma9Strategy(AIStrategy):
     # True なら、劣勢でも罠と外しを続ける（下の `_winrate_floor` とヨセの予算）。基底は False＝従来どおり最善手で粘る
     TRAPS_WHEN_BEHIND = False
 
+    # 着手後の先読みで、自ノードの解析まで済んで GPU が空いたら続けて子局面を温める応手数
+    # （`ENIGMA9_PONDER_WAVE2` 本の次の順位から）。基底は 0＝従来どおり。難解＋9路だけ 3
+    PONDER_EXTRA_WAVE2 = 0
+    _hold_ponder = False  # True の間は `_start_ponder` を発行せず `_held_ponder` に預かる（難解＋9路の読み直しの間）
+    _held_ponder = None
+
     def _traps_when_behind(self):
         """劣勢でも罠と外しを続ける手番か。基底はクラス属性のまま。難解＋9路は新しい機能のどれかが ON のときだけ True。"""
         return self.TRAPS_WHEN_BEHIND
@@ -4371,8 +4377,11 @@ class Enigma9Strategy(AIStrategy):
         except (KeyError, AttributeError):
             return False
 
-    def _start_ponder(self, gtp, probe, player):
+    def _start_ponder(self, gtp, probe, player, own_first=False):
         """着手 gtp を返す直前に呼ぶ。probe はその手の子局面プローブ結果（clean+hp）。
+
+        own_first=True は子局面を読まずに決めた手番用（probe は None でよい）: 自ノードのフル解析は従来どおり
+        Game.play が着手と同時に出し、先読みはそれが済んでから始める。相手の応手分布はワーカーが取る。
 
         重い処理（複製ゲームの再生・クエリ発行）はデーモンスレッドに逃がすので
         着手を返すのは遅れない。cn は play() で進む前にここでスナップショットする。
@@ -4383,18 +4392,44 @@ class Enigma9Strategy(AIStrategy):
         応手すると、状態未設定のため terminate が空振りして温めクエリが漏れ、
         次局面の実クエリが 1.6→4.4 秒に伸びた）。
         """
+        if self._hold_ponder:
+            self._held_ponder = (gtp, probe, player)
+            return
         hp_analysis = (probe or {}).get("hp") or {}
-        if not hp_analysis.get("humanPolicy") or not self._ponder_applies():
+        if not (own_first or hp_analysis.get("humanPolicy")) or not self._ponder_applies():
             return
         node = self.cn
         game = self.game
+        game._enigma_ponder_own_first = own_first
         game._enigma_ponder_owner = player
         gen = getattr(game, "_enigma_ponder_gen", 0)
         threading.Thread(
-            target=self._ponder_worker, args=(node, gtp, probe, player, gen), daemon=True
+            target=self._ponder_worker, args=(node, gtp, probe, player, gen, own_first), daemon=True
         ).start()
 
-    def _ponder_worker(self, node, gtp, probe, player, gen):
+    def _ponder_human_policy(self, base, find_played, cancelled):
+        """子局面を読まずに決めた手番の先読みの準備: 相手の応手分布を取り、自ノードのフル解析が済むのを待つ。
+
+        取り消し・エラー・30 秒の時間切れは None（先読みしない）。
+        """
+        game, engine = self.game, self.game.engines[base.player]
+        generation, deadline, got = getattr(engine, "query_generation", None), time.time() + 30.0, []
+        game._enigma_ponder = (engine, [base])
+        engine.request_analysis(
+            base, callback=lambda a, partial_result: None if partial_result else got.append(a),
+            error_callback=got.append, include_policy=True, ownership=False, visits=ENIGMA9_HP_CHILD_VISITS,
+            extra_settings={"humanSLProfile": ENIGMA9_HUMAN_PROFILE, "ignorePreRootHistory": False},
+            priority=PRIORITY_ENIGMA_PONDER,
+        )
+        while True:
+            if cancelled() or time.time() > deadline or getattr(engine, "query_generation", None) != generation:
+                return None
+            played = find_played()
+            if got and played is not None and played.analysis_complete:
+                return got[0].get("humanPolicy")
+            time.sleep(0.02)
+
+    def _ponder_worker(self, node, gtp, probe, player, gen, own_first=False):
         """相手の考慮時間中の NN キャッシュ温め（結果は全部捨てる＝判定影響ゼロ）。
 
         選手は humanSL 順 top-`ENIGMA9_PONDER_REPLIES`（`enigma9_ponder_order`）、ジョブは
@@ -4407,12 +4442,18 @@ class Enigma9Strategy(AIStrategy):
           own:   監視モードでは Game.play が自ノードの即時解析を fast だけにしている
                  （`_enigma_ponder_defers_own_analysis`）ので、温めが終わった後に config visits の
                  フル解析を発行する（相手が先に打てば発行されず、fast のまま）
+          extra: `PONDER_EXTRA_WAVE2` > 0 なら、own が済んで GPU が空いた後に次の順位の応手の wave2 を1本ずつ流す
+                 （own を遅らせない＝自ノードの解析の深さは終局レポートと正確度の追跡に効く）
+        own_first=True（子局面を読まずに決めた手番）は own を待ってから、root を全部・wave2 の順に流す。
         すべて gen 不一致で自己回収（相手の着手＝`Game._cancel_enigma_ponder` が gen を進め、
         発行済みは `_enigma_ponder` のノード単位で terminate される）。
         """
         game = self.game
         engine = game.engines[player]
-        defer_own = bool(getattr(game, "board_watch_active", False))
+        defer_own = bool(getattr(game, "board_watch_active", False)) and not own_first
+
+        def cancelled():
+            return getattr(game, "_enigma_ponder_gen", 0) != gen
 
         def find_played():
             # Game.play が作る本譜の自ノード（ワーカーはスレッドなので、着手が本譜に乗った後に探す）
@@ -4434,17 +4475,21 @@ class Enigma9Strategy(AIStrategy):
 
         try:
             opponent = "W" if player == "B" else "B"
-            human_policy = (probe.get("hp") or {}).get("humanPolicy")
-            if not human_policy:
+            human_policy = ((probe or {}).get("hp") or {}).get("humanPolicy")
+            if not human_policy and not own_first:
                 issue_own_now()
                 return
-            order = enigma9_ponder_order(human_policy, game.board_size)
             sim = tsumego_simulation_game(game, node)
             if sim is None:
                 issue_own_now()
                 return
             sim.play(Move.from_gtp(gtp, player=player), ignore_ko=True)
             base = sim.current_node
+            if own_first:
+                human_policy = self._ponder_human_policy(base, find_played, cancelled)
+                if not human_policy:
+                    return
+            order = enigma9_ponder_order(human_policy, game.board_size)
             children, picks = {}, []
             for reply in order:
                 if len(picks) >= ENIGMA9_PONDER_REPLIES:
@@ -4473,9 +4518,6 @@ class Enigma9Strategy(AIStrategy):
 
             def discard(*_args, **_kwargs):
                 return None
-
-            def cancelled():
-                return getattr(game, "_enigma_ponder_gen", 0) != gen
 
             report_warm = self._report_lowering_active()
 
@@ -4639,12 +4681,26 @@ class Enigma9Strategy(AIStrategy):
                     played = find_played()
                     if played is not None:
                         nodes.append(played)
-                        played.analyze(engine, priority=PRIORITY_ENIGMA_PONDER)
+                        if extras:
+                            played.analyze(engine, priority=PRIORITY_ENIGMA_PONDER, on_complete=run_extras)
+                        else:
+                            played.analyze(engine, priority=PRIORITY_ENIGMA_PONDER)
                     done()
 
+            wave2 = [("wave2", r) for r in picks[: ENIGMA9_PONDER_WAVE2 + self.PONDER_EXTRA_WAVE2]]
+            extras = wave2[ENIGMA9_PONDER_WAVE2:]
+
+            def run_extras():
+                PonderLanes(extras, 1, start, cancelled).run()
+
+            if own_first:
+                PonderLanes([("root", r) for r in picks] + wave2, ENIGMA9_PONDER_LANES, start, cancelled).run()
+                return
             jobs = enigma9_ponder_jobs(picks, ENIGMA9_PONDER_WAVE2)
             if defer_own:
                 jobs.append(("own", gtp))
+            else:
+                jobs += extras  # 監視モード以外は自ノードのフル解析を Game.play が着手と同時に出している
             PonderLanes(jobs, ENIGMA9_PONDER_LANES, start, cancelled).run()
         except Exception as e:
             self.game.katrain.log(
@@ -6137,6 +6193,7 @@ class Enigma9PlusStrategy(EnigmaDeficitMixin, Enigma9Strategy):
     KEY_PREFIX = "enigma9plus"
     LABEL = "Enigma9Plus"
     TRAPS_WHEN_BEHIND = False
+    PONDER_EXTRA_WAVE2 = ENIGMA9_PONDER_REPLIES - ENIGMA9_PONDER_WAVE2  # 先読みの応手 5 手すべての子局面まで温める
     DEFICIT_MAX_LOSS = ENIGMA_DEFICIT_MAX_LOSS_9
     DEFICIT_EXTEND_STOP = ENIGMA_DEFICIT_EXTEND_STOP_9
     DEFICIT_EXTEND_LIMIT = ENIGMA_DEFICIT_EXTEND_LIMIT_9
@@ -6174,13 +6231,30 @@ class Enigma9PlusStrategy(EnigmaDeficitMixin, Enigma9Strategy):
 
     def _generate_move(self):
         self._turn_probe_seed = None
-        result = super()._generate_move()
-        if not self._report_lowering_active():
-            return result
+        # 先読みは打つ手が決まってから始める。選んだ時点で始めると、読み直し（1000 visits）が先読みの 2500 visits と
+        # GPU を取り合って 3 倍ほど延び、選び直したときは捨てる手の応手を読むことになる
+        self._hold_ponder, self._held_ponder = True, None
         try:
-            return self._confirmed_generate_move(result)
+            result = super()._generate_move()
+            if self._report_lowering_active():
+                result = self._confirmed_generate_move(result)
         finally:
             self._turn_probe_seed = None
+            self._hold_ponder = False
+        self._start_turn_ponder(result[0])
+        return result
+
+    def _start_turn_ponder(self, move):
+        """打つ手 move の先読みを始める。子局面を読まずに決めた手番は、自ノードの解析の後に始める形にする。"""
+        held, self._held_ponder = self._held_ponder, None
+        if move.is_pass:
+            return
+        gtp = move.gtp()
+        # 子局面を読んでいない手でも、選択の側は probe=None で先読みを頼んでくることがある＝頼まれたかどうかでは決めない
+        probe = held[1] if held is not None and held[0] == gtp else None
+        probe = probe or (getattr(self, "_turn_probe_cache", None) or {}).get(gtp)
+        probed = bool(((probe or {}).get("hp") or {}).get("humanPolicy"))
+        self._start_ponder(gtp, probe if probed else None, self.cn.next_player, own_first=not probed)
 
     def _confirmed_generate_move(self, result):
         """選んだ手の子局面を深く読み直し、損を小さく見積もっていたら読み直した値で選び直す。

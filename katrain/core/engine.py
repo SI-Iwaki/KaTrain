@@ -113,6 +113,16 @@ class KataGoEngine(BaseEngine):
     """Starts and communicates with the KataGO analysis engine"""
 
     PONDER_KEY = "_kt_continuous"
+    FULL_BOARD_LEN = 19  # NN バッファの一辺の既定（KataGo の maxBoard*SizeForNNBuffer の既定値）
+    READY_LINE = b"ready to begin handling requests"
+
+    # NN バッファの大きさ（spec 2026-12-23-enigma9-speed-design.md）。KataGo は盤の大きさに関係なくバッファの広さぶん
+    # 計算するので、9路でも 19路用のままだと 2.6〜3.3 倍遅い。切り替えには別プロセスの起動が要る
+    nn_board_len = FULL_BOARD_LEN  # 動いているプロセスのバッファの一辺
+    _standby = None  # 切り替え先として裏で起動しているプロセス
+    _standby_len = None  # 同・バッファの一辺（起動の指示から切り替えまでの間だけ None 以外）
+    _standby_token = 0  # 準備の世代。進めると準備中のスレッドは自分のプロセスを片付けて降りる
+    _standby_failed = ()  # 起動に失敗したバッファの一辺（同じ失敗を繰り返さない）
 
     def __init__(self, katrain, config):
         super().__init__(katrain, config)
@@ -169,19 +179,7 @@ class KataGoEngine(BaseEngine):
         with self.thread_lock:
             self._drain_write_queue()
             try:
-                self.katrain.log(f"Starting KataGo with {self.command}", OUTPUT_DEBUG)
-                startupinfo = None
-                if hasattr(subprocess, "STARTUPINFO"):
-                    startupinfo = subprocess.STARTUPINFO()
-                    startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW  # stop command box popups on win/pyinstaller
-                self.katago_process = subprocess.Popen(
-                    self.command,
-                    startupinfo=startupinfo,
-                    stdin=subprocess.PIPE,
-                    stdout=subprocess.PIPE,
-                    stderr=subprocess.PIPE,
-                    shell=self.shell,
-                )
+                self.katago_process = self._spawn(self._command_for(self.nn_board_len))
             except (FileNotFoundError, PermissionError, OSError) as e:
                 self.on_error(i18n._("Starting Kata failed").format(command=self.command, error=e), code="c")
                 return  # don't start
@@ -191,6 +189,126 @@ class KataGoEngine(BaseEngine):
             self.analysis_thread.start()
             self.stderr_thread.start()
             self.write_stdin_thread.start()
+
+    def _spawn(self, command):
+        self.katrain.log(f"Starting KataGo with {command}", OUTPUT_DEBUG)
+        startupinfo = None
+        if hasattr(subprocess, "STARTUPINFO"):
+            startupinfo = subprocess.STARTUPINFO()
+            startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW  # stop command box popups on win/pyinstaller
+        return subprocess.Popen(
+            command,
+            startupinfo=startupinfo,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            shell=self.shell,
+        )
+
+    def _command_for(self, board_len):
+        """NN バッファの一辺を board_len にした起動コマンド。19路（既定）なら従来と同じ引数のまま。"""
+        if self.shell or board_len >= self.FULL_BOARD_LEN:
+            return self.command
+        size = f"maxBoardXSizeForNNBuffer={board_len},maxBoardYSizeForNNBuffer={board_len}"
+        return self.command[:-1] + [f"{self.command[-1]},{size}"]  # 末尾は -override-config の値
+
+    def prefer_board_len(self, board_len):
+        """これからの対局に合わせて NN バッファの一辺を切り替える（None = 19路）。今と同じ・準備中なら何もしない。
+
+        新しいプロセスを裏で起動し、準備ができてクエリが1本も無い瞬間に差し替える＝それまでは今のプロセスが答えるので、
+        待ち時間は増えない。探索の条件（visits・スレッド数）は変えない。
+        """
+        if self.shell:  # altcommand は引数を足せない
+            return
+        board_len = min(board_len or self.FULL_BOARD_LEN, self.FULL_BOARD_LEN)
+        with self.thread_lock:
+            if self.katago_process is None or board_len in self._standby_failed:
+                return
+            if board_len == (self._standby_len or self.nn_board_len):
+                return
+            self._cancel_standby()
+            if board_len == self.nn_board_len:
+                return
+            self._standby_len = board_len
+            token = self._standby_token
+        threading.Thread(target=self._prepare_standby, args=(board_len, token), daemon=True).start()
+
+    def _cancel_standby(self):
+        with self.thread_lock:
+            self._standby_token += 1
+            process, self._standby, self._standby_len = self._standby, None, None
+        if process:
+            process.terminate()
+
+    def _prepare_standby(self, board_len, token):
+        process, ready = None, False
+        try:
+            process = self._spawn(self._command_for(board_len))
+            with self.thread_lock:
+                current = token == self._standby_token
+                if current:
+                    self._standby = process
+            if not current:
+                process.terminate()
+                return
+            for line in iter(process.stderr.readline, b""):
+                self.katrain.log(line.decode(errors="ignore").strip(), OUTPUT_KATAGO_STDERR)
+                if token != self._standby_token:
+                    return
+                if self.READY_LINE in line:
+                    ready = True
+                    break
+        except OSError as e:
+            self.katrain.log(f"Exception in preparing KataGo for {board_len}x{board_len}: {e}", OUTPUT_DEBUG)
+        while True:
+            with self.thread_lock:
+                if token != self._standby_token:
+                    return  # 取り消された（プロセスは取り消した側が止めている）
+                if not ready:
+                    self.katrain.log(f"KataGo for {board_len}x{board_len} did not start, keeping the current one", OUTPUT_ERROR)
+                    self._standby_failed = (*self._standby_failed, board_len)
+                    self._cancel_standby()
+                    return
+                if self.katago_process is None:
+                    self._cancel_standby()  # 本体が止まった＝切り替え先も要らない
+                    return
+                if not self.queries and self.write_queue.empty():
+                    old, self.katago_process = self.katago_process, process
+                    self._standby, self._standby_len = None, None
+                    self.nn_board_len = board_len
+                    break
+            time.sleep(0.005)
+        old.terminate()  # 読み取りスレッドは EOF を受けて新しいプロセスを読み始める
+        self.katrain.log(f"KataGo switched to the {board_len}x{board_len} NN buffer", OUTPUT_DEBUG)
+
+    def _grow_board_len(self):
+        """今のバッファに入らない盤のクエリが来た: その場で 19路用のプロセスに替える（起動が済むまでクエリは待つ）。"""
+        with self.thread_lock:
+            if self.nn_board_len >= self.FULL_BOARD_LEN:
+                return  # 別のスレッドが先に替えた
+            standby, standby_len = self._standby, self._standby_len
+            if standby_len == self.FULL_BOARD_LEN and standby and standby.poll() is None:
+                self._standby_token += 1  # 19路用をもう準備している＝起動し直さず、それを使う
+                self._standby = self._standby_len = None
+            else:
+                self._cancel_standby()
+                standby = None
+            self.query_generation += 1
+            self._drain_write_queue()
+            self.queries.clear()
+            self.ponder_query = None
+            self.nn_board_len = self.FULL_BOARD_LEN
+            old = self.katago_process
+            if old is None:
+                if standby:
+                    standby.terminate()
+                return
+            try:
+                self.katago_process = standby or self._spawn(self._command_for(self.nn_board_len))
+            except (FileNotFoundError, PermissionError, OSError) as e:
+                self.on_error(i18n._("Starting Kata failed").format(command=self.command, error=e), code="c")
+                return
+        old.terminate()
 
     def _drain_write_queue(self):
         """Discard queries that the writer has not dequeued."""
@@ -269,6 +387,7 @@ class KataGoEngine(BaseEngine):
             time.sleep(0.1)
 
     def shutdown(self, finish=False):
+        self._cancel_standby()
         process = self.katago_process
         if finish and process:
             self.wait_to_finish()
@@ -398,6 +517,9 @@ class KataGoEngine(BaseEngine):
             with self.thread_lock:  # bookkeeping only -- the blocking write happens outside the lock
                 if generation != self.query_generation:
                     continue
+                process = self.katago_process  # 待っている間に差し替わっていることがある（prefer_board_len）
+                if process is None:
+                    return
                 if "id" not in query:
                     self.query_counter += 1
                     query["id"] = f"QUERY:{str(self.query_counter)}"
@@ -431,6 +553,8 @@ class KataGoEngine(BaseEngine):
                 process.stdin.flush()
             except OSError as e:
                 self.katrain.log(f"Exception in writing to katago: {e}", OUTPUT_DEBUG)
+                if self.katago_process not in (None, process):
+                    continue  # 差し替え前のプロセスへの書き込みだった（中止の指示だけ＝捨ててよい）
                 return
 
     def send_query(self, query, callback, error_callback, next_move=None, node=None):
@@ -476,6 +600,8 @@ class KataGoEngine(BaseEngine):
                 visits = self.config["fast_visits"]
 
         size_x, size_y = analysis_node.board_size
+        if max(size_x, size_y) > self.nn_board_len < self.FULL_BOARD_LEN:
+            self._grow_board_len()
 
         if find_alternatives:
             avoid = [
