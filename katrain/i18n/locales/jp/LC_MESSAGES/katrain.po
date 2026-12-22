@@ -690,7 +690,7 @@ msgid "ai:enigma9plus"
 msgstr "難解＋（9路）"
 
 msgid "aihelp:enigma9plus"
-msgstr "9路盤専用。難解（9路）と同じ選択に 2 つの改良を足した版です（それ以外の挙動は難解と共通で、設定は enigma9plus_* として別々に保存されます）。(1) 罠を探す範囲の拡張（enigma9plus_probe_extra）: 難解は候補手を「損失の安い順に 7 手」しか調べませんが、残りの候補から損失の範囲で等間隔に選んだ手も追加で調べ、同じ予算の中でより大きい罠（相手の期待損失 E が高い手）を比較に乗せます。代金の上限（損失上限・勝率フロア・勝勢時の割引）は変わりません。(2) ΔE 床（enigma9plus_min_delta_e・enigma9plus_cheap_loss）: 外し候補を「E が最善手より明確に大きい手」か「ごく安い手」に絞り、珍しいだけで E を買わない高額な外しを止めます。13路の実対局（難解 13 局 vs 難解＋ 14 局）では、払った損失は 1 手 0.93 → 0.85 目とほぼ同じまま、相手の実損失が 2.25 → 3.23 目に増えました（約 2σ）。9路は難解と交互に 11 局打って差が出ませんでした（候補が少なく、機構がほとんど働きません）。9路以外の盤では常に最善手を打つだけです。humanSL モデル（一般・エンジン設定の human-like model）が必要です。"
+msgstr "9路盤専用。難解（9路）と同じ選択に 2 つの改良を足した版です（それ以外の挙動は難解と共通で、設定は enigma9plus_* として別々に保存されます）。(1) 罠を探す範囲の拡張（enigma9plus_probe_extra）: 難解は候補手を「損失の安い順に 7 手」しか調べませんが、残りの候補から損失の範囲で等間隔に選んだ手も追加で調べ、同じ予算の中でより大きい罠（相手の期待損失 E が高い手）を比較に乗せます。代金の上限（損失上限・勝率フロア・勝勢時の割引）は変わりません。(2) ΔE 床（enigma9plus_min_delta_e・enigma9plus_cheap_loss）: 外し候補を「E が最善手より明確に大きい手」か「ごく安い手」に絞り、珍しいだけで E を買わない高額な外しを止めます。13路の実対局（難解 13 局 vs 難解＋ 14 局）では、払った損失は 1 手 0.93 → 0.85 目とほぼ同じまま、相手の実損失が 2.25 → 3.23 目に増えました（約 2σ）。9路は難解と交互に 11 局打って差が出ませんでした（候補が少なく、機構がほとんど働きません）。(3) 終局レポート（最善手一致率・正確度）を下げる選び方（enigma9plus_target_accuracy・enigma9plus_surplus_trap_max_loss・enigma9plus_forced_hp_guard のどれかを変えると働きます。既定は OFF）: リードの余剰を、相手が正しい受けを見つけにくい罠に使い、最善手になる手番を減らします。選んだ手はもう一度深く読み直します。推奨の組は「こんなときは」の欄を見てください。9路以外の盤では常に最善手を打つだけです。humanSL モデル（一般・エンジン設定の human-like model）が必要です。"
 
 msgid "enigma9plus_max_loss"
 msgstr "[9路＋] 1手あたり損失上限（目）"
@@ -2716,6 +2716,14 @@ msgstr ""
 msgid "aiopt:enigma19plus_forced_hp_guard"
 msgstr ""
 "終局レポート: 本命見送りの上限\n最善手の 9段 humanPolicy がこの値以上の手番では、無条件で差し替えを見送ります（既定 70% で従来と同一）。80%〜95% に上げると、70%〜上限未満の半強制帯で「正しい受けが find<=45%・E が高く（最善手が罠でない手番は E を問わない）・9段が打つ手（>=3%、局所なら >=2%）」を満たす手があるときだけ差し替えます。終局レポート引き下げ（目標正確度・余剰リードの罠上限・この値のどれか）が ON の間は、序盤・中盤・ヨセの自然な手への差し替え（*_natural_loss）もこの値を歯止めにし（最善手の 9段 humanPolicy がこの値未満なら差し替える）、受けを見つけやすい手へは替えません。標準・さらに下げたい場合とも 90% を推奨。"
+
+msgid "aihelptips:enigma9plus"
+msgstr ""
+"【終局レポート（最善手一致率・正確度）を下げる推奨設定】\n"
+"・標準（囲碁クエスト 2500 前後を想定した相手との自己対局 60 局で 50 勝 2 敗 8 引き分け・一致率 50.9%・正確度 72.6） → enigma9plus_target_accuracy = 50／enigma9plus_surplus_trap_max_loss = 6／enigma9plus_forced_hp_guard = 90%。この結果は次の土台の値と組み合わせたものです: enigma9plus_max_loss = 2.0・enigma9plus_large_lead_max_loss = 10.0・enigma9plus_target_score = 1.0・enigma9plus_endgame_move = 34・enigma9plus_unsettled_max = 8・enigma9plus_probe_extra = 8・enigma9plus_gamble_until_move = 12（enigma9plus_gamble_min_winrate = 30%）・enigma9plus_overdraft_deficit = 1.0・enigma9plus_overdraft_answered_max = 99・enigma9plus_overdraft_min_fooled_lead = 1.0・enigma9plus_overdraft_probes = 8\n"
+"・上の 3 項目を変える前は、同じ土台で一致率 64.8%・正確度 73.1（52 勝 3 敗 5 引き分け）でした＝9路では主に一致率が下がり、正確度はほとんど変わりません\n"
+"・相手が強いほど下がりにくくなります（強めの相手: 一致率 53.5%・正確度 78.0、弱めの相手: 50.7%・70.0）。払えるリードが相手のミスから生まれるためです\n"
+"・手が不自然に見える場合（未計測の目安） → enigma9plus_forced_hp_guard を 80%〜85% に下げる／enigma9plus_min_own_hp を 1% に上げる／enigma9plus_surplus_trap_max_loss を 4 に下げる"
 
 msgid "aihelptips:enigma13plus"
 msgstr ""

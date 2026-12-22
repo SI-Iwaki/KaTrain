@@ -466,8 +466,8 @@ AI_OPTION_VALUES = {
     "enigma9_underdog_probes": _ENIGMA_UNDERDOG_PROBES,
     "enigma9_min_own_hp": _ENIGMA_MIN_OWN_HP,
     # ===== Enigma9PlusStrategy（9路専用・難解＋）: enigma9 の候補値をそのまま＋ΔE 床・罠探索の3項目 =====
-    "enigma9plus_max_loss": [0.3, 0.5, 0.8, 1.0, 1.2, 1.5, 1.8],
-    "enigma9plus_large_lead_max_loss": [2.0, 3.0, 4.0, 5.0, 6.0, 8.0],
+    "enigma9plus_max_loss": [0.3, 0.5, 0.8, 1.0, 1.2, 1.5, 1.8, 2.0],
+    "enigma9plus_large_lead_max_loss": [2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0],
     "enigma9plus_min_winrate": [(0.2, "20%"), (0.25, "25%"), (0.3, "30%"), (0.35, "35%"), (0.4, "40%"), (0.5, "50%")],
     "enigma9plus_net_margin": [0.0, 0.2, 0.3, 0.5, 1.0],
     "enigma9plus_target_score": [0.0, 1.0, 2.0, 3.0],
