@@ -7,6 +7,7 @@
 `KaTrainGui` に混ぜて使う。`compact_guard_capture` 以外は Kivy スレッドから呼ぶこと。
 """
 
+import os
 import threading
 import time
 
@@ -30,6 +31,10 @@ from katrain.gui.theme import Theme
 
 TICK_SEC = 0.5
 CAPTURE_GUARD_SETTLE_SEC = 0.05  # 除外を掛けてから次の画面合成に反映されるまで待つ
+# SDL は既定で「窓を前に出しただけのクリック」を捨てる＝対局アプリを触った直後は、小窓のボタンが1回目に必ず空振りする
+CLICK_THROUGH_HINT = "SDL_MOUSE_FOCUS_CLICKTHROUGH"  # SDL がクリックのたびに読むので、動作中でも切り替わる
+REPEAT_PRESS_SEC = 0.6  # 監視ボタンをこの間隔より短く続けて押したら1回とみなす（止めた直後にまた始めない）
+FOCUS_CLICK_SEC = 0.3  # 窓が前に出てからこの時間内のクリックは、前に出すためのクリックとみなす（盤だけ）
 
 
 def strategy_side(players_info):
@@ -48,6 +53,9 @@ class CompactViewMixin:
     _compact_tick_event = None
     _compact_excluded = False
     _compact_exclusion_failed = False
+    _compact_bound = False
+    _compact_focused_at = float("-inf")
+    _compact_pressed_at = float("-inf")
 
     # --- 設定（ui_state/compact: page / report / board / strategy） ---
     def _compact_state(self):
@@ -109,6 +117,7 @@ class CompactViewMixin:
         if self._compact_tick_event is None:
             self._compact_tick_event = Clock.schedule_interval(self._compact_tick, TICK_SEC)
         self._compact_tick()
+        self._compact_accept_first_click(True)
         self.log(f"compact: 小窓（{page}）{rect} アプリ={app} 盤={board}", OUTPUT_INFO)
         if self.game:
             if page == cw.PAGE_REPORT:
@@ -128,6 +137,7 @@ class CompactViewMixin:
             self._compact_tick_event.cancel()
             self._compact_tick_event = None
         self.compact_view = ""
+        self._compact_accept_first_click(False)
         self.compact_screens.current = "gui"
         Window.always_on_top = False
         self._compact_set_excluded(False)
@@ -186,11 +196,17 @@ class CompactViewMixin:
 
     # --- 監視・戦略 ---
     def compact_toggle_watch(self):
+        now = time.monotonic()
+        repeated, self._compact_pressed_at = now - self._compact_pressed_at < REPEAT_PRESS_SEC, now
+        if repeated:
+            return
         if self._spectate_session is not None:
             self("spectate-stop")
             return
-        # 盤の読み取りは時間がかかるので、ホットキーと同じくワーカースレッドで行う
-        threading.Thread(target=self._board_watch_trigger, daemon=True).start()
+        # 盤の読み取りは時間がかかるので、ホットキーと同じくワーカースレッドで行う。
+        # 押したときの表示どおりに動かす（もう始まっている・止まっているなら何もしない）
+        want = "stop" if self.compact_watching else "start"
+        threading.Thread(target=self._board_watch_trigger, args=(want,), daemon=True).start()
 
     def compact_select_strategy(self, subtype):
         """小窓で戦略が選ばれた。AI が居なければ覚えるだけにする（読み込んだ棋譜の続きを AI が打ち始めないように）"""
@@ -298,6 +314,38 @@ class CompactViewMixin:
             return None
         self._compact_remember()
         return self._compact_full
+
+    # --- 1回目のクリック ---
+    def _compact_accept_first_click(self, accept):
+        """小窓の間だけ、対局アプリから移ってきた1回目のクリックを受け取る（全体表示は従来どおり前に出るだけ）"""
+        if accept:
+            os.environ[CLICK_THROUGH_HINT] = "1"
+        else:
+            os.environ.pop(CLICK_THROUGH_HINT, None)
+        if not self._compact_bound:
+            self._compact_bound = True
+            Window.bind(
+                focus=self._compact_on_focus,
+                on_touch_down=self._compact_skip_focus_click,
+                on_touch_move=self._compact_skip_focus_click,
+                on_touch_up=self._compact_skip_focus_click,
+            )
+            self.bind(board_watch_status=self._compact_on_status)
+
+    def _compact_on_focus(self, _window, focused):
+        if focused:
+            self._compact_focused_at = time.monotonic()
+
+    def _compact_skip_focus_click(self, _window, touch):
+        """小窓の盤では、窓を前に出しただけのクリックで石を打たない（True を返すと部品に届かない）"""
+        if self.compact_view == cw.PAGE_BOARD and "compact_skip" not in touch.ud:
+            recent = time.monotonic() - self._compact_focused_at < FOCUS_CLICK_SEC
+            touch.ud["compact_skip"] = recent and self.board_gui.collide_point(*self.board_gui.to_widget(*touch.pos))
+        return bool(touch.ud.get("compact_skip"))
+
+    def _compact_on_status(self, *_args):
+        if self.compact_view:
+            self._compact_tick()  # 監視が始まった・止まった＝ボタンの文字を 0.5 秒待たずに替える
 
     # --- 画面キャプチャからの除外 ---
     def compact_guard_capture(self):

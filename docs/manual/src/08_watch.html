@@ -42,7 +42,7 @@ KaTrain を、監視に必要なものだけの<b>小さい窓</b>に切り替�
 
 <h3 id="watch-overlay">重ね描き（アプリの盤に評価を表示）</h3>
 <p>
-対局アプリの盤の真上に、KaTrain の評価を直接描きます。小窓でグラフを出したままでも、石の生死や候補手の評価が見えます。<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>V</kbd> か小窓の<b>重ね</b>ボタンを押すたびに、<b>なし → 全部 → 地だけ</b>の順に切り替わります。選んだ表示は次回も使われます。盤面監視中と観戦中（自動反映がオンの間）に出ます。
+対局アプリの盤の真上に、KaTrain の評価を直接描きます。小窓でグラフを出したままでも、石の生死や候補手の評価が見えます。<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd> か小窓の<b>重ね</b>ボタンを押すたびに、<b>なし → 全部 → 地だけ</b>の順に切り替わります。選んだ表示は次回も使われます。盤面監視中と観戦中（自動反映がオンの間）に出ます。
 </p>
 <div class="shots">
   <figure class="shot"><img src="img/board_overlay.png" alt="アプリの盤への重ね描き"><figcaption><b>全部。</b>四角が地の見込みと死にそうな石、丸が候補手です。</figcaption></figure>
@@ -128,6 +128,9 @@ KaTrain を、監視に必要なものだけの<b>小さい窓</b>に切り替�
     <tr><td>auto_stop_sec</td><td>300</td><td>対局（KaTrain の手数）がこの秒数進まなければ監視を自動停止する（0 で無効）</td></tr>
     <tr><td>spectate_hotkey</td><td>ctrl+alt+w</td><td>観戦モードのトグル</td></tr>
     <tr><td>spectate_poll_ms</td><td>1000</td><td>観戦モードのポーリング周期</td></tr>
+    <tr><td>view_hotkey</td><td>ctrl+alt+s</td><td>小窓への切り替えと、小窓のページの切り替え</td></tr>
+    <tr><td>overlay</td><td>off</td><td>重ね描きの表示（off＝なし／all＝全部／territory＝地だけ。小窓の「重ね」ボタンと同じ）</td></tr>
+    <tr><td>overlay_hotkey</td><td>ctrl+alt+e</td><td>重ね描きの切り替え。詰碁キャプチャなど他の機能と同じキーにすると登録されず、エラーで知らせる</td></tr>
     <tr><td>highlight_color</td><td>cyan</td><td>輪の色（設定画面のドロップダウンと同じ）</td></tr>
     <tr><td>highlight_difficulty</td><td>false</td><td>輪の色を局面の難しさで塗り分ける（明らか＝緑・難解＝赤・普通＝highlight_color。設定画面の「難易度」チェックと同じ）</td></tr>
     <tr><td>highlight_candidates</td><td>false</td><td>決定手に加えて最善手（最）・第一感（感）・人間らしい手（人）を細い輪と字で示し、決定手が罠なら「罠」と書く（設定画面の「候補」チェックと同じ）</td></tr>

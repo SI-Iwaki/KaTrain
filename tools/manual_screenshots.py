@@ -46,6 +46,7 @@ cfg["general"]["lang"] = "jp"
 cfg["general"]["board_theme"] = "default"
 cfg["game"].update({"size": "19", "komi": 6.5, "handicap": 0, "rules": "japanese"})
 cfg["ui_state"].update({"restoresize": True, "size": [1500, 1000], "left": 40, "top": 40})
+cfg["ui_state"]["compact"] = {"strategy": "ai:enigma19plus"}  # 自分の小窓の大きさ・場所・戦略を画像に持ち込まない（盤は19路）
 cfg["tsumego_capture"]["enabled"] = False  # グローバルホットキーは撮影中に要らない
 cfg["board_watch"]["enabled"] = False
 cfg["tsumego_autoloop"]["enabled"] = False

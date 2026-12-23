@@ -117,7 +117,7 @@
         "spectate_hotkey": "ctrl+alt+w",
         "view_hotkey": "ctrl+alt+s",
         "overlay": "off",
-        "overlay_hotkey": "ctrl+alt+v",
+        "overlay_hotkey": "ctrl+alt+e",
         "spectate_poll_ms": 1000
     },
     "tsumego_autoloop": {

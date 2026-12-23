@@ -624,6 +624,7 @@ class BoardWatcher:
         # ahead でなくなったら None を1回だけ。既定 None＝従来どおり何もしない
         self.on_ahead = on_ahead
         self._ahead_move = None
+        self._reply_due = False  # AI の応手の輪が出ているかもしれない（まだ ahead を見ていない）
         self.settings = settings
         # 低遅延（poll_interval_active_ms）で回す無音状態の集合。既定は in_sync だけ＝対局
         # モードの従来どおり。詰碁は ahead（黒を打ったがまだアプリへタップしていない）が
@@ -687,6 +688,14 @@ class BoardWatcher:
             return
         verdict = reconcile(state, observed)
         self._notify_ahead(state.last_move[:2] if verdict.kind == "ahead" and state.last_move else None)
+        if verdict.kind == "waiting":
+            self._reply_due = True
+        elif self._reply_due and verdict.kind in ("in_sync", "move"):
+            # 輪は着手と同時に出る。監視の次の1周より先にアプリで打たれると ahead を一度も見ないまま一致するので、
+            # ここで消す（消さないと次の手まで古い輪が残る。実測 2026-12-23: 輪から 0.4 秒以内に打った場合）
+            self._reply_due = False
+            if self.on_ahead is not None:
+                self.on_ahead(None)
         if verdict.kind == "swap":
             if self.on_swap is None:
                 verdict = Verdict("mismatch", reason="盤面の差が1手で説明できません")
@@ -745,6 +754,7 @@ class BoardWatcher:
         self._stable_move = None
         self._stable_count = 0
         self._pending = (move[0], move[1], state.move_number, self.clock() + self.settings.inject_timeout_ms / 1000.0)
+        self._reply_due = True
         self._watching()
         self.on_move(move[0], move[1], state.to_play, state.move_number, state.board_size)
 
@@ -800,6 +810,7 @@ class BoardWatcher:
         """ahead の最終手を on_ahead へ。ahead 中は毎周、解消（None）は1回だけ通知する"""
         if move is None and self._ahead_move is None:
             return
+        self._reply_due = False
         self._ahead_move = move
         if self.on_ahead is not None:
             self.on_ahead(move)

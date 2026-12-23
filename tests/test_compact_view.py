@@ -11,6 +11,7 @@ import pytest
 
 from katrain.core.base_katrain import Player
 from katrain.core.constants import PLAYER_AI, PLAYER_HUMAN, PLAYING_NORMAL
+from katrain.gui import compact_view
 from katrain.gui.compact_view import CompactViewMixin, strategy_side
 from katrain.gui.theme import Theme
 from katrain.gui.widgets.compact_panel import REPORT_STATS, report_rows
@@ -33,6 +34,7 @@ class Gui(CompactViewMixin):
     """players_info と設定だけを持つ代役。update_player の呼び出しを記録する"""
 
     compact_view = "report"
+    compact_watching = False
 
     def __init__(self, black, white):
         self.players_info = players(black, white)
@@ -120,6 +122,13 @@ def test_kv_hides_the_full_view_panels_in_the_small_window():
     assert kv.index("<CompactStatCell>:") > kv.index("<TableStatLabel>:") > kv.index("<TableCellLabel>:")
 
 
+def test_watch_buttons_stay_put_when_the_message_grows():
+    """警告が3行に伸びるとボタンが 36px 下へ動き、終局直後の停止が空振りした（2026-12-23）"""
+    kv = read("katrain/gui/widgets/compact_panel.py")
+    bar = kv[kv.index("<CompactBar>:") : kv.index("<CompactPanel>:\n    katrain")]
+    assert bar.index("compact_toggle_watch") < bar.index("    Label:")
+
+
 def test_compact_flag_is_removed_before_kivy_parses_the_arguments():
     main = read("katrain/__main__.py")
     assert main.index('sys.argv.remove("--compact")') < main.index("from kivy")
@@ -141,3 +150,68 @@ def test_i18n_keys_exist(lang):
     assert {"compact:start", "compact:full", "compact:top5", "menu:compact"} <= keys
     for key in keys:
         assert re.search(rf'msgid "{re.escape(key)}"\r?\nmsgstr "(.+)"', po), key
+
+
+# --- 監視ボタンの反応（2026-12-23: 対局アプリを触った直後のクリックが空振りした） ---
+class FakeWindow:
+    def __init__(self):
+        self.bound = {}
+
+    def bind(self, **callbacks):
+        assert not set(callbacks) & set(self.bound)  # 小窓に入るたびに重ねて登録しない
+        self.bound.update(callbacks)
+
+
+def click(gui, pos):
+    touch = SimpleNamespace(pos=pos, ud={})
+    return [gui._compact_skip_focus_click(None, touch) for _ in ("down", "move", "up")]
+
+
+def test_first_click_after_the_game_app_reaches_the_small_window(monkeypatch):
+    monkeypatch.delenv(compact_view.CLICK_THROUGH_HINT, raising=False)
+    monkeypatch.setattr(compact_view, "Window", FakeWindow())
+    gui = Gui("ai:default", None)
+    gui.bind = lambda **_callbacks: None
+    gui._compact_accept_first_click(True)
+    gui._compact_accept_first_click(True)
+    assert os.environ[compact_view.CLICK_THROUGH_HINT] == "1"
+    gui._compact_accept_first_click(False)  # 全体表示では従来どおり
+    assert compact_view.CLICK_THROUGH_HINT not in os.environ
+
+
+def test_the_click_that_raises_the_window_does_not_play_a_stone(monkeypatch):
+    now = [100.0]
+    monkeypatch.setattr(compact_view.time, "monotonic", lambda: now[0])
+    gui = Gui("ai:default", None)
+    gui.board_gui = SimpleNamespace(to_widget=lambda *pos: pos, collide_point=lambda x, y: y < 50)
+    gui._compact_on_focus(None, True)
+    now[0] += 0.05
+    assert click(gui, (10, 10)) == [False] * 3  # レポートのページには石を打つ場所が無い
+    gui.compact_view = "board"
+    assert click(gui, (10, 10)) == [True] * 3  # 盤
+    assert click(gui, (10, 90)) == [False] * 3  # 盤の上のボタン
+    now[0] += 1
+    assert click(gui, (10, 10)) == [False] * 3  # 2回目からは従来どおり打てる
+
+
+def test_watch_button_asks_for_what_it_shows(monkeypatch):
+    calls, now = [], [100.0]
+    monkeypatch.setattr(compact_view.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(
+        compact_view.threading, "Thread", lambda target, args, daemon: SimpleNamespace(start=lambda: target(*args))
+    )
+    gui = Gui("ai:default", None)
+    gui._spectate_session = None
+    gui._board_watch_trigger = calls.append
+    for gui.compact_watching in (False, True):
+        now[0] += 1
+        gui.compact_toggle_watch()
+    assert calls == ["start", "stop"]
+    gui.compact_watching = False  # 止まって表示が変わった
+    for _ in range(3):  # 焦って続けて押しても、また始めない
+        now[0] += 0.4
+        gui.compact_toggle_watch()
+    assert calls == ["start", "stop"]
+    now[0] += 1
+    gui.compact_toggle_watch()
+    assert calls == ["start", "stop", "start"]

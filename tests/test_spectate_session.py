@@ -645,6 +645,25 @@ def test_game_watch_hotkey_ends_spectating_then_starts(h, monkeypatch):
     assert [m[0] for m in h.messages] == ["spectate-stop", "board-watch-start"]
 
 
+def test_watch_button_does_what_it_says(h, monkeypatch):
+    """小窓のボタン: 開始は開始だけ・停止は停止だけ。停止は2秒の間引きに掛からず、止めた直後の開始も待たせない"""
+    monkeypatch.setattr(board_watch, "AppBoardReader", lambda title, sizes: FakeReader(G0))
+    h._board_watch_trigger("stop")
+    assert not h.messages and getattr(h, "_board_watch_last_trigger", 0.0) == 0.0  # 監視していない＝何もしない
+    h.board_watch_status = "bw-warn"  # 前回の警告が残っていても、消すだけで終わらせない
+    h._board_watch_trigger("start")
+    h._board_watch_trigger("start")  # 連打
+    assert [m[0] for m in h.messages] == ["board-watch-start"]
+    stopped = []
+    h._board_watcher, h._board_watch_kind = SimpleNamespace(stop=lambda: stopped.append(True)), "game"
+    h._board_watch_trigger("start")
+    assert not stopped
+    h._board_watch_trigger("stop")  # 開始から2秒たっていない
+    assert stopped and h._board_watcher is None
+    h._board_watch_trigger("start")
+    assert [m[0] for m in h.messages] == ["board-watch-start"] * 2
+
+
 # --- 最終レビュー指摘 ---
 
 

@@ -1439,6 +1439,22 @@ def test_watcher_reports_ahead_move_every_frame_and_clears_once():
     assert h.ahead == [(1, 1), (1, 1), None]  # 解消は1回だけ
 
 
+def test_watcher_clears_the_ring_when_the_reply_is_played_before_the_next_frame():
+    """輪が出てから監視の1周より先にアプリで打たれると ahead を見ないまま一致する。それでも輪を1回だけ消す"""
+    h = AheadHarness()
+    current, before, state = _ahead_case()
+    h.step(before, _state(before, to_play="B", human=False, move_number=4))  # AI の応手待ち
+    assert h.ahead == []
+    h.step(current, state)
+    h.step(current, state)
+    assert h.ahead == [None]
+    # 相手の次の石まで一度に見えた場合も同じ
+    h = AheadHarness()
+    h.step(before, _state(before, to_play="B", human=False, move_number=4))
+    h.step(_grid(["W..", ".B.", "..."]), state)
+    assert h.ahead == [None]
+
+
 def test_watcher_clears_ahead_on_mismatch():
     h = AheadHarness()
     _current, observed, state = _ahead_case()

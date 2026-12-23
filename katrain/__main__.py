@@ -1243,12 +1243,14 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
             specs.append((watch, "board_watch", "spectate_hotkey", "ctrl+alt+w", "_spectate_trigger", (), "観戦モード トグル"))
             # 小窓（compact spec）。s は KEY_SAVE_GAME（ctrl+s）と KEY_ANALYZE_EXTRA_EQUALIZE だが、ctrl+alt+s とは別の組み合わせ
             specs.append((watch, "board_watch", "view_hotkey", "ctrl+alt+s", "_compact_trigger", (), "小窓の切り替え"))
-            # アプリの盤への重ね描き（overlay spec）。v は ctrl+v（棋譜の貼り付け）とは別の組み合わせ
-            specs.append((watch, "board_watch", "overlay_hotkey", "ctrl+alt+v", "_overlay_trigger", (), "重ね描きの切り替え"))
+            # アプリの盤への重ね描き（overlay spec）。e は KEY_ANALYSIS_CONTROLS_HINTS だが ctrl+alt+e とは別の組み合わせ。
+            # ctrl+alt+z/x/c/v は使わない: 詰碁キャプチャをそこへ割り当て直している設定がある（マニュアル 07 の注記）
+            specs.append((watch, "board_watch", "overlay_hotkey", "ctrl+alt+e", "_overlay_trigger", (), "重ね描きの切り替え"))
         if autoloop.get("enabled", False):
             # F キーは使わない（Theme.KEY_* と重なると KaTrain 本体のショートカットが黙って死ぬ）
             specs.append((autoloop, "tsumego_autoloop", "hotkey", "ctrl+alt+a", "_autoloop_trigger", (), "詰碁自動ループ トグル"))
         hotkeys = []
+        taken = {}  # (修飾キー, キー) → 先に登録する機能の名前
         for settings, feature, key, default, handler, args, label in specs:
             spec = settings.get(key, default)
             if not spec:
@@ -1262,6 +1264,15 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
                 mods, vk = self._parse_hotkey(spec)
             except ValueError as e:
                 self.log(f"{feature}: ホットキー設定({key})が不正です: {e}", OUTPUT_ERROR)
+                continue
+            other = taken.setdefault((mods, vk), label)
+            if other != label:
+                # RegisterHotKey の失敗は「他のアプリ」と区別が付かないので、KaTrain の中の重複はここで名指しする
+                self.log(
+                    f"{feature}: ホットキー {spec}（{label}）は KaTrain の「{other}」と同じキーのため登録しません"
+                    f"（config.json の {feature}/{key} を変えてください）",
+                    OUTPUT_ERROR,
+                )
                 continue
             hotkeys.append((self._TSUMEGO_HOTKEY_ID + len(hotkeys), spec, mods, vk, (handler, args), label, feature))
         if not hotkeys:
@@ -1327,7 +1338,7 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
         Clock.schedule_once(lambda _dt: self.compact_toggle_page(), 0)
 
     def _overlay_trigger(self):
-        """重ね描きの切り替え（board_watch/overlay_hotkey・既定 ctrl+alt+v）。ワーカースレッドなので Kivy スレッドへ回す"""
+        """重ね描きの切り替え（board_watch/overlay_hotkey・既定 ctrl+alt+e）。ワーカースレッドなので Kivy スレッドへ回す"""
         Clock.schedule_once(lambda _dt: self.overlay_cycle(), 0)
 
     def _tsumego_capture_trigger(self, black_to_attack=None, frameless=False, force=False):
@@ -2125,17 +2136,22 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
         if getattr(watch_game, "tsumego_book_entry", None) is None:
             self._tsumego_message("白番の自動反映を開始しました", kind="info")
 
-    def _board_watch_trigger(self):
-        """ctrl+alt+d のワーカースレッド。OFF なら認識してから開始、ON なら停止する"""
+    def _board_watch_trigger(self, want=None):
+        """ctrl+alt+d のワーカースレッド。OFF なら認識してから開始、ON なら停止する。
+
+        want="start"/"stop" は小窓のボタン＝表示どおりの動作だけをする。停止は連打の間引き（2秒）に掛けない
+        """
         from katrain.core.board_watch import AppBoardReader, confirmed_near_color, watch_toggle_action
 
         now = time.time()
-        if now - getattr(self, "_board_watch_last_trigger", 0.0) < 2.0:
+        watcher = getattr(self, "_board_watcher", None)
+        if want is not None and (watcher is not None) != (want == "stop"):
+            return  # もうその状態になっている
+        if want != "stop" and now - getattr(self, "_board_watch_last_trigger", 0.0) < 2.0:
             return
-        self._board_watch_last_trigger = now
+        self._board_watch_last_trigger = 0.0 if want == "stop" else now  # ボタンで止めた直後の開始は待たせない
         if getattr(self, "_board_watch_busy", False):
             return
-        watcher = getattr(self, "_board_watcher", None)
         spectating = getattr(self, "_spectate_session", None) is not None
         if spectating:
             # 観戦中は観戦を終えてから対局監視を始める（spectate spec §5.3）。終了はこのあと投げる board-watch-start
@@ -2143,7 +2159,8 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
             self("spectate-stop")
         # 自動停止のお知らせ（STATUS_IDLE）は下の「バナーだけ消す」に落とさず、そのまま再開する
         # （お知らせが「ホットキーで再開」と案内している＝watch_toggle_action）
-        if not spectating and watch_toggle_action(watcher is not None, self.board_watch_status) != "start":
+        # 「監視を開始」ボタンは、前回の警告が残っていても消すだけで終わらせず開始する
+        if want != "start" and not spectating and watch_toggle_action(watcher is not None, self.board_watch_status) != "start":
             # watcher が None でも banner が残っていることがある（認識失敗・AI判定不成立・
             # SGF解析失敗の3経路は watcher を作らず warn を出して return するため、次のトグルは
             # ここではなく START 分岐に落ちてバナーが一生消えなかった＝Finding A）。

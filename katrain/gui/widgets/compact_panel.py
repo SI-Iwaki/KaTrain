@@ -155,22 +155,7 @@ Builder.load_string("""
     padding: [dp(3), dp(3), dp(3), 0]
     katrain: app.gui
     status: root.katrain.board_watch_status if root.katrain else ''
-    # 監視の状態と警告。長い警告は省略せず折り返す（小窓ではここが唯一の知らせ）
-    Label:
-        size_hint_y: None
-        height: self.texture_size[1] + dp(6)
-        text_size: self.width - dp(8), None
-        font_name: i18n.font_name
-        font_size: sp(12)
-        halign: 'center'
-        color: Theme.TSUMEGO_BOOK_BANNER_TEXT_COLOR if root.status else Theme.TEXT_COLOR
-        text: cjk_wrap_friendly((root.katrain.board_watch_detail if root.status else '') or root.katrain.compact_note or i18n._('compact:idle')) if root.katrain else ''
-        canvas.before:
-            Color:
-                rgba: Theme.TSUMEGO_BOOK_BANNER_COLORS.get(root.status, Theme.BOX_BACKGROUND_COLOR)
-            Rectangle:
-                pos: self.pos
-                size: self.size
+    # ボタンは必ずいちばん上。下の文は行数が変わるので、上に置くとボタンの位置が動いてクリックが外れる
     BoxLayout:
         size_hint_y: None
         height: dp(26)
@@ -187,6 +172,22 @@ Builder.load_string("""
         CompactButton:
             text: i18n._('compact:full')
             on_left_press: root.katrain.compact_exit()
+    # 監視の状態と警告。長い警告は省略せず折り返す（小窓ではここが唯一の知らせ）
+    Label:
+        size_hint_y: None
+        height: self.texture_size[1] + dp(6)
+        text_size: self.width - dp(8), None
+        font_name: i18n.font_name
+        font_size: sp(12)
+        halign: 'center'
+        color: Theme.TSUMEGO_BOOK_BANNER_TEXT_COLOR if root.status else Theme.TEXT_COLOR
+        text: cjk_wrap_friendly((root.katrain.board_watch_detail if root.status else '') or root.katrain.compact_note or i18n._('compact:idle')) if root.katrain else ''
+        canvas.before:
+            Color:
+                rgba: Theme.TSUMEGO_BOOK_BANNER_COLORS.get(root.status, Theme.BOX_BACKGROUND_COLOR)
+            Rectangle:
+                pos: self.pos
+                size: self.size
 
 <CompactPanel>:
     katrain: app.gui
