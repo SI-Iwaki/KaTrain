@@ -3,6 +3,7 @@
 使い方: python value13.py <13路の対局ログ> ...
 合格の条件（測る前に決めた）: 向きをそろえた 19 と 13 の差の平均が、向きの乱数だけによる差の 1/5 以下・リードの差の偏りが 0.01 目以下。
 """
+
 import json, os, random, re, statistics as st, subprocess, sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "enigma9-speed"))
@@ -21,7 +22,11 @@ random.Random(1).shuffle(pos)
 pos = pos[:300]
 print("positions", len(pos), "moves min/median/max", min(map(len, pos)), st.median(map(len, pos)), max(map(len, pos)))
 B13 = "maxBoardXSizeForNNBuffer=13,maxBoardYSizeForNNBuffer=13"
-vram = lambda: int(subprocess.run(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"], capture_output=True, text=True).stdout)
+vram = lambda: int(
+    subprocess.run(
+        ["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"], capture_output=True, text=True
+    ).stdout
+)
 
 
 def run(override, search=0):
@@ -40,8 +45,16 @@ def run(override, search=0):
 def report(tag, x, y):
     lead = [q["rootInfo"]["rawLead"] - p["rootInfo"]["rawLead"] for p, q in zip(x[0], y[0])]
     p99 = lambda v: sorted(v)[int(len(v) * 0.99)]
-    print(f"{tag}: lead signed {st.mean(lead):+.4f} abs {st.mean(map(abs, lead)):.4f} p99 {p99(list(map(abs, lead))):.4f}", end="")
-    for name, i, key in (("winrate", 0, None), ("policy", 0, "policy"), ("humanPolicy", 1, "humanPolicy"), ("ownership", 0, "ownership")):
+    print(
+        f"{tag}: lead signed {st.mean(lead):+.4f} abs {st.mean(map(abs, lead)):.4f} p99 {p99(list(map(abs, lead))):.4f}",
+        end="",
+    )
+    for name, i, key in (
+        ("winrate", 0, None),
+        ("policy", 0, "policy"),
+        ("humanPolicy", 1, "humanPolicy"),
+        ("ownership", 0, "ownership"),
+    ):
         if key is None:
             d = [abs(p["rootInfo"]["rawWinrate"] - q["rootInfo"]["rawWinrate"]) for p, q in zip(x[i], y[i])]
         else:  # 1 局面の中で最も違う点

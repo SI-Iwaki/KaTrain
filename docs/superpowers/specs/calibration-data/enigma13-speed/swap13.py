@@ -1,4 +1,5 @@
 """本物の KataGo で 19 -> 13 -> 9 -> 13 -> 19 の切り替えを確かめる。使い方: python swap13.py"""
+
 import os, subprocess, sys, time
 
 os.environ["KIVY_NO_ARGS"] = "1"
@@ -10,8 +11,14 @@ from katrain_debug.katrain_stub import KaTrainStub
 stub = KaTrainStub(os.path.expanduser("~/.katrain/config.json"), debug_level=0, quiet=True)
 errs = []
 stub.log = lambda m, level=0: errs.append(m) if level == -1 else None
-nproc = lambda: subprocess.run(["tasklist", "/fi", "imagename eq katago.exe", "/nh"], capture_output=True).stdout.count(b"katago.exe")
-vram = lambda: int(subprocess.run(["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"], capture_output=True, text=True).stdout)
+nproc = lambda: subprocess.run(["tasklist", "/fi", "imagename eq katago.exe", "/nh"], capture_output=True).stdout.count(
+    b"katago.exe"
+)
+vram = lambda: int(
+    subprocess.run(
+        ["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"], capture_output=True, text=True
+    ).stdout
+)
 base, base_n = vram(), nproc()
 E = KataGoEngine(stub, stub.config("engine"))
 
