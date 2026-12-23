@@ -1,268 +1,121 @@
 # CLAUDE.md
 
-## 概要
+KaTrain v1.17.1.1 の個人用改修版（囲碁AI学習ツール）。Python 3.12 / Kivy / KataGo v1.18.2（CUDA）。
+今の重点は、AI戦略「難解＋」（`ai:enigma9plus` / `ai:enigma13plus` / `ai:enigma19plus`）の強化。
 
-KaTrain v1.17.1.1 修正版。囲碁AI学習ツール。
+## 難解＋の目標（2026-12時点）
 
-- 上流リポジトリ: https://github.com/sanderland/katrain
-- 上流との同期: git remote `upstream`（`git fetch upstream --tags`。fork は git 履歴を共有しないので merge も cherry-pick もできない＝差分を読んで手で移植する）。2026-09-04 に v1.20.0 までの修正を移植済み。移植した／しなかったものの一覧と、同日のエンジン切替（v1.18.2 CUDA＋transformer b10c384）・詰碁再校正の経緯は `.claude/rules/environment.md`
-- ランタイム設定: `C:\Users\iwaki\.katrain\`
+- 自分の最善手一致率と正確度を下げる。相手が間違えやすい罠の鋭さは保つ。
+- 勝率は保つ範囲を決めてある: 13路・19路は6〜7割で、9段相手に全勝させない。9路は囲碁クエスト2500相当の相手に7〜8割。
+- 勝率を上げること自体は目標ではない。不自然に大差で負ける碁は減らす。
+- 明らかに人間らしくない手で一致率を稼がない。
 
-主な改修は3系統。該当 rules は `paths:` frontmatter で対象ファイルに触れた時点でロードされる（**コンテキストに無ければ着手前に Read**＝「開発ワークフロー」節参照）:
+## 任せる範囲
 
-| 系統 | 内容 | 触る前に読む |
-|---|---|---|
-| Human-like AI 戦略 | 悪手フィルタに加え、力戦派 / 攻城 / 狩猟 / 一致率低減 / 持碁 / 一致率追随（9路）/ 難解（9・13・19路）/ 難解＋（9・13・19路＝罠探索の拡張＋ΔE 床の改良版・`EnigmaPlusMixin`）/ 擬態（13路＝相手より低い一致率で勝つ・`Mimic13Strategy`）/ 一致率ひかえめ（旧名 韜晦・9・13・19路＝勝ち優先で自分の一致率を絶対目標まで下げる・序盤の窓を難解＋に任せる研究外しの層〈既定 OFF〉つき・`Veil9Strategy`） | `.claude/rules/ai-strategies.md`（設計と実測）<br>`.claude/rules/ai-parameters.md`（全パラメータ値）<br>`.claude/rules/ai-humanstyle.md`（フィルタ実装） |
-| 詰碁 | 画面キャプチャ→盤面認識→枠→着手選択 `ai:tsumego`→死活ソルバ（Rust df-pn）→回答帳 | `.claude/rules/tsumego.md`（設計と落とし穴）<br>`.claude/rules/tsumego-parameters.md`（パラメータ値） |
-| 盤面監視 | `board_watch.py`: BlueStacks 上の対局アプリ（黄盤＝囲碁クエスト系／明るい木目盤／野狐囲碁の PC 版・スマホ版）の着手を検出して人間側の手として片方向注入（トグル `ctrl+alt+d`）。AI の色の自動判定と連続対局、AI の着手をアプリ盤の真上に示す輪（`screen_marker.py`・難易度の色分けは `move_difficulty.py`・最善手／第一感／人間らしい手／罠かどうかを輪の中の字で並べる複数候補の表示と、表示した候補をアプリで打ったときの決定手の差し替えは `move_candidates.py`）、交点へのカーソル移動（`screen_cursor.py`・クリックはしない）、5分進まなければ自動停止 ／ `tsumego_autoloop.py`: 詰碁の自動ループ（ADB でアプリを操作。トグルは `ctrl+alt+a`。spec `2026-08-23-tsumego-autoloop-design.md`） ／ 観戦モード: 黒白とも画面から来る対局（プロの対局など）を取り込んで分析するだけ（`board_spectate.py`・トグル `ctrl+alt+w`・spec `2026-11-15-spectate-watch-design.md`） ／ 小窓: 対局アプリと並べるための小さい表示（グラフ＋レポート ⇔ 盤・`ctrl+alt+s`・`--compact` 起動・spec `2026-12-22-compact-window-design.md`） ／ 重ね描き: アプリの盤の真上に地の見込み・死に石・候補手の損失を描く（`board_overlay.py`・`ctrl+alt+e`・既定 OFF・spec `2026-12-22-board-overlay-design.md`） | `.claude/rules/board-watch.md`（機能の全体像と設定キー）<br>`docs/superpowers/specs/2026-08-18-board-watch-design.md` |
+確認なしで進めてよい: 調査、実装、関連テスト、記録の更新、`master` へのコミット。
 
-## 盤面テーマ（盤・碁石のデザイン）
+次の4つは、内容を示して先に聞く:
 
-設定 →「盤面テーマ」のドロップダウンで切り替える（`general/board_theme`、既定 `default`）。
-テーマ = 1ディレクトリで、中の `theme*.json` が `katrain/gui/theme.py` の `Theme` 属性を
-上書きし、同名の画像（`board.png` / `B_stone.png` / `W_stone.png` 等）がそのまま差し替わる。
+- プッシュ
+- `C:\Users\iwaki\.katrain\config.json`（ユーザーのKaTrain設定）の変更
+- AIの打ち方の既定値の変更。新しい機能を既定OFFで足すのは聞かなくてよい
+- ファイルの削除（その作業中に自分で作った一時ファイルは除く）
 
-- 同梱: `katrain/themes/<名前>/`（上流 https://github.com/sanderland/katrain の themes/ 由来。出典は同 README）
-- ユーザー追加: `~/.katrain/themes/<名前>/` に同じ構成で置くと一覧に出る
-- 適用順は デフォルト → `~/.katrain/theme*.json`（従来からのベタ置き＝常時適用）→ **選択テーマ**。
-  画像の探索順も同じ向き（`resource_find` は `reversed(resource_paths)` を走るので後勝ち）
+頼まれたことだけを行う。ほかに直したい点を見つけたら、手を付けずに最後に挙げる。
 
-**即時反映されるのは盤の描画だけ**（盤テクスチャ・碁石・線・星・評価ドット・地合い・最善手マーク＝
-すべて描画時に `Theme.` を読む）。`.kv` に焼かれる右パネル背景色・フォント・グラフ背景は再起動が要る。
+## 進め方
 
-やってはいけないこと:
+- 目標と守る条件が分かれば、手順は自分で決める。
+- Geminiなど他のAIの案や指摘は、コードと実測で確かめてから採否を決める。違うと思ったら根拠を添えて言う。
+- 普通のコード修正では、変更に関係するテストを1回通す。全体のテストは、広い範囲に影響する変更の最後に1回。通ったテストの再実行や、頼まれていない速度比較はしない。
+- 再現しにくい不具合と、KataGoへの問い合わせや着手選択を変える改修は、必要なだけ確かめる。
+- 無関係に見える失敗は、メモリにある既知の失敗と照合する。
 
-- **`Theme` への setattr を巻き戻さずにテーマを重ねない** — 起動時1回の一方向適用だったものを
-  切り替え可能にしたので、前のテーマが書いたキーを覚えて（`_applied_keys`）デフォルトへ戻してから
-  次を適用する。戻さないと「default に戻したのに milos の盤が残る」になる
-- **探索パスを触ったあとに `Cache.remove("kv.resourcefind")` を忘れない** — `resource_find` は
-  結果を60秒キャッシュするので、パスだけ差し替えても古いファイルが返る
-- **`cached_texture` のキャッシュ破棄も要る**（`clear_texture_cache`）— パスが変わっても
-  同じ名前で以前のテクスチャを返し続ける
+## 戦略の計測（段階式）
 
-## 技術スタック
+通常の修正と違い、戦略の比較では新旧の比較と繰り返しの計測が必要になる。手順の詳細は `/enigma-measure`。
 
-- **言語**: Python 3.12
-- **GUI**: Kivy
-- **AIエンジン**: KataGo v1.18.2（CUDA 13.2＋cuDNN 9.24 版・`~/.katrain/katago-v1.18.2-cuda/`）＋ transformer ネット `b10c384h6nbttflrs`（2026-09-04 に v1.16.4 TensorRT＋b18 から切替。A/B の記録は `docs/superpowers/specs/calibration-data/engine-ab/`。**詰碁は同日に再校正済み（engine-ab results §8）: AA@6 はコウ検出器の修正で回復、残る既知失敗は F2@4〈ネットの読み〉と O@0 の揺れ〈1〜2/3〉、改修後の E2E ベースライン 25〜27/29**。旧構成は `~/.katrain/katago.exe`＋`katrain/models/kata1-b18…` と `config.json.bak-20260904-pre-cuda` に残してある）
-- **GPU**: NVIDIA GeForce RTX 3080
-- **ビルド**: hatchling / uv
+1. 同じ局面での比較か、少ない対局数で当たりを見る。この段階では「効果あり」と言わない。
+2. 見込みのある案だけ、自己対局を20ペア以上で測る。`--batch` の比較は3回の平均を取る。
+3. 最後はユーザーの実対局で確かめる。
 
-## KataGo 解析結果の扱い（必読）
+判断を誤らないための決まり:
 
-- **winrate は常に黒視点**: `engine.py` の `override_settings` で `reportAnalysisWinratesAs = "BLACK"` ハードコード。打つ側視点にするには `wr if player=="B" else (1-wr)` で変換
-- **`parent_node.winrate` と `cands[0]["winrate"]` は別物**: 前者は `analysis["root"]["winrate"]`（手を打つ前の勝率）、後者は最善手を打った後の勝率。「現在の局面の勝率」を取るなら前者
-- **`pointsLost` は符号あり**: 負値 = KataGo 予想より良い手。ユーザー向けには `max(0, pointsLost)` でクランプ、メトリック計算には生の値を使う
-- **`request_analysis` に `next_move` を渡すと ownership が強制 OFF になる**: `engine.py` の `ownership = ... and not next_move` / `"includeOwnership": ownership and not next_move` で、呼び出し側が明示的に `ownership=True` を渡しても無効化される。ownership が要る子局面は、使い捨ての複製ゲームで実ノードを作って撃つ（`ai.tsumego_simulation_game` / `Game._region_prefetch_sim`）
-- **KataGo の NN キャッシュは ownerMap の有無を区別する**: ownership なしで温めたエントリは ownership 付きクエリで全ミスになる（実測 2026-08-01: ownership なしで先読みした直後の実クエリ 2.70秒＝コールド 2.69秒と同一、ownership を揃えると 0.10秒）。キャッシュ温め目的のクエリは実クエリと ownership を必ず揃えること
+- 失敗していた例の回復だけでなく、成功していた例が壊れた割合も測り、差し引きで決める。
+- 測る前に、両方の条件が本当に違う設定で走ることを、設定を読む側のコードで確かめる。
+- 一致率だけで良し悪しを決めない。実損失、勝率、正確度と並べて読む。
+- 1局の結果から「この場面には候補がない」と一般化しない。
+- 計測やログを足す前に、既存のデータが答えていないか、答えが出たら何を変えるのかを確かめる。
+- 自己対局は、ユーザーがKaTrainで対局している間は走らせない（GPUを取り合う）。
 
-## ディレクトリ構造
+## 報告の仕方
 
-```
-katrain/
-  core/               -- コアロジック（主要ファイルのみ記載）
-    ai.py             -- AI着手生成（改修クラス: HumanStyle / Fighting / Siege / Hunt / HuntDivergence / Divergence /
-                         Jigo / Jigo9 / Parity9 / Enigma9 / Enigma13 / Enigma19 / EnigmaPlusMixin（Enigma9Plus / Enigma13Plus / Enigma19Plus） / Mimic13 / Veil9（Veil13 / Veil19） / TsumegoOwnership / TsumegoSolver）
-    constants.py      -- 定数、AI設定ウィジェット定義（AI_OPTION_VALUES）
-    engine.py         -- KataGoエンジン管理
-    game.py           -- ゲーム状態管理
-    game_node.py      -- 棋譜ノード
-    sgf_parser.py     -- SGFパーサ
-    base_katrain.py   -- 設定管理・アプリベース
-    board_watch.py    -- 対局盤面の監視モード（アプリ側の着手を検出し人間側の手として注入。トグル ctrl+alt+d）
-    compact_window.py -- 小窓の配置計算と Win32（spec 2026-12-22-compact-window-design.md。Kivy 非依存）
-    board_overlay.py  -- アプリの盤への重ね描き（地の見込み・死に石・候補手の損失。印の決定・描画・窓。Kivy 非依存）
-    board_spectate.py -- 観戦モード（黒白とも画面から来る対局を取り込んで分析。同期判定・取り込み・対局情報。トグル ctrl+alt+w）
-    screen_ocr.py     -- Windows 標準 OCR（screen_ocr.ps1）で野狐のパネルからコミ・アゲハマを読む（観戦の開始時と再取り込み時のみ）
-    screen_marker.py  -- 対局監視で AI の着手をアプリ盤の真上に輪で示す（Win32 の最前面・クリック透過窓。Kivy 非依存）
-    screen_cursor.py  -- 対局監視で AI の着手の交点へマウスカーソルを運ぶ（SetCursorPos のみ・クリックしない。Kivy 非依存）
-    tsumego_autoloop.py  -- 詰碁の自動ループ（ADB 操作・正誤検知・ヒント歩きで回答帳へ自動収穫・台帳 ~/.katrain/tsumego_ledger.jsonl。トグル ctrl+alt+a）
-    tsumego_capture.py   -- 詰碁アプリ画面キャプチャ→盤面認識→SGF化（Kivy非依存、CLI: python -m katrain.core.tsumego_capture）
-    tsumego_problem.py   -- 死活ソルバの問題抽出（region閉包・型判定。KataGo/Kivy非依存）
-    tsumego_solver/      -- 死活ソルバ本体（model/board/reference=Python参照実装、native=Rustカーネルctypesラッパ+DLL）
-    tsumego_solver_api.py -- ソルバセッション（§9.1照会プロトコル・コウ禁回避・再抽出・投機・永続キャッシュ）
-    tsumego_answer_book.py -- 回答帳（正解手順の記録と、盤の8対称キーで一致する再出題の0秒再生）
-    log_archive.py    -- 30日より古い詰碁ログを logs/archive/tsumego_YYYYMM.zip へ畳む
-    opening_fast.py   -- 難解＋19路の「序盤を速く打つ」の窓の判定と探索数（ai.py と game.py が共有）
-    move_difficulty.py -- 盤面監視の輪の難易度判定（明らか／普通／難解）
-    move_candidates.py -- 盤面監視の複数候補の表示（最＝最善手／感＝第一感／人＝人間らしい手／全／罠）と差し替え対象の判定
-    ...               -- utils.py, lang.py, contribute_engine.py, tsumego_frame.py 等
-  gui/                -- Kivy GUIウィジェット
-    compact_view.py   -- 小窓の切り替え（ctrl+alt+s・`python -m katrain --compact`）。中身は widgets/compact_panel.py
-    overlay_view.py   -- 重ね描きと KaTrain のつなぎ（ctrl+alt+e・設定 board_watch/overlay）
-    theme_manager.py  -- 盤面テーマ（盤・碁石）の一覧と切り替え（設定 general/board_theme）
-    ai_help.py        -- AI設定画面の説明欄（概要＋「■ 英語キー（日本語名）［既定］: 解説」の一覧。訳文は .po の aiopt:<key>）
-  themes/             -- 同梱の盤面テーマ（koast / lizzie / milos。1テーマ=1ディレクトリ）
-  config.json         -- パッケージ同梱のデフォルト設定
-  i18n/               -- 多言語リソース
-native/tsumego/       -- 死活ソルバの Rust カーネル（DFS+df-pn。ビルド: cargo build --release --target x86_64-pc-windows-gnu → katrain/core/tsumego_solver/katrain_tsumego.dll へコピー）
-tests/                -- テスト
-tools/                -- compile_mo.py（.po→.mo）/ build_manual.py / manual_screenshots.py / grep_tsumego_logs.py / warm_katago_sac.ps1
-katrain_debug/        -- 戦略デバッグCLIツール（KaTrain本体と独立）
-  cli.py              -- argparseエントリポイント
-  runner.py           -- SGF→局面構築→戦略実行パイプライン（単一局面）
-  batch_eval.py       -- 1局通しバッチ評価（AI一致率・損失算出）
-  katrain_stub.py     -- Kivy依存なしのKaTrainスタブ
-  selfplay.py         -- 自己対局ハーネスの CLI（run / calibrate / summarize / report-sgf）
-  selfplay_game.py    -- 1局（本物の Game・generate_ai_move の写し・本物の game_report・WATCH/STRICT）
-  selfplay_opponent.py -- 相手ボット（humanSL 1visit のサンプラー）と待ちループ
-  selfplay_hooks.py   -- hp 監査（--hp-audit）と影判定（--shadow）
-  selfplay_run.py     -- 実行計画・出力ディレクトリ・再開・要約・校正の集計
-  selfplay_stats.py   -- 純関数（日程・投了・WATCH 木・1局/アームの要約・統計）
-```
+- 日本語で短く書く。結論、数字の意味、次に決めることの順。
+- 専門用語や内部の名前は、初めて出すときに一言で説明する。
+- 確かめたことと推測を分ける。未計測のものは未計測と書く。
+- Gemini向けの文章は、設計の相談が要るときか頼まれたときだけ、コピーできるブロックで付ける。
 
-**利用者向けマニュアル**: `docs/manual/index.html`（ブラウザで開く。本文は `docs/manual/src/*.html`、`python tools/build_manual.py` で連結、スクショは `python tools/manual_screenshots.py` で KaTrain を起動して自動撮影＝spec `2026-08-29-user-manual-design.md`）。戦略・設定を変えたらここも更新する
-
-**設計・実測の一次記録**: `docs/superpowers/specs/`。索引は `docs/superpowers/specs/INDEX.md`（実装済み／REJECT／未実装の別つき）。**大きい spec は全読みせず Grep で該当節だけ引く**（最大は詰碁の ownership 199KB / solver 150KB）
-
-**校正・ベースラインデータ**: `docs/superpowers/specs/calibration-data/<機能名>/` のサブディレクトリに機能別で格納。命名規則: `<モード>-vs-<相手>-<YYYYMMDD>[-<色>].sgf`、結果は `<機能>-results-<YYYYMMDD>.md`。既存 SGF は `clean_sgf_main_line.py` で main-line 化してから使う
-
-**ランタイム設定ファイル**（`C:\Users\iwaki\.katrain\`）:
-- `config.json` — KaTrain全体の設定（エンジンパス、モデルパス、AI設定等）
-- `analysis_config.cfg` — **エンジンには参照されていない**（実測 2026-08-03）。`engine.py` の `cfg = find_package_resource(config["config"])` は `config.json` の `engine.config`（値=`"katrain/KataGo/analysis_config.cfg"`）をパッケージ相対パスとして解決するため、実際にエンジンへ渡されるのは**パッケージ同梱** `katrain/KataGo/analysis_config.cfg`（git管理・実効 `numAnalysisThreads=12`）。`-override-config` で上書きされるのは `homeDataDir` キーのみ。このファイルを編集しても効果がない
-- `katago.exe` — 旧 KataGo v1.16.4 TensorRT 版（2026-09-04 まで本番）。本番は `katago-v1.18.2-cuda/katago.exe`（CUDA 版・DLL は pip の NVIDIA ホイール由来）。`katago-v1.18.1-trt/`（TRT 10.9）・`katago-v1.18.1-trt1016/`（TRT 10.16.1）は A/B 用に残置。`config_ab_*.json` は腕の設定
-- `b18c384nbt-humanv0.bin.gz` — humanSLモデル（`config.json`の`humanlike_model`が空だとhumanSLProfile系の全戦略が動作しない）
-
-## 起動・デバッグ
+## 起動とテスト
 
 ```bash
-cd C:\Users\iwaki\Documents\katrain-1.17.1.1\katrain-1.17.1.1
-uv sync          # 依存パッケージのインストール
-python -m katrain
+python -m katrain                 # 起動（小窓は --compact）
+pytest tests/<対象>.py             # humanSLモデルが無い環境では tests/test_ai.py を除く
+python tools/compile_mo.py        # .po を変えたら必ず実行する
+python tools/build_manual.py      # docs/manual/src を変えたら実行する
+# 1局面だけ戦略を動かす（対局は不要）
+python -m katrain_debug --sgf FILE --move N --strategy enigma13plus --output json
+# 自己対局で2条件を比べる
+python -m katrain_debug.selfplay run --arm A=enigma13plus --arm B=enigma13plus:KEY=VAL --size 13 --pairs 20 --label NAME
 ```
 
-**起動が `[WinError 4551] アプリケーション制御ポリシーによってこのファイルがブロックされました` で失敗したら**: Smart App Control（SAC）が未署名の katago を止めている。2026-11-13 にユーザーが SAC をオフにしたので、まず `HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy` の `VerifiedAndReputablePolicyState` が 1 に戻っていないかを見る。SAC オン時の仕組み（許可の約24時間の期限）と切り分け手順は `.claude/rules/environment.md`。CLAUDE.md 内の `cargo` の `os error 4551` も同じ SAC が原因
+- 起動が WinError 4551 で失敗したら `.claude/rules/environment.md` を読む。
+- 詳しいログは、ユーザー設定の `debug_level` を1にすると出る。
 
-テスト: `pytest`（SGFパーサ、盤面ロジック、AI着手生成のユニットテスト）。AI系テスト（`test_ai.py`）はhumanSLモデルが必要なため、モデル未配置の環境では `pytest --ignore=tests/test_ai.py` で除外する
+## KataGoの値の読み方
 
-フォーマッタ: `black katrain/`（line-length=120、設定は`pyproject.toml`）
+- `winrate` は常に黒から見た値。白番なら `1 - winrate`。
+- `parent_node.winrate` は打つ前、`cands[0]["winrate"]` は最善手を打った後の値。
+- `pointsLost` は負にもなる。表示では0未満を0にし、計算では生の値を使う。
+- 候補の損失は通常解析（`cn.candidate_moves`）で測る。`wideRootNoise=0` の結果や、humanSL付きの問い合わせの `scoreLead` は使わない。
+- 読む量は `request_analysis(..., visits=N)` で変える。`extra_settings` の `maxVisits` は効かない。
+- `next_move` を渡すと ownership は出ない。先読みの問い合わせは、本番と ownership の有無をそろえる。
+- 独立した問い合わせは、まとめて発行してから待つ。
 
-デバッグ: `C:\Users\iwaki\.katrain\config.json` の `"debug_level": 0` → `1` に変更して起動。確認後 `0` に戻す。
+## 設定ファイル
 
-**ログファイル**（`C:\Users\iwaki\.katrain\logs\`）: 詰碁は**1問1ファイル**（`tsumego_<日付>_<時刻>.log`）。キャプチャの先頭で開くので、認識盤面（黒/白の GTP 座標）・抽出・出題前の検算・枠の採否・各手の判定が1ファイルに揃う＝**不具合報告はこのファイルを見れば再現できる**（ターミナルからコピーする必要はない）。`debug_level` 0 でも作られる（0 は INFO 行のみ、1 でエンジンのクエリまで）。対局は従来どおり `game_<日付>_<時刻>.log`（20手未満は無効試合として削除）。保持数は種別ごとに独立（詰碁30本・対局40本＝`base_katrain.KaTrainBase.LOG_KINDS`）で古い順に自動削除。ただし**回答帳に記録した問題のログは保護されて自動削除されない**（`keep_current_log`＝`<ログ名>.log.keep` マーカーを隣に置き、ローテーションは保護済みを本数からも除外する。回答帳には誤答した問題だけでなく「解析が長かったので次から即答させたい正解済みの問題」も入るので、保護は正解／誤答で区別せず記録した全問に掛かる）。ログ側には**回答帳キー**（`tsumego_capture: 回答帳キー <sha1>`）と komi/ko/margin/black_to_attack/枠なし指定が出るので、`~/.katrain/tsumego_answers.json` の entry（`canonical_black`/`canonical_white`/`lines`）と join して「回答帳なしで出題し直し、記録手順と突き合わせる」オフライン検証ができる。spec 追記11・回答帳 spec 追記3
+- 設定キーを足すときは `katrain/config.json` と `katrain/core/constants.py` に入れ、ユーザー設定に足す内容を示して確認を取る。ユーザー設定に無いキーはGUIに出ない。
+- ユーザー設定は、KaTrainが起動していないときに変え、変えた後に読み直す（起動中の変更は終了時に消える）。
+- エンジンが読むのは `katrain/KataGo/analysis_config.cfg`。`~/.katrain/analysis_config.cfg` を変えても効かない。エンジン設定と `katago.exe` は、頼まれない限り変えない。
+- 値を変えたら、対応する参照資料（下の表）とマニュアル `docs/manual/src/` も直す。
 
-保護ログは捨てられない（どれも詰碁モードの改善に使う）ので、**30日より古い詰碁ログは `logs/archive/tsumego_YYYYMM.zip` へ自動で畳まれる**（`katrain/core/log_archive.py`。起動後の最初のログ生成時に1セッション1回・別スレッド。`.keep` も同じ zip に入り、zip に入ったことを確かめてからでないと元を消さない）。畳んだあとは Grep ツールで直接引けないので、検索は `python tools/grep_tsumego_logs.py "<正規表現>"`（平文とアーカイブを横断・出力は `<場所>:<行番号>:<行>`）。`--extract <名前>` で平文に戻し、`--archive-now --days N` で手動実行できる。放置時の増加率は実測 2026-08-21 で 11日599本・130MB＝年 4GB
+## コードの決まり
 
-**戦略デバッグCLI**: 対局不要で任意の局面の戦略意思決定を再現・確認（KataGo起動あり、約30秒）:
-```bash
-python -m katrain_debug --sgf FILE --move N --strategy hunt [--settings key=val ...] [--output text|json]
-```
-対応戦略: `human`, `pro`, `fighting`, `siege`, `hunt`, `hunt_diverge`, `diverge` 等（一覧は `katrain_debug/runner.py` の `STRATEGY_NAME_MAP`）。`--output json` でパース可能な構造化出力。
+- コミットメッセージは日本語のConventional Commits（`feat(enigma): …`）。
+- 既存の `.py` には全体整形をかけない。未整形のファイルが多く、無関係な差分が出る。周りの書き方に合わせ、新規ファイルだけ `python -m black --line-length 120` をかける。
+- 改行コード（CRLF / LF）はファイルごとに違う。元のまま保つ。
+- worktreeで動かすときは `PYTHONPATH=<worktreeのルート>` を付ける。付けないと本体側のコードが読み込まれる。
+- 画面に出すスクリプトの出力はASCIIにする（Windowsのcp932で落ちる）。
+- 大きいログや一次記録は全部読まず、必要な行や節だけ取り出す。
 
-**バッチ評価モード（`--batch`）**: 1局通しでAI最善手一致率・平均損失・正確度を算出。パラメータ調整に使用:
-```bash
-# 全手・両色で評価
-python -m katrain_debug --sgf FILE --strategy hunt --batch
-# 白番のみ評価
-python -m katrain_debug --sgf FILE --strategy hunt --batch --player W
-# 手数範囲を指定（中盤のみ）
-python -m katrain_debug --sgf FILE --strategy hunt --batch --move-range 51-180
-# パラメータを変えて比較
-python -m katrain_debug --sgf FILE --strategy hunt --batch --settings hunt_max_loss=4.0 hunt_focus_stddev=5.0
-```
-出力: Settings（パラメータ値）、Aggregate Stats（Overall/B/W/Opening/Middle/Endgame別の Top1一致率・Top5一致率・平均損失・正確度）、Notable Divergences（損失2.0超の手一覧）。`--output json` で全手の詳細をJSON出力（batch は top-level `stats.overall.ai_top_move` 等、単一局面 `--move N` は `result.explanation` / `result.move` にネスト）。KataGoは1回だけ起動し、205手の局で約10分。
-追加メトリック（全戦略）: Lambdago Metrics ブロックに **Choice-vs-Median Gap**（選択手 vs 候補手中央値の損失差、負ほど AI 寄り、勝率 95% 超の手は除外）と **Post-98% Slack**（勝率 98% 到達後の平均損失変化、正なら勝勢で手が緩むサイン）を表示。lambdago 論文 (arXiv:2009.01606) 由来の診断指標で、jigo モードの人間らしさ評価に使用。詳細は `docs/superpowers/specs/2026-04-14-lambdago-cheat-metrics-design.md`。
+## 触る前に読む資料
 
-**`--batch` はログ要約モード**: per-move `[StrategyName]` debug ログ（`Fallback triggered` / `Safety valve` / `Filter: N → M passed` 等）は抑制される。フィルタ動作やフォールバック発動率を確認したい場合は `--move N` で個別実行すること。
+対象を触る前に、まだ読んでいなければ読む。大きい資料は見出しで該当する節だけ読む。
 
-**戦略別 runtime の差**: `jigo` は温度サンプリングを使わず argmax 選択のみのため戦略側は決定的。120-220 手の SGF で **約 2-3 分/run**。ただし **KataGo 事後解析の並列探索非決定性により実測 3-run stdev は ai_top_move で ~0.03、mean_ptloss で ~0.05 程度**発生し、同一コードでも手選択が 10-30% run 間で変動する。パラメータ比較時は必ず 3-run 平均を取ること（hunt/fighting 等は温度サンプリング込みで ~10 分/run）。
+| 対象 | 資料 |
+|---|---|
+| `katrain/core/ai.py`・`engine.py` | `.claude/rules/ai-core.md`（共通の注意と、戦略別資料の一覧） |
+| 難解・難解＋ | `docs/ai-reference/enigma.md`（今の動作と値）、`enigma-history.md`（実測と見送った案） |
+| そのほかの戦略 | `docs/ai-reference/` の戦略別ファイル |
+| `constants.py`・`config.json`・`base_katrain.py` | `.claude/rules/ai-settings-gui.md`、`base-katrain-config.md` |
+| 詰碁 | `.claude/rules/tsumego.md`、`tsumego-parameters.md` |
+| 盤面監視・観戦・小窓・重ね描き | `.claude/rules/board-watch.md` |
+| 自己対局 | `.claude/rules/selfplay.md` |
+| `katrain/gui/`・テーマ | `.claude/rules/gui.md` |
+| 計測・SGF処理のスクリプト | `.claude/rules/analysis-scripts.md` |
+| 上流の移植・エンジン差し替え・起動の失敗 | `.claude/rules/environment.md` |
+| 対局ログ・詰碁ログ | `/log-analysis` |
 
-**自己対局ハーネス**（`python -m katrain_debug.selfplay`・spec `2026-09-23-selfplay-harness-design.md`）: 戦略 vs humanSL ボット（実戦の相手に校正）を無人で N 局打たせ、本物の `game_report` で両者の一致率・勝敗・目差を集計する。**実戦中の KaTrain と同時に走らせない**（起動中の katago.exe があれば止まる。GPU を取り合うと実戦の AI が maxTime に当たる）。
-```bash
-# A/B（全アームが同じ seed。アームの書式は <名前>=<runner の戦略名>[:key=val,...]）
-python -m katrain_debug.selfplay run --arm A=enigma13plus --arm B=enigma13plus:enigma13plus_max_loss=2.0 --size 13 --pairs 20 --label maxloss-ab
-# 集計し直し・対の差／落ちた実行の再開／実戦の保存 SGF の両者のレポート
-python -m katrain_debug.selfplay summarize experiments/selfplay/<dir> --compare A B
-python -m katrain_debug.selfplay run --resume experiments/selfplay/<dir>
-python -m katrain_debug.selfplay report-sgf FILE.sgf
-```
-出力は `experiments/selfplay/<YYYYMMDD_HHMM>_<label>/`（`summary.txt` / `games.jsonl` / `moves.jsonl` / `sgf/` / `logs/`）。主指標は WATCH 木の局ごとの一致率。KataGo の探索は非決定的なので**最低 20 ペアで比べる**。**走らせる前に `.claude/rules/selfplay.md` を Read すること**（投了モデル・投了なし／接戦ストレス層・停止規則の延長・相手ボットの校正・9路・定跡を知る相手・再開と合算の検査・`WARN integrity` の読み方・全コマンド例）。
-
-## コーディング規約
-
-- コミットメッセージは**日本語**で書く
-- Conventional Commits形式を使用（`feat:`, `fix:`, `refactor:` 等）
-- 改修はほぼ `katrain/core/ai.py` の戦略クラスに集中（`HumanStyleStrategy` / `FightingStrategy` / `SiegeStrategy` / `HuntStrategy` / `HuntDivergenceStrategy` / `DivergenceStrategy` / `JigoStrategy` / `Jigo9Strategy` / `Parity9Strategy` / `Enigma9Strategy`（+13/19） / `Mimic13Strategy` / `Veil9Strategy`（+13/19） / `TsumegoOwnershipStrategy` / `TsumegoSolverStrategy`）
-
-## やってはいけないこと
-
-- **改修の効果を「以前失敗していたケース」だけで測らない** — それは**結果で選別した標本**で、手を入れ替える変更なら何であれ一定割合が「回復」する。必ず**以前成功していた側の破損率**も測り、差引で判断すること（実測 2026-08-10: 詰碁で「拮抗手番の読みを 1800→5000visits に深くする」案は、誤答手順145本のうち**22本＝15.2%が回復**したので採用しかけたが、**正解手順60本に同じ設定を掛けると9本＝15.0%が壊れた**＝ただのシャッフル。420手順に外挿して 回復+27.5 / 破損−35.9 ＝ **差引 −8.3手順**、しかも所要時間は倍。run 間ノイズ 3.3% と比べて「4倍だから本物」という推論は**回復側にしか適用していなかった**のが誤り）。**解析条件を変える改修は特にこれを踏みやすい**（手の入れ替えが盤面全体に及ぶ）。逆に、解析を一切変えず採用判断だけを狭める改修（例 `promotion_dominant_requires_success`）は、発火しない手番がビット単位で同一なのでこのシャッフルが構造的に起きない
-- **A/B を設計したら、着手する前に「両アームが本当に違う設定で走るか」を確かめる** — 計測ハーネスが既に片方の設定で走っていると、A/B は**両アーム同一の null 実験**になり、出た答えが「差分なし」でも「効果あり」でもどちらも情報量ゼロになる。**フラグが効いていることを、フラグを読む側のコードで確認してから測ること**: ハーネスがローカルの settings dict だけを書き換えても、`_solver_settings`（`ai.py`）は `katrain.config("tsumego_capture")` を引き直すので戦略には届かない（この取りこぼしは `--capture-settings` と `--no-solver-cache` で1回ずつ起きた。`answer_book_replay.py` は両方とも戦略側へ伝播させる。`--no-solver-cache` の修正前に「cold で測った」と記録した実験は、手番側が warm）。本番と計測の差も見る: 本番の presolve スレッド（`__main__.py` の `_solver_presolve`）は `_apply_tsumego_region` より前に起動するので hint=閉包 bbox になりうるが、`answer_book_replay.py` と `generate_move_e2e.py` は hint=ROI で走る。経緯は spec `2026-08-15-tsumego-extraction-expansion-design.md` §0.8
-- **診断（ログ・計装）を足す前に、(a) 既存データが同じ問いに答えていないか (b) 答えが分かって初めて取れる行動があるか、を見る** — 両方 No なら実装しない。実測 2026-08-16: 「Rust カーネルの Err 種別（deadline/node/ply）を Python 側ログへ」（spec §0.6-2）は、**`opt-budget.jsonl`〈938行・コミット済み〉が既に答えていた** — cap を 500/1000/1500/3000ms と**6倍振った因果操作**で optimize の中央値経過が 507/1008/1506/3003ms と cap を 1:1 で追い、**Err は deadline** で確定（問題レベル status は7 arm すべて不変＝変化 0/134）。しかも種別が判った後に取れる唯一の行動（`OPT_TIME_MIN_MS` / `solver_time_limit_ms` を緩める）は `fac1edb` が**逆方向に締めて −26%** を取ったばかりで衝突する。**「未追跡だから調べる」は理由にならない**（spec に「未追跡」と書いてあっても、翌日のコミットが決着させていることがある＝起票前に直後のコミットを見る）。なお本環境は 2026-11-13 まで `cargo` が SAC でブロック（`os error 4551`）されていて **DLL を再ビルドできなかった**（SAC をオフにしたので今は再ビルドできるはず＝未確認）。DLL を再ビルドしないまま`native/tsumego/src/` だけ変更すると git 追跡済み DLL と乖離したままコミットされる
-- **ログファイルをReadで全読みしない** — 数百KB〜1MB超あるため、必ずGrepで必要行だけ抽出する
-- **詰碁ログの横断検索に Grep ツールを使わない** — 30日より古い問題は `logs/archive/*.zip` の中にいてGrep からは**見えない**（ヒット0が「そのログは無い」と読めてしまう静かな失敗）。`python tools/grep_tsumego_logs.py "<正規表現>"` を使う＝平文と zip を横断する。個別ログの読解は従来どおり Grep でよい
-- **中国ルール（area scoring）のパス判定を目数だけで決めない** — area scoring では**ダメを詰めても点数が動かない**（交互に詰める限り差し引きゼロ）ので、「ダメが残っている局面」と「本当の終局」が**どちらも0目差に見える**。実測 2026-08-06（13路・実戦ログ `game_20260806_011214`・手数119）: ダメが13個残り打てる手が41手あるのに `pass_loss=0.10` 目だったため `_AREA_PASS_MARGIN`(0.5) の目数ゲートが強制パスし、`# 終局時はhumanPolicy最上位手を選択（9段はヨセを間違えない）` の分岐へ到達する前に `return` していた。**区別できるのは humanPolicy だけ**（同局面で `humanPolicy(pass)=0.0000`、ダメを詰め切った後は 0.37〜0.75）。目数条件に **humanPolicy がパスを最上位に置いているか**を AND する（`_area_scoring_should_pass`）。自己対局の実測で ply0〜12 にダメを13個すべて詰めてから ply28 で両者パス＝**正常終局する**（humanPolicy に委ねても無限対局にならない）。同じ目数ゲートが HumanStyle / Fighting:human / Siege×2 / Hunt の**5箇所にコピー**されていたので共通純関数に集約済み。**「スコアが動かない＝打つ価値がない」は area scoring では成り立たない**
-- **Stage 1（humanSLProfile付き）の`scoreLead`をフィルタ判定に使わない** — バイアスされているため、必ずStage 2のクリーンクエリの値を使う
-- **`wideRootNoise=0` で撃ったクエリの moveInfos を「候補の損失」の判定に使わない** — wRN=0 は root の探索を1点に集中させるので、非最善手が浅い visits でしか読まれず**相手の最善応手が見つかっていないぶん打つ側に楽観的**な `scoreLead` を返す（実測 2026-08-08・9路 1000visits: Stage2 は非最善手を 69〜86visits でしか読まず、通常解析〈wRN=0.04・同 visits で 130〜163visits〉と比べて損失が一貫して **1.3〜1.8目小さく**出た。move 14 の F3 は Stage2 で +2.54目→実際は +4.03目）。`PARITY9_MIN_VISITS`(10) のような visit floor は 1visit の蜃気楼しか止められず、**同じ現象が10〜90visits の帯でも起きる**。損失を測るなら候補が広く探索されているクエリ（通常解析 = `cn.candidate_moves`）を使う。そこには `relativePointsLost`（最善手基準・**打つ側視点に符号済み**＝`sign` を掛けてはいけない）・`winrate`・`visits` が揃っており、追加クエリも不要。**root の `scoreLead` の精度が要るクエリと、候補の序列が要るクエリは別物**なので、同じ1本で兼ねようとしない
-- **実戦ログから復元した SGF の「最初の着手の色」を AI の手番と読まない** — AI の手番は戦略ログの `depth` の偶奇で決まる（`[Parity9Strategy] Endgame: depth=1,3,5…` の奇数＝1手打たれたあとに着手＝**白番**）。実測 2026-08-08 で2回踏んだ: `--batch --player B` で人間側を評価して「一致率100%・外しゼロ」という無意味な結果を出し、在庫プローブも `range(1,61,2)` で相手側を測って**誤った在庫**（「ヨセ15判断のうち13手に0.5目以内の代替」＝正しくは ≤0.1 で4手）を報告した。ログ→SGF 復元のときは AI の手番を判定して記録すること
-- **「その局面クラスに在庫が無い」を n=1 の対局から一般化しない** — 実測 2026-08-08: 校正局（38手で終局）のヨセ4手に安い代替手が無かったことから「9路のヨセに無料の在庫は存在しない」と結論したが、**その碁は本当のヨセに入る前に終わっていた**。60手の実戦で測り直すとヨセ帯に同値手が実在し、ヨセを丸ごとロックしていた設計が一致率の最大のボトルネックだった（31判断中16手＝52%を最善手に固定）。局面クラスの在庫を否定するなら、**そのクラスが十分な手数ある対局**で測る
-- **「一致率を下げる」施策の良し悪しを一致率だけで判定しない** — 一致率は**損失を過小評価するほど下がる**ので、壊れた測り方は良いスコアに見える（実測 2026-08-08: 候補プールを通常解析に直したら `ai_top_move` は 52.6%→57.9% と**悪化**したが、実損失は 11.04→5.82目と半減した＝消えた外し1手は「2.54目のつもりで 4.03目払っていた」偽の外しだった）。必ず **実損失合計 / `mean_ptloss` / Top5 一致率**と並べて読む
-- **パッケージ`config.json`だけ更新して終わらない** — ユーザーのローカル設定`C:\Users\iwaki\.katrain\config.json`にもキーを追加しないとGUIに表示されない
-- **ユーザーローカル`config.json`（`C:\Users\iwaki\.katrain\config.json`）の編集をサブエージェントに委任しない** — サブエージェントが成功を報告しても実際に反映されないことがある。このファイルは必ずメインセッションで直接Editする
-- **`analysis_config.cfg`や`katago.exe`を直接編集しない** — ランタイムエンジン設定は手動管理
-- **i18nの`.po`ファイルだけ編集して終わらない** — `python tools/compile_mo.py` で`.mo`にコンパイルしないと翻訳が反映されない
-- **偏差/dodgeメカニズムで生humanPolicyを順位判定に使わない** — proximity/intensity込みのcombined weightを使わないと、攻撃対象から遠い手に差し替わり棋風が崩壊する
-- **空間的に離れた2点の座標平均をフォーカス/ターゲット中心に使わない** — 盤の反対側にある2点の平均は「どちらにも近くない幻影中心」になり、実際の戦闘エリアの手がペナルティを受ける。代わりに独立したGaussianのmaxを取る（2アンカーmax方式）
-- **Kivyモジュールをimportするスクリプトでargparseを使う場合、`os.environ["KIVY_NO_ARGS"] = "1"` を先頭で設定する** — KivyのConfigが`--help`等のCLI引数を横取りする
-- **KaTrainのコンソール出力を grep する時は `grep -a` を付ける** — ログ内の `→` 等の非ASCII文字で grep がバイナリ扱いになり `Binary file (standard input) matches` 表示で出力抑制される
-- **SGF の構造保存 round-trip で `root.sgf()` / `GameNode.sgf()` を使わない** — `GameNode.sgf_properties` が root の `C/CA/AP/KTV` を自動書換えるため元プロパティが失われる。保存的に出力したいなら `node.properties` を直接シリアライズする（例: `docs/superpowers/specs/calibration-data/clean_sgf_main_line.py`）
-- **KaTrain 保存 SGF は variation 多数で `node.children[0]` traversal が main line に届かない** — 短い分岐に落ち込んで数手で打ち切られる。batch_eval 等で実戦全手を評価するには `clean_sgf_main_line.py` で最長パスに前処理する
-- **Python スクリプトで `±`・`≈`・日本語等を扱う時は Windows cp932 対応を考慮する** — ファイル書き出し時（`>`）は `PYTHONIOENCODING=utf-8` で壊れバイト化を防ぐ。CLI 出力（print）は cp932 端末で `UnicodeEncodeError` クラッシュするため、ユーザー向け出力は **ASCII のみ推奨**（例: `≈` → `~`）
-- **`tasklist` の出力ヘッダーは cp932 環境で文字化けする** — 日本語 Windows では「イメージ名/PID/…」部分が読めないが、データ行の ASCII 値（PID・プロセス名・メモリ）は正常。grep や値抽出は問題なく使える
-- **worktree で KaTrain のコードを実行するときは `PYTHONPATH=<worktreeルート>` を明示する** — site-packages の `_katrain.pth` が HEAD チェックアウトを無条件登録しており、worktree の cwd から実行しても import は HEAD に解決される（実測 2026-08-03: A/B の base 側が黙って HEAD コードを実行しラベル誤りを起こした）。分離の検算は import 先の `__file__` とフック有無で行う
-- **エンジン設定を変えるときに `C:\Users\iwaki\.katrain\analysis_config.cfg` を編集しない** — エンジンが読むのは config.json の engine.config が解決するパッケージ側 `katrain/KataGo/analysis_config.cfg`（実測 2026-08-03: ~/.katrain 側の numAnalysisThreads 4→8 編集は no-op だった）。編集前に実効ファイルを engine.config → find_package_resource の解決で確認する
-- **`extra_settings={"maxVisits": N}` で解析の visits を変えられると思わない** — `engine.request_analysis` は `maxVisits` を**クエリのトップレベル**に `visits` 引数（既定 `config["max_visits"]`）から入れ、`extra_settings` は `overrideSettings` にしか入らない。KataGo はトップレベルを優先するので override 側は無視される（実測 2026-08-06: top-level 1000 / override 600 のクエリが 1006 visits を返した）。visits を変えたいなら `request_analysis(..., visits=N)` を渡す
-- **Kivy/KivyMD のウィジェットを「状態を合わせるため」に作り直さない** — KivyMD のボタン類は `__init__` でグローバルな `theme_cls` に bound method を bind し、`theme_cls` のプロパティは一度も変わらないので死んだ WeakMethod が掃除されず溜まる。Kivy の `bind()` は重複チェックで既存 observer を**全部デリファレンス**するので 1 回の bind が observer 数に比例して遅くなる（実測 0.012ms@0 → 6.3ms@20k）。`CollapsablePanel` がプレイ／解析のモード切替のたびにタブボタンを作り直していたため、詰碁の自動ループでキャプチャ反映が **+12〜16ms/問 ずつ線形に**伸びた（300 問で 1.7→5.7 秒。オブジェクト数・メモリ・スレッド数は平坦＝普通のリーク指標では見えない。実測 2026-08-23・spec `2026-08-23-tsumego-capture-latency-growth.md`）。GUI スレッドの停止は関数をラップしても見えないので、フレーム間隔＋停止中の `sys._current_frames()` サンプリング＋`gc.get_objects()` の型別センサス差分で探す（プローブ `docs/superpowers/specs/calibration-data/tsumego/capture_loop_latency_probe.py`）
-
-**詰碁固有の注意事項は `.claude/rules/tsumego.md` の「やってはいけないこと（詰碁）」にある**（枠の採否と役割・コウのクラス裁定・ownership 検証・救済経路・ソルバ・問題抽出）。詰碁を触るなら必ずそちらを読むこと。
-
-## 開発ワークフロー
-
-- 詳細な実装ガイド・チェックリストは `.claude/rules/` に格納。`.claude/rules/` は Claude Code の組み込み機能で、**`paths:` frontmatter の無い rules は毎セッション全文がロードされる**（2026-11-15 の実測: frontmatter の無かった3本＝187KB が常時ロードされていた）ので、全 rules に `paths:` を付けてある＝対象ファイルに触れた時点でロードされる。ただし 2026-08-21 に「`paths:` つきの rules が一度もロードされていなかった」実測があるため、保険として `.claude/settings.json` の PostToolUse フック `.claude/hooks/rules_reminder.py` が触った時点で読めと促す。**rules を足すときは必ず `paths:` を付ける**。**該当 rules がコンテキストに無ければ、対象を触る前に自分で Read すること**:
-
-  | 触る対象 | 読む rules |
-  |---|---|
-  | `katrain/core/ai.py`（戦略全般） | `ai-strategies.md`（設計と実測）, `ai-parameters.md`（全パラメータ値）, `ai-humanstyle.md`（フィルタ実装・チェックリスト） |
-  | 詰碁全般（`tsumego_*.py` / `tsumego_solver/` / `native/tsumego/` / `select_tsumego_move`） | `tsumego.md`（設計と落とし穴）, `tsumego-parameters.md`（パラメータ値） |
-  | `katrain/core/constants.py` / `katrain/config.json` | `ai-settings-gui.md`（AI設定追加手順） |
-  | `katrain/core/base_katrain.py` | `base-katrain-config.md`（JsonStore構造・起動時リセットパターン） |
-  | `**/*.log` の分析 | `log-analysis.md`（Grepパターン、サブエージェントテンプレート） |
-  | 盤面監視・観戦・小窓・重ね描き（`board_watch.py` / `board_spectate.py` / `screen_marker.py` / `screen_cursor.py` / `screen_ocr.py` / `move_difficulty.py` / `move_candidates.py` / `compact_window.py` / `compact_view.py` / `compact_panel.py` / `board_overlay.py` / `overlay_view.py`） | `board-watch.md`（機能の全体像と設定キー） |
-  | 自己対局ハーネス（`katrain_debug/selfplay*.py`・走らせるときも） | `selfplay.md`（全コマンド例・投了モデル・校正・再開の検査） |
-  | 上流の移植・エンジン／モデルの差し替え・WinError 4551 | `environment.md`（上流同期・エンジン切替・Smart App Control） |
-- **i18n変更時は `.po` 編集後に `python tools/compile_mo.py` で `.mo` を再コンパイルすること**
-- **パラメータ変更時はテーブルも同時に更新すること**: 戦略は `.claude/rules/ai-parameters.md`、詰碁は `.claude/rules/tsumego-parameters.md`
-- **独立した追加解析クエリは1本ずつ待たない**: KataGo はパッケージ同梱 `katrain/KataGo/analysis_config.cfg`（実効値。`~/.katrain/analysis_config.cfg` はエンジンに参照されない＝「ランタイム設定ファイル」節参照）の `numAnalysisThreads=12` で複数クエリを並列処理できる。詰碁の子局面解析は `_start_region_root` / `_wait_region_roots`（`ai.py`）で全部発行してからまとめて待つ形になっているので、解析を追加するときもこの形に合わせる（1本ずつ `_analyze_region_root` を呼ぶループに戻さない）
-- **`.claude/rules/` 配下のファイル編集時の注意**: `settings.local.json` で `Edit(.claude/rules/*)` を許可していても、`dontAsk` モードでEditが拒否されることがある（既知の問題）。拒否されたら、サブエージェントやシェルなど別の経路では書き換えず、適用できなかった編集の内容をユーザーに伝えて判断を任せる
-
-## 変更の検証方法
-
-1. デバッグモードを有効化（「起動・デバッグ」セクションの debug_level 切り替え参照）
-2. `python -m katrain` で起動し、対局を実施
-3. ログをGrepで確認（`log-analysis.md` のパターン参照）:
-   - 着手結果（共通）: `Selected:|Safety valve.*forced|Tiebreak|Endgame: played`
-   - フィルター効果: `moves pass score filter out of`
-   - 重み付け効果: `Safety v2: top weighted move`（loss値で最善手からの乖離度を確認）
-   - 設定値: `Initializing.*Strategy with settings`
-   - フェーズ確認: `Phase:`（SiegeStrategy / HuntStrategy）/ `Mode:`（FightingStrategy）
-   - dodge効果: `Best-move dodge:`（HuntDivergenceStrategy）/ `Post-temp safety:`（HuntStrategy温度選択後安全チェック）
-   - フォーカス効果: `Focus: anchors=`（HuntStrategy注意フォーカスのアンカー座標とstddev）
-   - 追撃効果: `Pursue:`（HuntStrategy攻め合い追撃の発動/スキップ）
-4. 確認後、`debug_level` を `0` に戻す
-
-**CLI検証（対局不要）**: 特定局面でのAI戦略の挙動を即座に確認:
-```bash
-python -m katrain_debug --sgf tests/data/ogs.sgf --move 30 --strategy hunt --output text
-python -m katrain_debug --sgf tests/data/ogs.sgf --move 30 --strategy hunt --output json 2>/dev/null | python -c "import sys,json; print(json.dumps(json.loads(sys.stdin.read()), indent=2))"
-```
-
-**バッチ評価（1局通し）**: 戦略のAI一致率・損失を一括計測してパラメータ調整:
-```bash
-python -m katrain_debug --sgf tests/data/panda1.sgf --strategy hunt --batch --player W
-```
-
-**詰碁の回帰（ソルバ単体・E2E）**: 手順・ケース表・注意点は `.claude/rules/tsumego.md` の「回帰テスト」節を参照。
-
-## 現在のパラメータ値
-
-戦略は `.claude/rules/ai-parameters.md`、詰碁は `.claude/rules/tsumego-parameters.md`。**コンテキストに無ければ `ai.py` を触る前に Read すること**。
+- ファイル構成の一覧は `docs/repo-map.md`。
+- 設計と実測の一次記録は `docs/superpowers/specs/`、索引は同じ場所の `INDEX.md`。過去に見送った案を出し直す前に、索引とメモリを確かめる。
+- 計測データは `docs/superpowers/specs/calibration-data/<機能名>/`、自己対局の出力は `experiments/selfplay/`。
+- `.claude/rules/` の編集が拒否されたら、別の手段で書き換えず、内容を示して判断を任せる。

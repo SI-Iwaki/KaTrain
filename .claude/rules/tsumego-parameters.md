@@ -111,7 +111,7 @@ TSUMEGO_GAIN_RESCUE_MARGIN)` で伝播）、(2) コウ検査対象＝選択手�
 簡略法=1プロセス3rep・全12サンプル）。**`numAnalysisThreads` の実効値はパッケージ同梱
 `katrain/KataGo/analysis_config.cfg` の 12**（`~/.katrain/analysis_config.cfg` はエンジンに
 参照されない。実測 2026-08-03: ユーザーが後者を 4→8 に編集しても no-op だった。詳細は
-CLAUDE.md「ランタイム設定ファイル」節）。詳細は
+`environment.md`「ランタイム設定ファイル」）。詳細は
 `docs/superpowers/specs/2026-08-03-tsumego-latency-overlap-design.md`（追記1・追記2）。
 
 **高速化第4弾（2026-08-03・精度不変）**: **段階3（root 部分結果からの前倒し投機）**。段階1+2（手番内投機）は選択手確定後＝検証バッチ実クエリと同時発火のため、初回手番では並走による部分短縮しか得られないという残課題への対応。当初案「戦略の待ちループ差し替え」は実装棚卸しで不成立と判明した: 戦略の `wait_for_analysis`（`ai.py` の `while not self.cn.analysis_complete`）は実質 no-op で、**root 待ちは戦略の外**にある（GUI はノードの解析完了を見てから generate を呼び、CLI ハーネスも `analyse()` が region 完了までブロックしてから generate を呼ぶため、戦略内のフックでは前倒しにならない）。

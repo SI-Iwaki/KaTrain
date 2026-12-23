@@ -2,7 +2,7 @@
 
 - `CompactBar`: 監視の状態と、監視の開始／停止・ページ切り替え・全体表示のボタン。どちらのページにも出る
 - `CompactPanel`: 「グラフ＋レポート」のページ。評価レポートは表の部品を1度だけ作り、値だけ書き換える
-  （着手のたびに作り直すと KivyMD／Kivy の observer が溜まって遅くなる＝CLAUDE.md）
+  （着手のたびに作り直すと KivyMD／Kivy の observer が溜まって遅くなる＝.claude/rules/gui.md）
 """
 
 from kivy.clock import Clock

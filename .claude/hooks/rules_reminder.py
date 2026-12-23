@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""PostToolUse hook: 触ったファイルに対応する .claude/rules/*.md を読むよう促す。
+"""PostToolUse hook: 触ったファイルに対応する .claude/rules/*.md（ログはスキル）を読むよう促す。
 
 `.claude/rules/` の rules は `paths:` frontmatter で自動ロードされる想定だが、効かなかった実測（2026-08-21）があるので保険として、
 Read/Edit/Write が対象ファイルに触った時点で additionalContext に「読め」を注入する。
@@ -19,9 +19,9 @@ STATE_DIR = os.path.join(REPO, ".claude", ".rules_reminded")
 # (判定関数, rules ファイル, 一言) — 上から順に全部評価する（複数該当あり）
 RULES = [
     (
-        lambda p, b: b == "ai.py",
-        ["ai-strategies.md", "ai-parameters.md", "ai-humanstyle.md"],
-        "AI戦略の設計と実測・全パラメータ値・フィルタ実装",
+        lambda p, b: b in ("ai.py", "engine.py"),
+        ["ai-core.md"],
+        "共通の注意と戦略別資料の一覧。触る戦略の資料（`docs/ai-reference/`。難解・難解＋は `enigma.md`）も該当する節を読む",
     ),
     (
         lambda p, b: b.startswith("tsumego") or "tsumego_solver" in p or "native/tsumego" in p,
@@ -34,7 +34,17 @@ RULES = [
         "AI設定ウィジェットの追加手順",
     ),
     (lambda p, b: b == "base_katrain.py", ["base-katrain-config.md"], "JsonStore構造・起動時リセットパターン"),
-    (lambda p, b: b.endswith(".log"), ["log-analysis.md"], "ログ解析のGrepパターン"),
+    (lambda p, b: b.endswith(".log"), ["/log-analysis"], "ログの読み方とGrepパターン（スキル）"),
+    (
+        lambda p, b: "katrain/gui/" in p or "katrain/themes/" in p or b in ("gui.kv", "popups.kv"),
+        ["gui.md"],
+        "盤面テーマの仕組みとKivyの落とし穴",
+    ),
+    (
+        lambda p, b: "/tools/" in p or "/calibration-data/" in p or "/katrain_debug/" in p,
+        ["analysis-scripts.md"],
+        "計測・SGF処理スクリプトの落とし穴（計測の手順は `/enigma-measure`）",
+    ),
     (
         lambda p, b: b
         in (
@@ -107,7 +117,7 @@ def main():
         if not new:
             continue
         fresh.extend(new)
-        lines.append("  - " + ", ".join("`.claude/rules/%s`" % f for f in new) + " — " + why)
+        lines.append("  - " + ", ".join("`%s`" % (f if f.startswith("/") else ".claude/rules/" + f) for f in new) + " — " + why)
     if not lines:
         return
 
@@ -118,7 +128,7 @@ def main():
         pass
 
     msg = (
-        "[rules] `%s` に触りました。**着手する前に以下を Read すること**"
+        "[rules] `%s` に触りました。**着手する前に以下を読むこと**"
         "（既にコンテキストにあれば不要です）:\n%s" % (base, "\n".join(lines))
     )
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": msg}}))

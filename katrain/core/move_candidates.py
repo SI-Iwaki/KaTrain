@@ -16,7 +16,7 @@ AI の決定手の輪に加えて、同じ局面（着手ノードの親）の�
 先に計算すると「罠でない」が固定されてしまう。毎回ノードから読む。
 
 損失は通常解析の `relativePointsLost`（打つ側視点に符号済み）。浅い候補の損失は打つ側に楽観的なので
-visits の下限を掛ける（CLAUDE.md「wideRootNoise=0 の moveInfos を損失の判定に使わない」と同じ理由）。
+visits の下限を掛ける（.claude/rules/ai-core.md「wideRootNoise=0 の moveInfos を損失の判定に使わない」と同じ理由）。
 """
 
 import threading

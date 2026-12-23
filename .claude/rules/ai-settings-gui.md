@@ -82,7 +82,7 @@ if not star_moves:
 - [ ] `C:\Users\iwaki\.katrain\config.json` — 同じキー追加（GUIに表示するため）
 - [ ] `katrain/i18n/locales/jp/LC_MESSAGES/katrain.po` — `msgid "aiopt:<param_name>"` に「1 行目＝日本語名、2 行目以降＝解説（意味と上げる／下げるとどうなるか）」を足す（**無いと `tests/test_ai_help_text.py` が落ちる**）。同じキーでも戦略で意味が違うときは `aiopt:<strategy>/<key>`、難解系（enigma9/13/19 と＋版）は共通文面 `aiopt:enigma*_<suffix>`、韜晦系（veil9/13/19）は `aiopt:veil*_<suffix>`（文中の `{p}` が `enigma13plus` / `veil13` 等の接頭辞に置き換わる）。`aihelp:<strategy>` には項目の解説を書かない（概要だけ・二重になる）。※旧来の短ラベル `msgid "<param_name>"` は画面に出ていない
 - [ ] `python tools/compile_mo.py` で `.mo` 再コンパイル
-- [ ] `.claude/rules/ai-parameters.md`（パラメータ値）と `.claude/rules/ai-strategies.md`（機能の説明）を更新
+- [ ] `docs/ai-reference/` の戦略別ファイル（値と機能の説明。難解系は `enigma.md`）を更新
 - [ ] 起動時リセットが必要な場合は `base_katrain.py` の `_load_config` 末尾に追加
 
 ## チェックリスト（新戦略追加時）
@@ -94,3 +94,9 @@ if not star_moves:
 - [ ] `katrain/i18n/locales/jp/LC_MESSAGES/katrain.po` — 同上（日本語）
 - [ ] `python tools/compile_mo.py` で `.mo` を再コンパイル
 - [ ] `aihelp:xxx`（概要）は項目の解説を含めず短く書く（項目は `aiopt:` から自動で並ぶ）
+
+## やってはいけないこと（設定・翻訳）
+
+- **パッケージ`config.json`だけ更新して終わらない** — ユーザーのローカル設定`C:\Users\iwaki\.katrain\config.json`にもキーを追加しないとGUIに表示されない
+- **ユーザーローカル`config.json`（`C:\Users\iwaki\.katrain\config.json`）の編集をサブエージェントに委任しない** — サブエージェントが成功を報告しても実際に反映されないことがある。このファイルは必ずメインセッションで直接Editする
+- **i18nの`.po`ファイルだけ編集して終わらない** — `python tools/compile_mo.py` で`.mo`にコンパイルしないと翻訳が反映されない

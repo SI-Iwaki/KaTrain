@@ -1,7 +1,7 @@
 """詰碁ログの横断検索（平文 + `logs/archive/` の月別 zip）。
 
 古い詰碁ログは `katrain.core.log_archive` が月別 zip へ畳むので、Grep ツールや
-`grep` では直接引けなくなる。その代わりがこのスクリプト。`.claude/rules/log-analysis.md`
+`grep` では直接引けなくなる。その代わりがこのスクリプト。`.claude/skills/log-analysis/SKILL.md`
 の Grep パターンをそのまま渡せる。
 
     python tools/grep_tsumego_logs.py "回答帳キー"

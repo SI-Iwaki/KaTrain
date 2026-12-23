@@ -552,7 +552,7 @@ class TestLocality:
         assert enigma9_locality((9, 3), [(3, 3)], 3.0) == pytest.approx(math.exp(-2.0))
 
     def test_two_anchors_take_max_not_mean(self):
-        # 盤の反対側にある2点の平均は幻影中心（CLAUDE.md）。max なら片方に近ければ 1.0
+        # 盤の反対側にある2点の平均は幻影中心（.claude/rules/ai-core.md）。max なら片方に近ければ 1.0
         assert enigma9_locality((0, 0), [(0, 0), (12, 12)], 3.0) == pytest.approx(1.0)
         assert enigma9_locality((6, 6), [(0, 0), (12, 12)], 3.0) == pytest.approx(math.exp(-0.5 * 72 / 9))
 

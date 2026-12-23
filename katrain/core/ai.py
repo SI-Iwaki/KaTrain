@@ -8301,7 +8301,7 @@ class Veil13Strategy(Veil9Strategy):
     既定値は SETTING_DEFAULTS。13路は自己対局ハーネスの段階1b（2026-09-24）で選んだ loose（安全条件と他のキーは
     spec のまま、free_loss・spend_rate・max_loss・yose_max_loss・dominant_hp・dominant_max_loss・natural_ratio の
     7キーをゆるめた設定）で、一致率 42.4%（同じ run の spec の初期値は 49.0%。3 run の平均は 45.2% と 51.5%）。
-    接戦の安全は段階3b で確かめた（20-0）。値と校正状況は .claude/rules/ai-parameters.md。sticky 状態は `game._veil_state["veil13"]`。
+    接戦の安全は段階3b で確かめた（20-0）。値と校正状況は docs/ai-reference/veil.md。sticky 状態は `game._veil_state["veil13"]`。
     """
 
     BOARD_LEN = 13
@@ -9441,7 +9441,7 @@ def tsumego_decision_is_ambiguous(
 
     目数は `pointsLost`（root 基準）を使うが、**最良と次点の差**は `relativePointsLost`
     （最善手基準）と定数ぶんしか違わないので同値。どちらも `candidate_moves` の時点で
-    打つ側視点に符号済み（CLAUDE.md「KataGo 解析結果の扱い」）。
+    打つ側視点に符号済み（.claude/rules/ai-core.md「KataGo 解析結果の扱い」）。
 
     候補が1手以下なら比較の余地が無いので dominant 扱い（False を返す）。
     """
@@ -11625,7 +11625,7 @@ class TsumegoOwnershipStrategy(AIStrategy):
         # 役割石の成立判定（覆しのブロック専用）: 全リージョン石の合計（values）は「どの手が
         # 詰碁を解くか」を表現しない（spec 追記36）ため、**incumbent が役割石で成立していて
         # 挑戦者が成立していない**ときだけ覆しを止める。片側（挑戦者の成立要求）だけのゲートは
-        # 実測でレンジが重なり却下済み（CLAUDE.md「救済の採用に…ゲートを掛けない」）だが、
+        # 実測でレンジが重なり却下済み（.claude/rules/tsumego.md「救済の採用に…ゲートを掛けない」）だが、
         # この両側条件は方向が逆＝**新しい覆しを許可することは決してなく**、既に成立している
         # 選択を捨てる覆しだけを止める（実測 2026-08-13 回答帳リプレイ 62a94083: 正解 A7
         # +0.99/子 を合計スケール差 +5.33 の B4 −0.56/子 が置き換えて誤答 ／ fad4fe69: B8

@@ -8,7 +8,7 @@
 
 ## AI 戦略（`katrain/core/ai.py`）
 
-作業前に `.claude/rules/ai-strategies.md` と `.claude/rules/ai-parameters.md` を読むこと。
+作業前に `.claude/rules/ai-core.md` と `docs/ai-reference/` の該当ファイルを読むこと。
 
 ### 力戦派（FightingStrategy）
 | spec | |
@@ -20,7 +20,7 @@
 
 ### 攻城（SiegeStrategy）・狩猟（HuntStrategy）・一致率低減（Divergence）
 
-注: 攻城・狩猟の spec にある「13路」既定値の列は**一度も効いていない**（config.json が全キーを19路の値で持つため。2026-09-18 に確認し、コードから削除＝挙動不変）。現在値は `.claude/rules/ai-parameters.md`。
+注: 攻城・狩猟の spec にある「13路」既定値の列は**一度も効いていない**（config.json が全キーを19路の値で持つため。2026-09-18 に確認し、コードから削除＝挙動不変）。現在値は `docs/ai-reference/` の `siege.md`・`hunt.md`。
 
 | spec | |
 |---|---|

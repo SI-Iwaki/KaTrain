@@ -26,4 +26,23 @@ KataGo は盤の大きさに関係なく `maxBoardXSizeForNNBuffer` / `Y`（既�
 
 ## WinError 4551（Smart App Control）
 
-**起動が `[WinError 4551] アプリケーション制御ポリシーによってこのファイルがブロックされました` で失敗したら**: Smart App Control（SAC）が未署名の katago を止めている。**2026-11-13 にユーザーが SAC をオフにした**（`HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy` の `VerifiedAndReputablePolicyState` = 0。累積更新 KB5083769〈2026-04〉以降は再インストールなしでオン／オフできる＝Windows セキュリティ → アプリとブラウザーの制御 → スマート アプリ コントロール）ので、4551 が出たらまずこの値が 1 に戻っていないかを見る。SAC オンのときの仕組み（実測 2026-11-13）: 許可判定は NTFS 拡張属性 `$KERNEL.PURGE.ESBCACHE` に載り、オフセット 0x20 の FILETIME が**許可の有効期限**（前回の許可から約24時間・DLL によっては数日。期限切れのファイルは全部止まり期限内は全部通る、で全ファイル一致）。**再起動しなくても期限切れの次の起動でクラウドに再照会され、拒否されうる**（11/12 20:09 に通った cuda 版が 22:02 に期限切れ → 00:44 の KaTrain 起動で拒否。新しいコピーを作って照会し直させてもその場で拒否、13分待っても回復しなかった）。拒否の直後の再試行はクラウドに聞き直さない（イベント 3118 の `DefenderMadeCloudCall=false`）。期限内に起動しても期限は延びないので、ログオン時に空打ちする `tools/warm_katago_sac.ps1`（タスク `KaTrain-WarmKataGoSAC`・ログ `~/.katrain/logs/sac_warmup.log`。SAC オフの間は無害な no-op）では日中の期限切れを防げない。旧記述の「再起動後の初回だけ止まり数分で自然回復」は一部の現象でしかない（2026-09-09 の実測はそうだった）。同スクリプトは 2026-11-13 まで、exe が拒否されると直前の exe の終了コードを読んで **OK と誤記録**していた（修正済み）。**自己署名では効かない**（信頼された CA の証明書による署名なら通る）。切り分けは `Get-WinEvent -LogName Microsoft-Windows-CodeIntegrity/Operational` の 3077/3033（ブロック・ファイル名入り）と 3118（`DefenderMadeCloudCall` / `DefenderCloudHTTPCode`）、`fsutil file queryEA <exe>`。CLAUDE.md 内の `cargo` の `os error 4551` も同じ SAC が原因
+**起動が `[WinError 4551] アプリケーション制御ポリシーによってこのファイルがブロックされました` で失敗したら**: Smart App Control（SAC）が未署名の katago を止めている。**2026-11-13 にユーザーが SAC をオフにした**（`HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy` の `VerifiedAndReputablePolicyState` = 0。累積更新 KB5083769〈2026-04〉以降は再インストールなしでオン／オフできる＝Windows セキュリティ → アプリとブラウザーの制御 → スマート アプリ コントロール）ので、4551 が出たらまずこの値が 1 に戻っていないかを見る。SAC オンのときの仕組み（実測 2026-11-13）: 許可判定は NTFS 拡張属性 `$KERNEL.PURGE.ESBCACHE` に載り、オフセット 0x20 の FILETIME が**許可の有効期限**（前回の許可から約24時間・DLL によっては数日。期限切れのファイルは全部止まり期限内は全部通る、で全ファイル一致）。**再起動しなくても期限切れの次の起動でクラウドに再照会され、拒否されうる**（11/12 20:09 に通った cuda 版が 22:02 に期限切れ → 00:44 の KaTrain 起動で拒否。新しいコピーを作って照会し直させてもその場で拒否、13分待っても回復しなかった）。拒否の直後の再試行はクラウドに聞き直さない（イベント 3118 の `DefenderMadeCloudCall=false`）。期限内に起動しても期限は延びないので、ログオン時に空打ちする `tools/warm_katago_sac.ps1`（タスク `KaTrain-WarmKataGoSAC`・ログ `~/.katrain/logs/sac_warmup.log`。SAC オフの間は無害な no-op）では日中の期限切れを防げない。旧記述の「再起動後の初回だけ止まり数分で自然回復」は一部の現象でしかない（2026-09-09 の実測はそうだった）。同スクリプトは 2026-11-13 まで、exe が拒否されると直前の exe の終了コードを読んで **OK と誤記録**していた（修正済み）。**自己署名では効かない**（信頼された CA の証明書による署名なら通る）。切り分けは `Get-WinEvent -LogName Microsoft-Windows-CodeIntegrity/Operational` の 3077/3033（ブロック・ファイル名入り）と 3118（`DefenderMadeCloudCall` / `DefenderCloudHTTPCode`）、`fsutil file queryEA <exe>`。詰碁資料などに出てくる `cargo` の `os error 4551` も同じ SAC が原因
+
+## 技術スタック
+
+- **言語**: Python 3.12
+- **GUI**: Kivy
+- **AIエンジン**: KataGo v1.18.2（CUDA 13.2＋cuDNN 9.24 版・`~/.katrain/katago-v1.18.2-cuda/`）＋ transformer ネット `b10c384h6nbttflrs`（2026-09-04 に v1.16.4 TensorRT＋b18 から切替。A/B の記録は `docs/superpowers/specs/calibration-data/engine-ab/`。**詰碁は同日に再校正済み（engine-ab results §8）: AA@6 はコウ検出器の修正で回復、残る既知失敗は F2@4〈ネットの読み〉と O@0 の揺れ〈1〜2/3〉、改修後の E2E ベースライン 25〜27/29**。旧構成は `~/.katrain/katago.exe`＋`katrain/models/kata1-b18…` と `config.json.bak-20260904-pre-cuda` に残してある）
+- **GPU**: NVIDIA GeForce RTX 3080
+- **ビルド**: hatchling / uv
+
+**ランタイム設定ファイル**（`C:\Users\iwaki\.katrain\`）:
+- `config.json` — KaTrain全体の設定（エンジンパス、モデルパス、AI設定等）
+- `analysis_config.cfg` — **エンジンには参照されていない**（実測 2026-08-03）。`engine.py` の `cfg = find_package_resource(config["config"])` は `config.json` の `engine.config`（値=`"katrain/KataGo/analysis_config.cfg"`）をパッケージ相対パスとして解決するため、実際にエンジンへ渡されるのは**パッケージ同梱** `katrain/KataGo/analysis_config.cfg`（git管理・実効 `numAnalysisThreads=12`）。`-override-config` で上書きされるのは `homeDataDir` キーのみ。このファイルを編集しても効果がない
+- `katago.exe` — 旧 KataGo v1.16.4 TensorRT 版（2026-09-04 まで本番）。本番は `katago-v1.18.2-cuda/katago.exe`（CUDA 版・DLL は pip の NVIDIA ホイール由来）。`katago-v1.18.1-trt/`（TRT 10.9）・`katago-v1.18.1-trt1016/`（TRT 10.16.1）は A/B 用に残置。`config_ab_*.json` は腕の設定
+- `b18c384nbt-humanv0.bin.gz` — humanSLモデル（`config.json`の`humanlike_model`が空だとhumanSLProfile系の全戦略が動作しない）
+
+## やってはいけないこと（エンジン設定・worktree）
+
+- **`analysis_config.cfg`や`katago.exe`を直接編集しない** — ランタイムエンジン設定は手動管理
+- **worktree で KaTrain のコードを実行するときは `PYTHONPATH=<worktreeルート>` を明示する** — site-packages の `_katrain.pth` が HEAD チェックアウトを無条件登録しており、worktree の cwd から実行しても import は HEAD に解決される（実測 2026-08-03: A/B の base 側が黙って HEAD コードを実行しラベル誤りを起こした）。分離の検算は import 先の `__file__` とフック有無で行う

@@ -12,7 +12,7 @@
 > - 機能: 詰碁の画面キャプチャと自動解答（`ai:tsumego` / 死活ソルバ / 回答帳）、盤面監視（board_watch）
 >
 > 現在の全体像は `CLAUDE.md`、設計と実測の一次記録は `docs/superpowers/specs/INDEX.md`、
-> パラメータの現行値は `.claude/rules/ai-parameters.md`（詰碁は `tsumego-parameters.md`）にあります。
+> パラメータの現行値は `docs/ai-reference/`（詰碁は `tsumego-parameters.md`）にあります。
 
 ---
 
