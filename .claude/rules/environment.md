@@ -16,12 +16,12 @@ paths:
 
 ## KataGo の NN バッファの大きさ（2026-12-23・spec `2026-12-23-enigma9-speed-design.md`）
 
-KataGo は盤の大きさに関係なく `maxBoardXSizeForNNBuffer` / `Y`（既定 19）の広さぶん計算する。9路の盤はバッファ 9 で同じ visits が 2.6〜3.3 倍、13路はバッファ 13 で約 1.7 倍速い。AI がすべて 9路専用の戦略のときだけ、`KataGoEngine.prefer_board_len(9)` が裏で 9路用のプロセスを起動し、クエリが無い瞬間に差し替える（判定は `board_watch.engine_board_len`・呼び出しは `__main__._sync_engine_board_len`。小窓で戦略を選んだだけでも準備を始める）。
+KataGo は盤の大きさに関係なく `maxBoardXSizeForNNBuffer` / `Y`（既定 19）の広さぶん計算する。9路の盤はバッファ 9 で同じ visits が 2.6〜3.3 倍、13路はバッファ 13 で着手までの時間が約半分になる。AI がすべて 9路専用（または 13路専用）の戦略のときだけ、`KataGoEngine.prefer_board_len` が裏でその路数用のプロセスを起動し、クエリが無い瞬間に差し替える（判定は `board_watch.engine_board_len`・呼び出しは `__main__._sync_engine_board_len`。小窓で戦略を選んだだけでも準備を始める）。
 
 - **起動引数は `-override-config` の値に足す** — `analysis_config.cfg` に書くと 19路の盤が開けなくなる
 - **`engine.katago_process` を長く握らない** — 対局の途中で別のプロセスに差し替わる。使う直前に取り直す（書き込みスレッドはロックの中で取り直している）
 - **差し替えると NN キャッシュは空になる** — 着手時間を測るときは切り替えが済んでから始める（`flow9.py`）
-- **盤の大きさを足すとき**は `ENGINE_SMALL_BOARD_LENS` に足す前に `nnbuf_bias.py` でその路数の値の一致を測る（測ったのは 9路だけ）
+- **盤の大きさを足すとき**は `ENGINE_SMALL_BOARD_LENS` に足す前に `calibration-data/enigma13-speed/value13.py` の形でその路数の値の一致を測る（測ったのは 9路と 13路）
 - **`KataGoEngine` を直接作る道具（自己対局・batch_eval）は切り替えない** — 19路用のまま動くので、過去の計測と条件は変わらない
 
 ## WinError 4551（Smart App Control）

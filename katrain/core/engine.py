@@ -117,7 +117,7 @@ class KataGoEngine(BaseEngine):
     READY_LINE = b"ready to begin handling requests"
 
     # NN バッファの大きさ（spec 2026-12-23-enigma9-speed-design.md）。KataGo は盤の大きさに関係なくバッファの広さぶん
-    # 計算するので、9路でも 19路用のままだと 2.6〜3.3 倍遅い。切り替えには別プロセスの起動が要る
+    # 計算するので、小さい盤でも 19路用のままだと 9路で 2.6〜3.3 倍遅い。切り替えには別プロセスの起動が要る
     nn_board_len = FULL_BOARD_LEN  # 動いているプロセスのバッファの一辺
     _standby = None  # 切り替え先として裏で起動しているプロセス
     _standby_len = None  # 同・バッファの一辺（起動の指示から切り替えまでの間だけ None 以外）
@@ -281,23 +281,26 @@ class KataGoEngine(BaseEngine):
         old.terminate()  # 読み取りスレッドは EOF を受けて新しいプロセスを読み始める
         self.katrain.log(f"KataGo switched to the {board_len}x{board_len} NN buffer", OUTPUT_DEBUG)
 
-    def _grow_board_len(self):
-        """今のバッファに入らない盤のクエリが来た: その場で 19路用のプロセスに替える（起動が済むまでクエリは待つ）。"""
+    def _grow_board_len(self, need_len):
+        """今のバッファに入らない一辺 need_len の盤のクエリが来た: その場で入るプロセスに替える（起動が済むまでクエリは待つ）。
+
+        準備中のプロセスに入るならそれを使う（9路の後に 13路の対局を始めた場合など）。無ければ 19路用を起動する。
+        """
         with self.thread_lock:
-            if self.nn_board_len >= self.FULL_BOARD_LEN:
+            if self.nn_board_len >= need_len:
                 return  # 別のスレッドが先に替えた
             standby, standby_len = self._standby, self._standby_len
-            if standby_len == self.FULL_BOARD_LEN and standby and standby.poll() is None:
-                self._standby_token += 1  # 19路用をもう準備している＝起動し直さず、それを使う
+            if standby and standby_len >= need_len and standby.poll() is None:
+                self._standby_token += 1  # この盤が入るものをもう準備している＝起動し直さず、それを使う
                 self._standby = self._standby_len = None
             else:
                 self._cancel_standby()
-                standby = None
+                standby, standby_len = None, self.FULL_BOARD_LEN
             self.query_generation += 1
             self._drain_write_queue()
             self.queries.clear()
             self.ponder_query = None
-            self.nn_board_len = self.FULL_BOARD_LEN
+            self.nn_board_len = standby_len
             old = self.katago_process
             if old is None:
                 if standby:
@@ -601,7 +604,7 @@ class KataGoEngine(BaseEngine):
 
         size_x, size_y = analysis_node.board_size
         if max(size_x, size_y) > self.nn_board_len < self.FULL_BOARD_LEN:
-            self._grow_board_len()
+            self._grow_board_len(min(max(size_x, size_y), self.FULL_BOARD_LEN))
 
         if find_alternatives:
             avoid = [

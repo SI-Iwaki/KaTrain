@@ -375,15 +375,16 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
             player_setup_block.update_player_info(bw, self.players_info[bw])
 
     def _sync_engine_board_len(self):
-        """AI の戦略に合わせて KataGo の NN バッファの大きさを切り替える（9路専用の戦略だけ小さくする＝同じ読みが約3倍速い）"""
+        """AI の戦略に合わせて KataGo の NN バッファの大きさを切り替える（9路・13路専用の戦略だけ小さくする＝同じ読みが速い）"""
         prefer = getattr(self.engine, "prefer_board_len", None)  # 貢献モードのエンジンには無い
         if prefer is None or not self.game:
             return
-        human_moved = any(n.move and self.players_info[n.player].human for n in self.game.current_node.nodes_from_root)
+        nodes = self.game.current_node.nodes_from_root
+        in_use = any(n.placements or (n.move and self.players_info[n.player].human) for n in nodes)
         ai_subtypes = [info.player_subtype for info in self.players_info.values() if info.ai]
         if not ai_subtypes and self.compact_view and not (self._spectate_session or self._spectate_importing):
             ai_subtypes = [self.compact_panel.strategy.selected[1]]  # 小窓で選んである戦略（監視を始めたときに AI になる）
-        prefer(engine_board_len(ai_subtypes, self.game.board_size, human_moved))
+        prefer(engine_board_len(ai_subtypes, self.game.board_size, in_use))
 
     def set_note(self, note):
         self.game.current_node.note = note

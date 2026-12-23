@@ -161,19 +161,19 @@ def strategy_board_len(subtype):
     return int(side) if side else None
 
 
-ENGINE_SMALL_BOARD_LENS = (9,)  # KataGo の NN バッファを盤に合わせて小さくする路数（値の一致と速度を測ったものだけ）
+ENGINE_SMALL_BOARD_LENS = (9, 13)  # KataGo の NN バッファを盤に合わせて小さくする路数（値の一致と速度を測ったものだけ）
 
 
-def engine_board_len(ai_subtypes, board_size, human_moved):
+def engine_board_len(ai_subtypes, board_size, in_use):
     """KataGo の NN バッファを合わせる盤の一辺（`KataGoEngine.prefer_board_len`）。None = 19路用のまま。
 
     AI がすべて同じ路数専用の戦略で、その路数が `ENGINE_SMALL_BOARD_LENS` にあるときだけ小さくする。それより大きい盤を
-    人間が打ち始めていれば 19路用のまま。まだ打っていなければ小さくしておく＝起動直後の 19路の空き盤で戦略を選んでから
-    アプリの 9路の盤を取り込む流れで、初手から効く（spec 2026-12-23-enigma9-speed-design.md）。
+    使い始めていれば（in_use: 人間が打った・置き石や途中の局面を取り込んだ）19路用のまま。まだなら小さくしておく＝起動直後の
+    19路の空き盤で戦略を選んでからアプリの小さい盤を取り込む流れで、初手から効く（spec 2026-12-23-enigma9-speed-design.md）。
     """
     lens = {strategy_board_len(subtype) for subtype in ai_subtypes}
     side = lens.pop() if len(lens) == 1 else None
-    if side not in ENGINE_SMALL_BOARD_LENS or (human_moved and max(board_size) > side):
+    if side not in ENGINE_SMALL_BOARD_LENS or (in_use and max(board_size) > side):
         return None
     return side
 

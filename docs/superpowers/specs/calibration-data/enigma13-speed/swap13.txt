@@ -1,0 +1,10 @@
+start      19x19 root 6.3s buffer=19 procs=1
+to 13: 4.6s, peak VRAM +948 MiB | 13x13 root 0.8s buffer=13 procs=1
+to 9: 3.9s, peak VRAM +744 MiB | 9x9 root 0.7s buffer=9 procs=1
+to 13: 4.6s, peak VRAM +744 MiB | 13x13 root 0.8s buffer=13 procs=1
+to 19: 5.3s, peak VRAM +946 MiB | 19x19 root 1.0s buffer=19 procs=1
+to 13: 4.6s, peak VRAM +946 MiB | straight to 19x19: 19x19 root 6.1s buffer=19 procs=1
+to 9: 3.9s, peak VRAM +890 MiB
+9 -> 13x13 game 1 s after asking for 13: 13x13 root 4.1s buffer=13 procs=1
+  1 s later: buffer=13 standby=None procs=1 13x13 root 0.1s buffer=13 procs=1
+after shutdown procs 0 errors []

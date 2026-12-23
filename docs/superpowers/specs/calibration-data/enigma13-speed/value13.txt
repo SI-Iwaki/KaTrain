@@ -1,0 +1,13 @@
+positions 300 moves min/median/max 2 90.5 145
+  [nnRandomize=false] VRAM +711 MiB
+  [nnRandomize=false] VRAM +714 MiB
+  [nnRandomize=false,maxBoardXSizeForNNBuffer=13,maxBoardYSizeForNNBuffer=13] VRAM +476 MiB
+same symmetry 19 vs 19: lead signed +0.0001 abs 0.0009 p99 0.0073 | winrate mean 0.00001 p99 0.00020 | policy mean 0.00012 p99 0.00078 | humanPolicy mean 0.00000 p99 0.00000 | ownership mean 0.00072 p99 0.00248
+    500 visits: lead abs 0.080 max 2.147 same best 92/100
+same symmetry 19 vs 13: lead signed +0.0003 abs 0.0085 p99 0.1020 | winrate mean 0.00017 p99 0.00231 | policy mean 0.00120 p99 0.00625 | humanPolicy mean 0.00044 p99 0.00140 | ownership mean 0.00300 p99 0.01206
+    500 visits: lead abs 0.067 max 1.076 same best 92/100
+  [nnRandSeed=r1] VRAM +739 MiB
+  [nnRandSeed=r2] VRAM +719 MiB
+  [maxBoardXSizeForNNBuffer=13,maxBoardYSizeForNNBuffer=13,nnRandSeed=r3] VRAM +467 MiB
+random symmetry 19 vs 19: lead signed -0.0817 abs 0.2311 p99 3.8973 | winrate mean 0.00380 p99 0.09241 | policy mean 0.01594 p99 0.09959 | humanPolicy mean 0.04787 p99 0.19643 | ownership mean 0.04096 p99 0.25472
+random symmetry 19 vs 13: lead signed -0.0466 abs 0.2134 p99 2.8288 | winrate mean 0.00375 p99 0.06900 | policy mean 0.01615 p99 0.09741 | humanPolicy mean 0.04659 p99 0.19817 | ownership mean 0.03891 p99 0.23017

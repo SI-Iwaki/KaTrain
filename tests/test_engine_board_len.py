@@ -12,7 +12,15 @@ import types
 import pytest
 
 from katrain.core.board_watch import engine_board_len
-from katrain.core.constants import AI_DEFAULT, AI_ENIGMA_9_PLUS, AI_ENIGMA_13_PLUS, OUTPUT_ERROR
+from katrain.core.constants import (
+    AI_DEFAULT,
+    AI_ENIGMA_9_PLUS,
+    AI_ENIGMA_13_PLUS,
+    AI_ENIGMA_19_PLUS,
+    AI_MIMIC_13,
+    AI_VEIL_13,
+    OUTPUT_ERROR,
+)
 from katrain.core.engine import KataGoEngine
 from katrain.core.game_node import GameNode
 from katrain.core.sgf_parser import Move
@@ -213,6 +221,39 @@ class TestLargerBoard:
         time.sleep(0.05)
         assert answer(engine) == 19 and engine.katago_process is engine.spawned[2]
 
+    def test_a_smaller_process_being_prepared_is_used_when_the_board_fits(self, make_engine):
+        engine = make_engine()
+        engine.prefer_board_len(9)
+        wait_until(lambda: engine.nn_board_len == 9)
+        engine.command[-2] = "wait13;"
+        engine.prefer_board_len(13)
+        wait_until(lambda: engine._standby)
+        first, second = ask(engine, size=13), ask(engine, size=13)
+        wait_until(lambda: first and second)
+        assert first == second == [13]
+        assert engine.nn_board_len == 13 and len(engine.spawned) == 3 and engine._standby is None
+        engine.prefer_board_len(13)  # 直後の update_player からの指示で起動し直さない
+        time.sleep(0.05)
+        assert len(engine.spawned) == 3 and engine.katago_process is engine.spawned[2]
+        assert answer(engine, size=19) == 19 and engine.nn_board_len == 19
+
+    def test_a_process_being_prepared_that_is_too_small_is_dropped(self, make_engine):
+        engine = make_engine()
+        engine.prefer_board_len(13)
+        wait_until(lambda: engine.nn_board_len == 13)
+        engine.command[-2] = "slow=9;"
+        engine.prefer_board_len(9)
+        wait_until(lambda: engine._standby)
+        assert answer(engine, size=19) == 19 and engine.nn_board_len == 19
+        wait_until(lambda: engine.spawned[2].poll() is not None)
+
+    def test_a_second_thread_does_not_replace_a_process_that_already_fits(self, make_engine):
+        engine = make_engine()
+        engine.prefer_board_len(13)
+        wait_until(lambda: engine.nn_board_len == 13)
+        engine._grow_board_len(13)  # 盤の大きさを見た後、ロックを待つ間に別のスレッドが替えていた場合
+        assert engine.nn_board_len == 13 and len(engine.spawned) == 2
+
     def test_a_board_that_fits_does_not_restart_anything(self, make_engine):
         engine = make_engine()
         assert answer(engine, size=19) == 19 and answer(engine, size=9) == 19
@@ -223,21 +264,27 @@ class TestWhichBoard:
     """どの戦略・盤のときに小さくするか（`board_watch.engine_board_len`）。"""
 
     @pytest.mark.parametrize(
-        "subtypes, size, human_moved, expected",
+        "subtypes, size, in_use, expected",
         [
             ([AI_ENIGMA_9_PLUS], (9, 9), False, 9),
             ([AI_ENIGMA_9_PLUS], (9, 9), True, 9),
             ([AI_ENIGMA_9_PLUS], (19, 19), False, 9),  # 起動直後の空き盤で戦略だけ選んだ状態
             ([AI_ENIGMA_9_PLUS], (19, 19), True, None),  # 人間が大きい盤で打っている
             ([AI_ENIGMA_9_PLUS, AI_ENIGMA_9_PLUS], (9, 9), True, 9),
-            ([AI_ENIGMA_13_PLUS], (13, 13), True, None),
+            ([AI_ENIGMA_13_PLUS], (13, 13), True, 13),
+            ([AI_MIMIC_13], (13, 13), True, 13),
+            ([AI_VEIL_13], (13, 13), True, 13),
+            ([AI_ENIGMA_13_PLUS], (19, 19), False, 13),
+            ([AI_ENIGMA_13_PLUS], (19, 19), True, None),
+            ([AI_ENIGMA_9_PLUS, AI_ENIGMA_13_PLUS], (13, 13), True, None),
+            ([AI_ENIGMA_19_PLUS], (19, 19), True, None),
             ([AI_DEFAULT], (9, 9), True, None),
             ([AI_ENIGMA_9_PLUS, AI_DEFAULT], (9, 9), True, None),
             ([], (9, 9), True, None),
         ],
     )
-    def test_only_9x9_strategies_use_the_small_buffer(self, subtypes, size, human_moved, expected):
-        assert engine_board_len(subtypes, size, human_moved) == expected
+    def test_only_9x9_and_13x13_strategies_use_a_small_buffer(self, subtypes, size, in_use, expected):
+        assert engine_board_len(subtypes, size, in_use) == expected
 
 
 class TestGuiWiring:
@@ -288,6 +335,14 @@ class TestGuiWiring:
         asked = []
         sync(self.app(types.SimpleNamespace(prefer_board_len=asked.append), size, moves))
         assert asked == [expected]
+
+    def test_an_imported_larger_board_keeps_the_full_size(self, sync):
+        """途中の 19路の盤を取り込んだ直後。小さくすると次の1手で 19路用に戻すことになる"""
+        asked = []
+        app = self.app(types.SimpleNamespace(prefer_board_len=asked.append), 19)
+        app.game.current_node.set_property("AB", ["dd", "pp"])
+        sync(app)
+        assert asked == [None]
 
     def test_an_engine_without_the_feature_is_left_alone(self, sync):
         sync(self.app(object()))
