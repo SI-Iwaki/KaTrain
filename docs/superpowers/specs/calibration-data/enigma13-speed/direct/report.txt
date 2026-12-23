@@ -1,0 +1,12 @@
+docs/superpowers/specs/calibration-data/enigma13-speed/direct/time_0.8.json cases 22
+  all          n=22 off mean 0.58 max 1.35 | on mean 0.57 max 1.27 | diff -0.02 +- 0.05 slower 3 | own full off 22 on 22 | same next move 18
+  handoff next n=13 off mean 0.63 max 1.35 | on mean 0.66 max 1.27 | diff +0.03 +- 0.07 slower 3 | own full off 13 on 13 | same next move 10
+  later        n=9 off mean 0.52 max 1.22 | on mean 0.44 max 1.18 | diff -0.08 +- 0.05 slower 0 | own full off 9 on 9 | same next move 8
+docs/superpowers/specs/calibration-data/enigma13-speed/direct/time_2.json cases 22
+  all          n=22 off mean 0.51 max 1.45 | on mean 0.40 max 1.26 | diff -0.12 +- 0.09 slower 1 | own full off 22 on 22 | same next move 18
+  handoff next n=13 off mean 0.57 max 1.45 | on mean 0.45 max 1.26 | diff -0.12 +- 0.14 slower 1 | own full off 13 on 13 | same next move 11
+  later        n=9 off mean 0.44 max 0.98 | on mean 0.33 max 0.78 | diff -0.11 +- 0.09 slower 0 | own full off 9 on 9 | same next move 7
+docs/superpowers/specs/calibration-data/enigma13-speed/direct/time_5.json cases 22
+  all          n=22 off mean 0.61 max 1.20 | on mean 0.43 max 1.09 | diff -0.18 +- 0.07 slower 0 | own full off 22 on 22 | same next move 18
+  handoff next n=13 off mean 0.63 max 1.14 | on mean 0.44 max 1.09 | diff -0.19 +- 0.10 slower 0 | own full off 13 on 13 | same next move 10
+  later        n=9 off mean 0.59 max 1.20 | on mean 0.42 max 0.79 | diff -0.18 +- 0.11 slower 0 | own full off 9 on 9 | same next move 8

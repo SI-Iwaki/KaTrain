@@ -1,0 +1,77 @@
+diff --git a/katrain/core/ai.py b/katrain/core/ai.py
+index 85e91558..e3359fd4 100644
+--- a/katrain/core/ai.py
++++ b/katrain/core/ai.py
+@@ -6312,6 +6312,14 @@ class Enigma13PlusStrategy(EnigmaDeficitMixin, Enigma13Strategy):
+         **EnigmaDeficitMixin.REPORT_DEFAULTS,
+     }
+ 
++    def _generate_move(self):
++        result = super()._generate_move()
++        # 選択の側が先読みを始めなかった手番（9段委譲・最善手・ヨセ）は、自ノードのフル解析の後に始める
++        # （spec 2026-12-23-enigma9-speed-design.md §11）。始めていれば `_enigma_ponder_owner` が入っている
++        if not result[0].is_pass and getattr(self.game, "_enigma_ponder_owner", None) is None:
++            self._start_ponder(result[0].gtp(), None, self.cn.next_player, own_first=True)
++        return result
++
+ 
+ @register_strategy(AI_ENIGMA_19)
+ class Enigma19Strategy(Enigma9Strategy):
+diff --git a/tests/test_ai_enigma9_speed.py b/tests/test_ai_enigma9_speed.py
+index efc44853..424732ea 100644
+--- a/tests/test_ai_enigma9_speed.py
++++ b/tests/test_ai_enigma9_speed.py
+@@ -1,4 +1,4 @@
+-"""難解＋（9路）の先読みの始め方（spec 2026-12-23-enigma9-speed-design.md）。
++"""難解＋（9路・13路）の先読みの始め方（spec 2026-12-23-enigma9-speed-design.md）。
+ 
+ 先読みの結果はすべて捨てる（KataGo の NN キャッシュを温めるだけ）ので、ここで見るのは「いつ・何を・どの順に出すか」と
+ 「自ノードの解析を遅らせない・消さない」こと。
+@@ -282,6 +282,47 @@ class TestWhenItStarts:
+         assert strategy._hold_ponder is False
+ 
+ 
++class TestThirteen:
++    """難解＋13路: 選択の側が先読みを始めなかった手番だけ、自ノードの解析の後に始める。選んだ手には触れない。"""
++
++    def turn(self, monkeypatch, cls=Enigma13PlusStrategy, move="E5", probe=None, stale=False):
++        strategy, game, engine = make(cls=cls)
++        started = []
++        monkeypatch.setattr(cls, "_ponder_worker", lambda self, node, gtp, *a: started.append((gtp, a[-1])))
++        result = (Move.from_gtp(move, player="B"), "reason")
++
++        def choose(self):
++            self._cancel_ponder()  # 本物の `_generate_move` も最初に前の手番の先読みを止める
++            if probe is not None:
++                self._start_ponder(move, probe, "B")
++            return result
++
++        monkeypatch.setattr(ai_module.Enigma9Strategy, "_generate_move", choose)
++        if stale:
++            game._enigma_ponder_owner = "B"
++        assert strategy._generate_move() is result
++        time.sleep(0.05)
++        return started
++
++    def test_a_move_without_probes_waits_for_the_own_analysis(self, monkeypatch):
++        assert self.turn(monkeypatch) == [("E5", True)]
++
++    def test_a_request_without_reply_data_does_too(self, monkeypatch):
++        assert self.turn(monkeypatch, probe={}) == [("E5", True)]
++
++    def test_a_probed_move_is_warmed_once_as_before(self, monkeypatch):
++        assert self.turn(monkeypatch, probe=PROBE) == [("E5", False)]
++
++    def test_the_previous_turn_does_not_count(self, monkeypatch):
++        assert self.turn(monkeypatch, stale=True) == [("E5", True)]
++
++    def test_nothing_is_warmed_after_a_pass(self, monkeypatch):
++        assert self.turn(monkeypatch, move="pass") == []
++
++    def test_19x19_is_unchanged(self, monkeypatch):
++        assert self.turn(monkeypatch, cls=Enigma19PlusStrategy) == []
++
++
+ def test_on_complete_runs_once_after_the_final_result():
+     node = GameNode(properties={"SZ": 9, "RU": "chinese", "KM": 7.0})
+     engine, seen = Engine(), []
