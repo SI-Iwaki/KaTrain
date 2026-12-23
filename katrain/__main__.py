@@ -801,6 +801,71 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
             OUTPUT_INFO,
         )
 
+    def _board_watch_reject_tsumego(self, ai_players):
+        """AI 側が詰碁専用戦略なら、対局の監視を断って True を返す"""
+        ai_subtype = self.players_info[ai_players[0]].player_subtype
+        if ai_subtype not in (AI_TSUMEGO, AI_TSUMEGO_SOLVER):
+            return False
+        # 直前が詰碁キャプチャだと ROI に加えて B=ai:tsumego(_solver) も残る
+        # （_do_capture_fullboard_apply が両方を人間に戻しているのと同じ事故、design §3.2）。
+        # どの戦略に差し替えるかはユーザーの選択なので勝手に選ばず拒否するだけにする。
+        # ただし詰碁専用戦略は tsumego_view=True で対局者パネルごと隠れているため、拒否だけ
+        # だと設定を変える手段が見えない。パネルを復元してから拒否する
+        self.tsumego_view = False
+        self.log(
+            f"board_watch: {ai_players[0]} が詰碁専用戦略（{ai_subtype}）のため開始しません",
+            OUTPUT_INFO,
+        )
+        self._board_watch_status(
+            BW_STATUS_WARN,
+            "AI 側が詰碁専用の戦略のままです。対局用の戦略に変更してから開始してください",
+        )
+        return True
+
+    def _do_board_watch_wait(self, make_reader, reason):
+        """監視を始めたいが盤がまだ読めない。盤が出るまで待つ（BoardStartWaiter・spec 追記19）。
+
+        待っても始められない設定（AI が1人でない・詰碁専用戦略）は、対局が始まってからでは遅いので先に断る。
+        小窓では開始時に compact_prepare_watch が AI を入れるので人数は見ない（ここで入れると、
+        今開いている棋譜の続きを AI が打ち始める）
+        """
+        from katrain.core.board_watch import BoardStartWaiter, watch_player_assignment, watch_settings_from_config
+
+        if getattr(self, "_board_watcher", None) is not None:
+            return
+        ai_players = [bw for bw, info in self.players_info.items() if info.ai]
+        color, problem = watch_player_assignment(ai_players, None)
+        if color is None and not self.compact_view:
+            self._board_watch_status(BW_STATUS_WARN, problem)
+            return
+        if color is not None and self._board_watch_reject_tsumego(ai_players):
+            return
+        watch_cfg = self._config.get("board_watch") or {}
+        waiter = BoardStartWaiter(
+            make_reader=make_reader,
+            on_ready=lambda *args: self("board-watch-ready", *args),
+            on_status=self._board_watch_status,
+            on_timeout=lambda w: Clock.schedule_once(lambda _dt: self._board_watch_idle_stopped(w), 0),
+            timeout_sec=watch_settings_from_config(watch_cfg).auto_stop_sec,
+            timeout_hint=f"（{watch_cfg.get('hotkey') or 'ctrl+alt+d'} で再開）",
+        )
+        self._board_watcher = waiter
+        self._board_watch_kind = "waiting"
+        waiter.start()
+        self.log(f"board_watch: 盤面をまだ認識できないため、対局の開始を待ちます: {reason}", OUTPUT_INFO)
+
+    def _do_board_watch_ready(self, waiter, reader, grid, size, near_color):
+        """待っていた盤が出た。監視を始める。取り消し・ほかの監視とすれ違った古い知らせなら何もしない"""
+        if getattr(self, "_board_watcher", None) is not waiter:
+            return
+        waiter.stop()  # _board_watcher には開始が済むまで残す＝小窓の「画面に写さない」が途切れない
+        self.log(f"board_watch: 盤面を認識しました（手前={near_color or '?'}）。監視を開始します", OUTPUT_INFO)
+        try:
+            self._do_board_watch_start(reader, grid, size, near_color=near_color)
+        finally:
+            if self._board_watcher is waiter:  # 開始を断られた（理由はバナーに出ている）
+                self._stop_board_watcher()
+
     def _do_board_watch_start(self, reader, grid, size, near_color=None, force_import=False):
         """監視の開始。前提チェック → 必要なら局面取り込み → プレイモード → スレッド起動。
 
@@ -836,21 +901,7 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
             self._board_watch_status(BW_STATUS_WARN, assignment)
             return
         ai_subtype = self.players_info[ai_players[0]].player_subtype
-        if ai_subtype in (AI_TSUMEGO, AI_TSUMEGO_SOLVER):
-            # 直前が詰碁キャプチャだと ROI に加えて B=ai:tsumego(_solver) も残る
-            # （_do_capture_fullboard_apply が両方を人間に戻しているのと同じ事故、design §3.2）。
-            # どの戦略に差し替えるかはユーザーの選択なので勝手に選ばず拒否するだけにする。
-            # ただし詰碁専用戦略は tsumego_view=True で対局者パネルごと隠れているため、拒否だけ
-            # だと設定を変える手段が見えない。パネルを復元してから拒否する
-            self.tsumego_view = False
-            self.log(
-                f"board_watch: {ai_players[0]} が詰碁専用戦略（{ai_subtype}）のため開始しません",
-                OUTPUT_INFO,
-            )
-            self._board_watch_status(
-                BW_STATUS_WARN,
-                "AI 側が詰碁専用の戦略のままです。対局用の戦略に変更してから開始してください",
-            )
+        if self._board_watch_reject_tsumego(ai_players):
             return
         human_color = "W" if ai_color == "B" else "B"
         if ai_color != ai_players[0]:
@@ -950,7 +1001,8 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
         existing = getattr(self, "_board_watcher", None)
         if existing is not None:
             existing.stop()
-            self.log("board_watch: 開始が重複したため前の監視スレッドを停止しました", OUTPUT_INFO)
+            if getattr(self, "_board_watch_kind", None) != "waiting":  # 開始待ちからの引き継ぎは重複ではない
+                self.log("board_watch: 開始が重複したため前の監視スレッドを停止しました", OUTPUT_INFO)
         self._board_watcher = watcher
         self._board_watch_kind = "game"  # _do_new_game の詰碁専用フックに巻き込まれないように
         # 相手の応手 top-K の子局面を先読みして NN キャッシュを温める（spec 追記4）。
@@ -1976,6 +2028,9 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
             # 詰碁ビューは右パネルが消えるので一時メッセージで知らせる（回答帳バナーは覆わない）
             self._tsumego_message("白番の自動反映を停止しました（局面が進まないため）", kind="info")
             return
+        if kind == "waiting":
+            self.log("board_watch: 盤面を認識できないまま時間が過ぎたため、開始待ちをやめました", OUTPUT_INFO)
+            return
         self.log("board_watch: 対局が進まないため監視を自動停止しました", OUTPUT_INFO)
 
     def _stop_board_watcher(self, kinds=None):
@@ -2140,7 +2195,8 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
     def _board_watch_trigger(self, want=None):
         """ctrl+alt+d のワーカースレッド。OFF なら認識してから開始、ON なら停止する。
 
-        want="start"/"stop" は小窓のボタン＝表示どおりの動作だけをする。停止は連打の間引き（2秒）に掛けない
+        want="start"/"stop" は小窓のボタン＝表示どおりの動作だけをする。停止は連打の間引き（2秒）に掛けない。
+        盤がまだ読めなければ開始待ちに入る（_do_board_watch_wait）。待っている間のトグルは停止＝取り消し
         """
         from katrain.core.board_watch import AppBoardReader, confirmed_near_color, watch_toggle_action
 
@@ -2186,8 +2242,12 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
             try:
                 grid = reader.read()
             except Exception as e:
-                self.log(f"board_watch: 盤面を認識できないため開始しません: {e}", OUTPUT_ERROR)
-                self._board_watch_status(BW_STATUS_WARN, f"盤面を認識できません: {e}")
+                # 対局が始まる前に押した場合。盤が出るまで待って自動で始める（spec 追記19）
+                def make_reader():
+                    self.compact_guard_capture()
+                    return AppBoardReader(title, sizes)
+
+                self("board-watch-wait", make_reader, str(e))
                 return
             # 手前の対局者（＝KaTrain の AI が打つ側）の色を対局者アイコンから読む（spec 追記10）。
             # 読めなければ None＝従来どおり KaTrain のプレイヤー設定のまま

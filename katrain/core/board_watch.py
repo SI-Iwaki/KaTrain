@@ -523,6 +523,8 @@ STATUS_WARN = "bw-warn"
 # 対局が進まないので自動停止した（auto_stop_sec）。警告ではなくお知らせなので色を分け、
 # 監視トグルはこのバナーを「消すだけ」でなく1押しで再開する（watch_toggle_action）
 STATUS_IDLE = "bw-idle"
+# 監視を始めようとしたが盤がまだ読めない。盤が出るまで待っている（BoardStartWaiter・spec 追記19）
+STATUS_WAITING = "bw-waiting"
 WATCHING_TEXT = "盤面監視中（相手の手を自動反映）"
 RESYNC_HINT = "（監視トグルのホットキーで OFF にし、1秒ほどおいてからもう一度押すと現局面を取り込み直します）"
 # 対局モード向けの既定の停滞警告文（_on_quiet 参照）。詰碁モードは __main__._start_tsumego_watch が
@@ -538,6 +540,16 @@ NEW_GAME_TEXT = "アプリで新しい対局が始まりました（監視を張
 # 「次の対局が始まった」と判定するのに要る連続周数。張り直しは新規対局＝重いので Move の確定
 # （stable_frames=2）より1周多く見る。確認中は低遅延周期（50ms）で回すので0.1〜0.2秒で決まる
 NEW_GAME_STABLE_FRAMES = 3
+
+# 開始待ち（BoardStartWaiter・spec 追記19）
+START_WAIT_TEXT = "対局の開始を待っています（盤が表示されたら監視を始めます）"
+START_WAIT_NO_WINDOW_TEXT = "対局の開始を待っています（アプリの窓が見つかりません）"
+START_WAIT_TIMEOUT_TEXT = "{duration}待っても盤が読めないため、待つのをやめました"
+START_WAIT_INTERVAL_MS = 500  # 盤が読めない間の周期。1周は撮影＋検出で 20〜85ms（保存画像での実測）
+START_WAIT_CONFIRM_MS = 150  # 盤が読めた後、同じ盤かを確かめる間の周期
+START_WAIT_STABLE_FRAMES = 3  # 画面の切り替わり途中や、似た別画面を1回読んだだけでは始めない
+START_WAIT_COLOR_SEC = 3.0  # 盤が読めてから対局者アイコンの色を待つ上限。過ぎたら設定の色で始める
+START_WAIT_RECT_TOLERANCE = 6  # 同じ盤とみなす外形の揺れ（px）。野狐スマホ版は同じ盤でも 4px 揺れる
 
 
 def _duration_text(seconds):
@@ -993,6 +1005,105 @@ class BoardWatcher:
             # タイムアウトしても例外にはしない＝daemon スレッドで Event は立ったままなので
             # 遅かれ早かれ自分で終わる。ここで固まると呼び出し元（ホットキー）まで止まる
             self._thread.join(self._STOP_JOIN_TIMEOUT_SEC)
+
+
+class BoardStartWaiter:
+    """監視を始めたいが盤がまだ読めないとき、盤が出るまで読み続ける（spec 追記19）。
+
+    `BoardWatcher` と同じ start / stop を持ち、`__main__` は `_board_watcher`（kind="waiting"）に置く＝
+    停止ボタン・小窓の除外・観戦や詰碁の開始による停止が、監視と同じ経路で効く。
+
+      make_reader()                      -> 新しい AppBoardReader。毎周作り直す＝切り替わり途中で決めた
+                                            盤の位置を次の周へ持ち越さない（ずれた位置でも空盤は安定して読める）
+      on_ready(waiter, reader, grid, size, color)  盤が確定した。止められるまで繰り返し呼ばれうる
+                                            （届かなかったときに待ったまま固まらない）。受け手は waiter で照合する
+      on_status(kind, text)
+      on_timeout(waiter)                 timeout_sec 待っても確定せず自分で止まった
+    """
+
+    _STOP_JOIN_TIMEOUT_SEC = 5.0
+
+    def __init__(
+        self, make_reader, on_ready, on_status, on_timeout, timeout_sec, timeout_hint="", clock=time.monotonic
+    ):
+        self.make_reader = make_reader
+        self.on_ready = on_ready
+        self.on_status = on_status
+        self.on_timeout = on_timeout
+        self.timeout_sec = timeout_sec  # 0 以下で無制限（auto_stop_sec と同じ）
+        self.timeout_hint = timeout_hint
+        self.clock = clock
+        self.interval_ms = START_WAIT_INTERVAL_MS
+        self._started = None
+        self._status = None
+        self._forget_board()
+        self._stopped = threading.Event()
+        self._thread = None
+
+    def step(self):
+        now = self.clock()
+        if self._started is None:
+            self._started = now
+        elif 0 < self.timeout_sec <= now - self._started:
+            self._stopped.set()  # run() はこの周を最後に抜ける
+            text = START_WAIT_TIMEOUT_TEXT.format(duration=_duration_text(self.timeout_sec))
+            self.on_status(STATUS_IDLE, text + self.timeout_hint)
+            self.on_timeout(self)
+            return
+        try:
+            reader = self.make_reader()
+            grid = reader.read()
+        except Exception as e:
+            self._forget_board()
+            self.interval_ms = START_WAIT_INTERVAL_MS
+            self._show(START_WAIT_NO_WINDOW_TEXT if isinstance(e, PermanentCaptureError) else START_WAIT_TEXT)
+            return
+        self._show(START_WAIT_TEXT)
+        self.interval_ms = START_WAIT_CONFIRM_MS
+        try:
+            color = reader.near_player_color()
+        except Exception:
+            color = None
+        if self._seen_since is None:
+            self._seen_since = now
+        rect = reader.board_screen_rect()
+        if self._same_board(grid, color, rect):
+            self._count += 1
+        else:
+            self._seen = (_grid_key(grid), color, rect)
+            self._count = 1
+        if self._count < START_WAIT_STABLE_FRAMES:
+            return
+        if color is None and now - self._seen_since < START_WAIT_COLOR_SEC:
+            return  # 盤だけ先に出てアイコンがまだ＝ここで始めると AI が逆の色になりうる
+        self._count = 0
+        self.on_ready(self, reader, grid, reader.size, color)
+
+    def _same_board(self, grid, color, rect):
+        if self._seen is None or self._seen[:2] != (_grid_key(grid), color):
+            return False
+        before = self._seen[2]
+        if before is None or rect is None:
+            return before is rect
+        return all(abs(a - b) <= START_WAIT_RECT_TOLERANCE for a, b in zip(before, rect))
+
+    def _forget_board(self):
+        self._seen = None  # (盤, 手前の色, 盤の画面座標)
+        self._seen_since = None
+        self._count = 0
+
+    def _show(self, text):
+        if text != self._status:
+            self._status = text
+            self.on_status(STATUS_WAITING, text)
+
+    def _warn(self, message):  # run() が想定外の例外を受け止めたとき
+        self._status = None
+        self.on_status(STATUS_WARN, message)
+
+    start = BoardWatcher.start
+    run = BoardWatcher.run
+    stop = BoardWatcher.stop
 
 
 def _capture_api():

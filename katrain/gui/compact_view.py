@@ -54,6 +54,7 @@ class CompactViewMixin:
     _compact_excluded = False
     _compact_exclusion_failed = False
     _compact_bound = False
+    _compact_board_located = False  # 監視が盤の位置をつかんでいる（開始待ちの間は False）
     _compact_focused_at = float("-inf")
     _compact_pressed_at = float("-inf")
 
@@ -368,8 +369,11 @@ class CompactViewMixin:
     def _compact_tick(self, _dt=None):
         """小窓の間だけ 0.5 秒ごと: ボタンの状態と、画面キャプチャからの除外を実際の監視に合わせる"""
         watching = getattr(self, "_board_watcher", None) is not None
-        if watching and not self.compact_watching:
+        # 開始待ち（kind="waiting"）の間は盤の位置が分からない。盤が決まって監視に移ったときに避ける
+        located = watching and getattr(self, "_board_watch_kind", None) != "waiting"
+        if located and not self._compact_board_located:
             self._compact_avoid_board()
+        self._compact_board_located = located
         self.compact_watching = watching
         # 監視していない間は除外しない＝ユーザーが小窓のスクリーンショットを撮れる
         busy = getattr(self, "_board_watch_busy", False) or getattr(self, "_tsumego_capture_busy", False)
