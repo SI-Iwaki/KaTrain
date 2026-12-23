@@ -48,7 +48,7 @@ Human-like AI（9段）モードの拡張。悪手フィルタ（スコアベー
 - **偏差/dodgeメカニズムで生humanPolicyを順位判定に使わない** — proximity/intensity込みのcombined weightを使わないと、攻撃対象から遠い手に差し替わり棋風が崩壊する
 - **空間的に離れた2点の座標平均をフォーカス/ターゲット中心に使わない** — 盤の反対側にある2点の平均は「どちらにも近くない幻影中心」になり、実際の戦闘エリアの手がペナルティを受ける。代わりに独立したGaussianのmaxを取る（2アンカーmax方式）
 - **`extra_settings={"maxVisits": N}` で解析の visits を変えられると思わない** — `engine.request_analysis` は `maxVisits` を**クエリのトップレベル**に `visits` 引数（既定 `config["max_visits"]`）から入れ、`extra_settings` は `overrideSettings` にしか入らない。KataGo はトップレベルを優先するので override 側は無視される（実測 2026-08-06: top-level 1000 / override 600 のクエリが 1006 visits を返した）。visits を変えたいなら `request_analysis(..., visits=N)` を渡す
-- **独立した追加解析クエリは1本ずつ待たない**: KataGo はパッケージ同梱 `katrain/KataGo/analysis_config.cfg`（実効値。`~/.katrain/analysis_config.cfg` はエンジンに参照されない＝「ランタイム設定ファイル」節参照）の `numAnalysisThreads=12` で複数クエリを並列処理できる。詰碁の子局面解析は `_start_region_root` / `_wait_region_roots`（`ai.py`）で全部発行してからまとめて待つ形になっているので、解析を追加するときもこの形に合わせる（1本ずつ `_analyze_region_root` を呼ぶループに戻さない）
+- **独立した追加解析クエリは1本ずつ待たない**: KataGo はパッケージ同梱 `katrain/KataGo/analysis_config.cfg`（実効値。`~/.katrain/analysis_config.cfg` はエンジンに参照されない＝`environment.md`「ランタイム設定ファイル」参照）の `numAnalysisThreads=12` で複数クエリを並列処理できる。詰碁の子局面解析は `_start_region_root` / `_wait_region_roots`（`ai.py`）で全部発行してからまとめて待つ形になっているので、解析を追加するときもこの形に合わせる（1本ずつ `_analyze_region_root` を呼ぶループに戻さない）
 
 ## エンジン設定（maxVisits）
 

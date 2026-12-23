@@ -20,7 +20,7 @@ KaTrain v1.17.1.1 修正版。囲碁AI学習ツール。
 - 上流との同期: git remote `upstream`（`git fetch upstream --tags`。fork は git 履歴を共有しないので merge も cherry-pick もできない＝差分を読んで手で移植する）。2026-09-04 に v1.20.0 までの修正を移植済み。移植した／しなかったものの一覧と、同日のエンジン切替（v1.18.2 CUDA＋transformer b10c384）・詰碁再校正の経緯は `.claude/rules/environment.md`
 - ランタイム設定: `C:\Users\iwaki\.katrain\`
 
-主な改修は3系統。該当 rules は `paths:` frontmatter で対象ファイルに触れた時点でロードされる（**コンテキストに無ければ着手前に Read**＝「開発ワークフロー」節参照）:
+主な改修は3系統。該当 rules は `paths:` frontmatter で対象ファイルに触れた時点でロードされる（**コンテキストに無ければ着手前に Read**＝CLAUDE.md「触る前に読む資料」参照）:
 
 | 系統 | 内容 | 触る前に読む |
 |---|---|---|

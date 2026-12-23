@@ -328,7 +328,7 @@ grep -a "board_watch: 注入\|board_watch: 盤面を認識できない" ~/.katra
 
 ## 変更をログで確かめる手順
 
-1. デバッグモードを有効化（「起動・デバッグ」セクションの debug_level 切り替え参照）
+1. デバッグモードを有効化（`~/.katrain/config.json` の `debug_level` を 1 に。KaTrain が起動していないときに変える）
 2. `python -m katrain` で起動し、対局を実施
 3. ログをGrepで確認（上のパターン参照）:
    - 着手結果（共通）: `Selected:|Safety valve.*forced|Tiebreak|Endgame: played`

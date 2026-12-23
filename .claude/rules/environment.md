@@ -34,7 +34,7 @@ KataGo は盤の大きさに関係なく `maxBoardXSizeForNNBuffer` / `Y`（既�
 - **GUI**: Kivy
 - **AIエンジン**: KataGo v1.18.2（CUDA 13.2＋cuDNN 9.24 版・`~/.katrain/katago-v1.18.2-cuda/`）＋ transformer ネット `b10c384h6nbttflrs`（2026-09-04 に v1.16.4 TensorRT＋b18 から切替。A/B の記録は `docs/superpowers/specs/calibration-data/engine-ab/`。**詰碁は同日に再校正済み（engine-ab results §8）: AA@6 はコウ検出器の修正で回復、残る既知失敗は F2@4〈ネットの読み〉と O@0 の揺れ〈1〜2/3〉、改修後の E2E ベースライン 25〜27/29**。旧構成は `~/.katrain/katago.exe`＋`katrain/models/kata1-b18…` と `config.json.bak-20260904-pre-cuda` に残してある）
 - **GPU**: NVIDIA GeForce RTX 3080
-- **ビルド**: hatchling / uv
+- **ビルド**: hatchling / uv（依存パッケージの導入は `uv sync`）
 
 **ランタイム設定ファイル**（`C:\Users\iwaki\.katrain\`）:
 - `config.json` — KaTrain全体の設定（エンジンパス、モデルパス、AI設定等）
@@ -42,7 +42,7 @@ KataGo は盤の大きさに関係なく `maxBoardXSizeForNNBuffer` / `Y`（既�
 - `katago.exe` — 旧 KataGo v1.16.4 TensorRT 版（2026-09-04 まで本番）。本番は `katago-v1.18.2-cuda/katago.exe`（CUDA 版・DLL は pip の NVIDIA ホイール由来）。`katago-v1.18.1-trt/`（TRT 10.9）・`katago-v1.18.1-trt1016/`（TRT 10.16.1）は A/B 用に残置。`config_ab_*.json` は腕の設定
 - `b18c384nbt-humanv0.bin.gz` — humanSLモデル（`config.json`の`humanlike_model`が空だとhumanSLProfile系の全戦略が動作しない）
 
-## やってはいけないこと（エンジン設定・worktree）
+## やってはいけないこと（エンジン設定）
 
 - **`analysis_config.cfg`や`katago.exe`を直接編集しない** — ランタイムエンジン設定は手動管理
-- **worktree で KaTrain のコードを実行するときは `PYTHONPATH=<worktreeルート>` を明示する** — site-packages の `_katrain.pth` が HEAD チェックアウトを無条件登録しており、worktree の cwd から実行しても import は HEAD に解決される（実測 2026-08-03: A/B の base 側が黙って HEAD コードを実行しラベル誤りを起こした）。分離の検算は import 先の `__file__` とフック有無で行う
+- **エンジン設定を変えるときに `C:\Users\iwaki\.katrain\analysis_config.cfg` を編集しない** — エンジンが読むのは config.json の engine.config が解決するパッケージ側 `katrain/KataGo/analysis_config.cfg`（実測 2026-08-03: ~/.katrain 側の numAnalysisThreads 4→8 編集は no-op だった）。編集前に実効ファイルを engine.config → find_package_resource の解決で確認する
