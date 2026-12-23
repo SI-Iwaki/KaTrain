@@ -1,0 +1,13 @@
+start buffer 19
+13x13 buffer after 4.4s (empty 19x19 board on screen)
+13x13 game buffer 13
+  G7 -> C4 0.83s
+  D4 -> D3 1.25s
+  K10 -> K4 1.39s
+buffer during the game 13
+back to 19 after 6.5s
+19x19 root 1.03s
+compact: 小窓（report）(1228, 137, 1502, 626) アプリ=None 盤=None
+compact: strategy chosen, AI=[False, False], 13 after 4.3s
+compact closed: 19 after 5.1s
+GUI OK
