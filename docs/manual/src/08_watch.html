@@ -126,7 +126,7 @@ KaTrain を、監視に必要なものだけの<b>小さい窓</b>に切り替�
     <tr><td>stable_frames</td><td>2</td><td>同じ変化が何回連続で見えたら確定するか（誤検出防止）</td></tr>
     <tr><td>stall_warn_sec</td><td>20</td><td>何も変化しないまま経過したら警告する秒数</td></tr>
     <tr><td>active_slowdown_sec</td><td>20</td><td>相手の手をこの秒数以上待ったら確認間隔を poll_interval_ms に落とす（省電力。長考のあとの反映が最大 0.35 秒遅れるだけ。0 で無効）</td></tr>
-    <tr><td>auto_stop_sec</td><td>300</td><td>対局（KaTrain の手数）がこの秒数進まなければ監視を自動停止する（0 で無効）</td></tr>
+    <tr><td>auto_stop_sec</td><td>300</td><td>対局（KaTrain の手数）がこの秒数進まなければ監視を自動停止する。開始前に盤が出るのを待つ時間の上限も同じ（0 で無効＝待ち続ける）</td></tr>
     <tr><td>spectate_hotkey</td><td>ctrl+alt+w</td><td>観戦モードのトグル</td></tr>
     <tr><td>spectate_poll_ms</td><td>1000</td><td>観戦モードのポーリング周期</td></tr>
     <tr><td>view_hotkey</td><td>ctrl+alt+s</td><td>小窓への切り替えと、小窓のページの切り替え</td></tr>
