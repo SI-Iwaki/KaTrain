@@ -128,3 +128,32 @@ class TestYose:
         s, _logs = make(monkeypatch, Enigma19Strategy, yose=True)
         move, reason = s.generate_move()
         assert move.gtp() == "G7" and "securing result" in reason
+
+
+class TestYoseBehindMaxLoss13:
+    """13路＋ `yose_behind_max_loss`（既定 0=OFF）: 負けているヨセだけ、外す手の損の上限を絞る。"""
+
+    def cap(self, lead, in_yose=True, cap=6.0, **settings):
+        s = Enigma13PlusStrategy.__new__(Enigma13PlusStrategy)
+        s.settings = {f"enigma13plus_{k}": v for k, v in settings.items()}
+        s._log = lambda *a, **k: None
+        return s._behind_cap(lead, cap, in_yose=in_yose)
+
+    def test_off_by_default(self):
+        assert Enigma13PlusStrategy.SETTING_DEFAULTS["yose_behind_max_loss"] == 0.0
+        assert [self.cap(lead) for lead in (None, 5.0, -2.0, -30.0)] == [6.0] * 4
+
+    def test_applies_only_to_losing_yose(self):
+        on = {"yose_behind_max_loss": 0.5}
+        assert [self.cap(lead, **on) for lead in (None, 3.0, 0.0, -0.1, -20.0)] == [6.0, 6.0, 6.0, 0.5, 0.5]
+        assert self.cap(-20.0, in_yose=False, **on) == 6.0  # ヨセ前には効かない
+        assert self.cap(-20.0, cap=0.3, **on) == 0.3  # 上限を広げることはない
+
+    def test_only_13plus_has_it(self):
+        assert "yose_behind_max_loss" not in Enigma9PlusStrategy.SETTING_DEFAULTS
+        assert "yose_behind_max_loss" not in Enigma19PlusStrategy.SETTING_DEFAULTS
+
+    @pytest.mark.parametrize("limit, played", [(0.0, "C3"), (0.3, "G7")])
+    def test_losing_yose_end_to_end(self, monkeypatch, limit, played):
+        s, _ = make(monkeypatch, Enigma13PlusStrategy, yose=True, settings={"enigma13plus_yose_behind_max_loss": limit})
+        assert s._generate_move()[0].gtp() == played  # C3 は損 0.5 の罠

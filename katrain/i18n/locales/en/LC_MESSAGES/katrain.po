@@ -1316,6 +1316,9 @@ msgstr "[13x13+] End-game report: surplus trap max loss (0 = OFF)"
 msgid "enigma13plus_forced_hp_guard"
 msgstr "[13x13+] End-game report: near-forced 9d guard (%)"
 
+msgid "enigma13plus_yose_behind_max_loss"
+msgstr "[13x13+] Losing endgame: max loss (0 = off)"
+
 msgid "ai:enigma19plus"
 msgstr "Enigma+ (19x19)"
 

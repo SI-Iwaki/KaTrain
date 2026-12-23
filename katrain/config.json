@@ -360,7 +360,8 @@
             "enigma13plus_opening_deficit_limit": 5.0,
             "enigma13plus_target_accuracy": 0,
             "enigma13plus_surplus_trap_max_loss": 0.0,
-            "enigma13plus_forced_hp_guard": 0.7
+            "enigma13plus_forced_hp_guard": 0.7,
+            "enigma13plus_yose_behind_max_loss": 0.0
         },
         "ai:enigma19": {
             "enigma19_max_loss": 2.0,

@@ -178,6 +178,8 @@ class TestRegistration:
         }
         if cls.BOARD_LEN == 19:
             extra["opening_fast_moves"] = 0  # 「序盤を速く打つ」は 19路だけ（test_ai_enigma_opening_fast.py）
+        if cls.BOARD_LEN == 13:
+            extra["yose_behind_max_loss"] = 0.0  # 負けているヨセの損の上限は 13路だけ（test_ai_enigma_behind.py）
         assert {k: plus[k] for k in plus if k not in base.SETTING_DEFAULTS} == extra
 
     def test_plus_default_values(self):

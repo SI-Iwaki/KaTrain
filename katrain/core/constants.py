@@ -578,6 +578,7 @@ AI_OPTION_VALUES = {
     "enigma13plus_target_accuracy": _ENIGMA_TARGET_ACCURACY,
     "enigma13plus_surplus_trap_max_loss": _ENIGMA_SURPLUS_TRAP_MAX_LOSS_13,
     "enigma13plus_forced_hp_guard": _ENIGMA_FORCED_HP_GUARD,
+    "enigma13plus_yose_behind_max_loss": _ENIGMA_NATURAL_LOSS,
     # ===== Enigma19Strategy（19路専用・難解） =====
     # 悪手フィルタは13路と同じ NORMAL=5.6 だが、19路は挽回機会が多いぶん天井 4.0 まで開ける
     # （5.6=悪手フィルタまでは開けない＝「難解だが悪手ではない」帯に留める）
@@ -957,6 +958,7 @@ AI_OPTION_ORDER = {
     "enigma13plus_target_accuracy": 36,
     "enigma13plus_surplus_trap_max_loss": 37,
     "enigma13plus_forced_hp_guard": 38,
+    "enigma13plus_yose_behind_max_loss": 39,
     "enigma19_max_loss": 0,
     "enigma19_large_lead_max_loss": 1,
     "enigma19_min_winrate": 2,

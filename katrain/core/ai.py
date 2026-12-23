@@ -3937,7 +3937,7 @@ class Enigma9Strategy(AIStrategy):
         """レポート引き下げの最後の差し替え（`enigma_report_last_resort_pick`）の上限の組。None = 使わない（9路の難解＋だけ使う）。"""
         return None
 
-    def _behind_cap(self, lead, cap):
+    def _behind_cap(self, lead, cap, in_yose=False):
         """負けている手番で外す手に払ってよい損の上限を絞る。基底は cap のまま＝ビット同一。難解＋9路のレポート引き下げ ON だけが絞る。"""
         return cap
 
@@ -4980,7 +4980,7 @@ class Enigma9Strategy(AIStrategy):
                     cap = min(max_loss, budget)
                     if self._traps_when_behind() and lead < 0 and not aim_jigo:
                         # 負けているヨセは守る目差が無い＝最善手だけにせず、net で見合う罠を探し続ける
-                        cap = self._behind_cap(lead, max_loss)
+                        cap = self._behind_cap(lead, max_loss, in_yose=True)
                     self._log(
                         f"Endgame budget: lead={lead:.2f} target={target:.1f} cap={cap:.2f}"
                     )
@@ -6218,7 +6218,7 @@ class Enigma9PlusStrategy(EnigmaDeficitMixin, Enigma9Strategy):
     def _report_keeps_own_rare(self):
         return self.cn.depth < ENIGMA_REPORT_OWN_RARE_UNTIL_9
 
-    def _behind_cap(self, lead, cap):
+    def _behind_cap(self, lead, cap, in_yose=False):
         if lead is None or lead >= 0 or not self._report_lowering_active():
             return cap
         return min(cap, ENIGMA_REPORT_BEHIND_MAX_LOSS_9)
@@ -6310,7 +6310,20 @@ class Enigma13PlusStrategy(EnigmaDeficitMixin, Enigma13Strategy):
         **EnigmaPlusMixin.PLUS_DEFAULTS,
         **EnigmaDeficitMixin.DEFICIT_DEFAULTS,
         **EnigmaDeficitMixin.REPORT_DEFAULTS,
+        "yose_behind_max_loss": 0.0,  # 負けているヨセで外す手へ払ってよい損の上限（目・0=OFF）。spec 2026-12-23-enigma13-target-2850-design.md
     }
+
+    def _behind_cap(self, lead, cap, in_yose=False):
+        """負けているヨセ（リード 0 目未満）だけ、外す手の損の上限を `yose_behind_max_loss` に絞る。
+
+        強い人はヨセでほとんど損をしない（2700 以上の 100 手目以降・8 目差以内で 1 手 0.09 目）ので、負けているヨセの損な手は
+        不自然に見える。0.3〜0.5 目なら同じ価値の手への外しは残り、最善手だけにはならない。
+        """
+        limit = float(self._setting("yose_behind_max_loss") or 0.0)
+        if not in_yose or lead is None or lead >= 0 or limit <= 0 or cap <= limit:
+            return cap
+        self._log(f"Behind cap: lead={lead:.2f} cap {cap:.2f} -> {limit:.2f}")
+        return limit
 
 
 @register_strategy(AI_ENIGMA_19)
