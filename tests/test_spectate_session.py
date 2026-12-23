@@ -787,3 +787,14 @@ def test_start_in_answer_book_recording_mode_keeps_both_players_human(h):
     h._do_spectate_stop()
     # 終了で戻すのは観戦を始めたときの設定（記録モード中の黒＝人間）。記録前の AI ではない
     assert h.players() == {"B": HUMAN, "W": HUMAN}
+
+
+def test_small_window_changes_rules_and_komi_but_not_prisoners(h):
+    """小窓のルール・コミの行（compact_view._do_compact_rules）はアゲハマと手番に None を渡す＝そのまま残る"""
+    start(h)
+    root, base = h.game.root, h._spectate_session["agehama_base"]
+    h._do_spectate_info("chinese", 7.5, None, None, None)
+    assert (root.ruleset, root.komi, root.engine_komi_offset) == ("chinese", 7.5, 0.0)
+    assert h._spectate_session["agehama_base"] == base and h.game.root is root
+    h._do_spectate_info("japanese", 6.5, None, None, None)
+    assert root.engine_komi_offset == base[1] - base[0]
