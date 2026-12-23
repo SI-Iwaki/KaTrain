@@ -15,7 +15,7 @@ KaTrain の設定は Kivy の `JsonStore` で管理される。**重要な落と
 `dict(self._config_store)` はトップレベルキーのみを取得する：
 
 ```
-engine, contribute, general, timer, game, trainer, ai, ui_state, dist_models
+engine, contribute, general, timer, game, tsumego_capture, board_watch, tsumego_autoloop, trainer, ai, ui_state, dist_models
 ```
 
 `ai:human` はトップレベルキーでは**ない**。`ai` キーの値（dict）の中にネストされている：

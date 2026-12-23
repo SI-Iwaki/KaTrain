@@ -26,7 +26,7 @@ RULES = [
     (
         lambda p, b: b.startswith("tsumego") or "tsumego_solver" in p or "native/tsumego" in p,
         ["tsumego.md", "tsumego-parameters.md"],
-        "詰碁の全体像と「やってはいけないこと」44項目・回帰手順／パラメータ値",
+        "詰碁の全体像と「やってはいけないこと」・回帰手順／パラメータ値",
     ),
     (
         lambda p, b: b == "constants.py" or p.endswith("katrain/config.json"),
@@ -36,9 +36,24 @@ RULES = [
     (lambda p, b: b == "base_katrain.py", ["base-katrain-config.md"], "JsonStore構造・起動時リセットパターン"),
     (lambda p, b: b.endswith(".log"), ["log-analysis.md"], "ログ解析のGrepパターン"),
     (
-        lambda p, b: b in ("board_watch.py", "screen_marker.py", "screen_cursor.py", "move_difficulty.py"),
+        lambda p, b: b
+        in (
+            "board_watch.py",
+            "board_spectate.py",
+            "screen_marker.py",
+            "screen_cursor.py",
+            "screen_ocr.py",
+            "screen_ocr.ps1",
+            "move_difficulty.py",
+            "move_candidates.py",
+            "compact_window.py",
+            "compact_view.py",
+            "compact_panel.py",
+            "board_overlay.py",
+            "overlay_view.py",
+        ),
         ["board-watch.md"],
-        "盤面監視の機能の全体像と設定キー",
+        "盤面監視・観戦・小窓・重ね描きの機能の全体像と設定キー",
     ),
     (
         lambda p, b: b.startswith("selfplay") and b.endswith(".py"),

@@ -7,7 +7,7 @@ paths:
 
 # HumanStyleStrategy AI設定追加ガイド
 
-## 必須変更ファイル（3箇所）
+## GUI に項目を出すための3ファイル（全手順は末尾のチェックリスト）
 
 | ファイル | 変更内容 | 理由 |
 |------|----------|------|
@@ -59,9 +59,9 @@ if not star_moves:
 
 | キー | 型 | デフォルト | 備考 |
 |------|-----|-----------|------|
-| `human_kyu_rank` | float | -8.0 | humanSLProfile段位（-9=9段） |
-| `modern_style` | bool | true | 現代布石プロファイル |
-| `force_star_opening` | bool | true | 序盤に星点を優先 |
+| `human_kyu_rank` | float | 8 | humanSLProfile段位（0以下が段位: -8=9段、正の値は級位: 8=8級） |
+| `modern_style` | bool | false | 現代布石プロファイル |
+| `force_star_opening` | bool | false | 序盤に星点を優先 |
 | `first_impression_deviation` | bool | false | 全盤面・中盤以降で第一感ぶれ（9路=上限1.5目、他=2.0目） |
 | `first_impression_deviation_opening` | bool | false | deviation ON時、序盤でも第一感ぶれを適用 |
 | `first_impression_green_blend` | bool | false | deviation ON時、緑の第一感と偏差手をgreen_ratioで選択 |
@@ -82,7 +82,7 @@ if not star_moves:
 - [ ] `C:\Users\iwaki\.katrain\config.json` — 同じキー追加（GUIに表示するため）
 - [ ] `katrain/i18n/locales/jp/LC_MESSAGES/katrain.po` — `msgid "aiopt:<param_name>"` に「1 行目＝日本語名、2 行目以降＝解説（意味と上げる／下げるとどうなるか）」を足す（**無いと `tests/test_ai_help_text.py` が落ちる**）。同じキーでも戦略で意味が違うときは `aiopt:<strategy>/<key>`、難解系（enigma9/13/19 と＋版）は共通文面 `aiopt:enigma*_<suffix>`、韜晦系（veil9/13/19）は `aiopt:veil*_<suffix>`（文中の `{p}` が `enigma13plus` / `veil13` 等の接頭辞に置き換わる）。`aihelp:<strategy>` には項目の解説を書かない（概要だけ・二重になる）。※旧来の短ラベル `msgid "<param_name>"` は画面に出ていない
 - [ ] `python tools/compile_mo.py` で `.mo` 再コンパイル
-- [ ] CLAUDE.md を更新（新機能の説明、パラメータ等）
+- [ ] `.claude/rules/ai-parameters.md`（パラメータ値）と `.claude/rules/ai-strategies.md`（機能の説明）を更新
 - [ ] 起動時リセットが必要な場合は `base_katrain.py` の `_load_config` 末尾に追加
 
 ## チェックリスト（新戦略追加時）

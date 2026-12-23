@@ -42,11 +42,11 @@ python tools/grep_tsumego_logs.py --archive-now --days 7    # 30日を待たず�
 
 ---
 
-## 絶対ルール：大ログはReadしない
+## 大ログはReadせずGrepで抽出する
 
-- **Read（全読み）は禁止**。数百KB = 数万〜十数万トークン = コンテキストを大量消費
+- ログを全部 Read しない。数百KB = 数万〜十数万トークン = コンテキストを大量消費
 - **必ずGrepで必要な行だけ抽出する**
-- 複数パターンの横断分析には**Exploreサブエージェント**を使う
+- 数回の Grep で済む分析は自分で行う。サブエージェントは、多数のログを横断するような独立した大きい調査だけに使う。最初の1回で必要な指示を渡し（下のテンプレート）、返ってきた結果を自分で調べ直さない
 
 ---
 
@@ -68,7 +68,7 @@ Sending query QUERY:N: {"rules":..., "analyzeTurns": [T], "maxVisits": 600, ...}
 
 ```
 Generate AI move called with mode: ai:human
-Initializing HumanStyleStrategy with settings: {'human_kyu_rank': -8.0, 'modern_style': True, 'force_star_opening': True, 'loose_moves_big_win': False, 'policy_temperature': 1.0, 'first_impression_deviation': True}
+Initializing HumanStyleStrategy with settings: {'human_kyu_rank': -8.0, 'modern_style': True, 'force_star_opening': True, 'first_impression_deviation': True}
 ```
 
 ### 3. フェーズ・閾値
@@ -125,7 +125,7 @@ Initializing HumanStyleStrategy with settings: {'human_kyu_rank': -8.0, 'modern_
 First-impression deviation: played E4 (loss=0.7). (338 bad moves filtered)
 ```
 
-上位3位のうち損失0.5〜2.0目の手を確定選択したとき出力。
+上位3位のうち損失0.5〜2.0目（9路は0.5〜1.5目）の手を確定選択したとき出力。
 
 ### 9. 着手完了サマリー行（最重要確認行）
 
@@ -514,7 +514,7 @@ C:\Users\iwaki\.katrain\logs\game_YYYYMMDD_HHMMSS.log を分析し、
 
 ## humanPolicy=0問題の診断
 
-`memory/feedback_humanpolicy_zero.md` も参照。
+自動メモリの `feedback_humanpolicy_zero.md` も参照。
 
 ログ上の症状：
 ```

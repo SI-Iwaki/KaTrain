@@ -65,13 +65,13 @@ dead キーだった（2026-08-11 に除去・挙動不変。詳細は ai-parame
 ### `OPENING_THRESHOLD` / `NORMAL_THRESHOLD` を変更する場合
 
 - [ ] `katrain/core/ai.py` の `HumanStyleStrategy.generate_move()` 内（盤面サイズ別の条件分岐）
-- [ ] CLAUDE.md の「現在のパラメータ値」テーブルを更新
+- [ ] `.claude/rules/ai-parameters.md` の「悪手フィルタ閾値」テーブルを更新
 
 ### `first_impression_deviation` の動作を変更する場合
 
-- [ ] `katrain/core/ai.py` — 損失範囲 `0.5 <= loss < 2.0` や上位N位数を変更
+- [ ] `katrain/core/ai.py` — 損失範囲 `0.5 <= loss < dev_loss_max`（9路 1.5目、13路・19路 2.0目）や上位N位数を変更
 - [ ] `katrain/core/constants.py` — `AI_OPTION_VALUES` に既に `"bool"` で登録済みか確認
-- [ ] CLAUDE.md の「第一感ぶれ」セクションを更新
+- [ ] このファイルの「第一感ぶれ」節と、`.claude/rules/ai-parameters.md` の「第一感ぶれ」テーブルを更新
 
 ### `maxVisits` を変更する場合
 
@@ -92,22 +92,6 @@ visits を変えたいときは `request_analysis(..., visits=N)` を**引数で
 
 - [ ] KaTrain GUI「エンジン設定 → 分析時の最大探索手数」→「設定を更新」（Stage1/2 も連動）
 - [ ] `katrain/KataGo/analysis_config.cfg` — `maxVisits = XXX`（パッケージ側。`C:\Users\iwaki\.katrain\analysis_config.cfg` を編集しても反映されない）
-
-## GREEN_MOVE_THRESHOLD 調整メモ（13路盤）
-
-> 二段階フィルタ導入前の記録。Stage2クリーンクエリ導入により、着手生成時と事後分析のスコアズレは大幅に縮小されている。
-
-### 検証済みの閾値と結果（13路盤・白番・Human-like 9段）
-
-| 閾値 | 正確度 | 平均損失 | 最善手一致率 | 上位5候補一致率 | ≥1.5目 | ≥3目 |
-|------|--------|----------|-------------|---------------|--------|------|
-| 1.5 | 84.2 | 0.39 | 42.5% | 77.5% | 2 | 1 |
-| 1.0 | 95.7 | 0.17 | 73.3% | 80.0% | 1 | 0 |
-| **1.2（現在採用）** | 中間値 | — | — | — | — | — |
-
-- **1.5**: スコアズレにより事後分析で1.9目損失の手が緑判定される問題あり
-- **1.0**: 緑手なし→最善手の頻度が高すぎる
-- **1.2**: 1.0と1.5の中間値として採用（現在の設定値）
 
 ## デバッグ有効化手順
 

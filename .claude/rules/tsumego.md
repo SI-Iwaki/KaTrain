@@ -81,7 +81,7 @@ paths:
 python docs/superpowers/specs/calibration-data/tsumego/solver_p1_suite.py --native            # 全ケース
 python docs/superpowers/specs/calibration-data/tsumego/e2e_suite.py --solver W I Q            # 同じ入口から
 ```
-Rust カーネルを触ったらビルド→DLLコピー→`diff_native`系の差分（Reference と同一結果）を確認。設計と実装の記録は `docs/superpowers/specs/2026-08-01-tsumego-solver-design.md`（追記1）。
+Rust カーネルを触ったらビルド→DLLコピー→上の単体テストと実ケースを回す（`tests/test_tsumego_solver.py` は同じケースを Reference と Native の両方で検査する）。設計と実装の記録は `docs/superpowers/specs/2026-08-01-tsumego-solver-design.md`（追記1）。
 
 **詰碁の回帰（E2E）**: 選択則・枠判定・解析まわりを触ったら必ず回す（`select_tsumego_move` 単体の A/B では後段の検証・救済・クラス裁定を通らない）:
 ```bash

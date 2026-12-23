@@ -6,7 +6,7 @@ paths:
 
 # AI戦略パラメータ リファレンス
 
-詰碁（`ai:tsumego` / `ai:tsumego_solver`）のパラメータは `tsumego-parameters.md` へ分離した。
+詰碁（`ai:tsumego` / `ai:tsumego_solver`）のパラメータは `tsumego-parameters.md` にある。
 
 ## 悪手フィルタ閾値
 
@@ -31,14 +31,14 @@ paths:
 | `force_star_opening` | false | true で序盤の星点を強制する（HumanStyle の**2連星**） |
 
 実装は共有ヘルパー `_compute_star_opening_targets(board_size, stones, ai_player, n)`
-（`ai.py:7776`）。`n=2` が HumanStyle の2連星、`n=3` が Jigo の三連星
+（`ai.py`）。`n=2` が HumanStyle の2連星、`n=3` が Jigo の三連星
 （`jigo_force_sanrensei`・19路専用）で、**同じヘルパーを共用**している。
 
 `n=2` の挙動: 隅4星のみを使う。自分の星が0個なら空いている隅星（相手が星を打っていれば
 その**対角**）、1個なら**同じ辺**の星、を目標にする。強制不要・完成済み・盤面非対応なら
 空集合を返して通常選択に戻る。
 
-**確認**: ログの `[HumanStyleStrategy] force_star_opening:` 行（`ai.py:8117`）。
+**確認**: ログの `[HumanStyleStrategy] force_star_opening:` 行。
 
 ## エンジン設定（maxVisits）
 
@@ -223,7 +223,7 @@ spec は `docs/superpowers/specs/2026-04-11-hunt-divergence-strategy-design.md`�
 | target_score | 0.5 | 狙う目差（既存流用） |
 | target_score_max | 10.0 | 許容上限。これ以下なら Natural モードは普通に打つ |
 | max_loss_per_move | 5.6 | 1手あたり許容損失（HumanStyle NORMAL_THRESHOLD と同値） |
-| min_human_policy | 0.02 | humanPolicy 最低閾値（1%） |
+| min_human_policy | 0.02 | humanPolicy 最低閾値（2%） |
 | jigo_mode | "natural" | "natural"=範囲内は最善手 / "maintain"=常にtargetに寄せる |
 | human_profile | "rank_9d" | humanSL 段位（rank_5d / rank_7d / rank_9d）。Stage 1 クエリで使用 |
 | jigo_dynamic_rank | false | ON でリード差（`current_lead - target_score_max`）に応じて rank を自動降格（delta > 5 で1段下、> 15 で rank_5d まで） |

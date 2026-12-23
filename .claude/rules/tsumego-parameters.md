@@ -64,7 +64,7 @@ paths:
 
 **高速化（2026-07-31・精度不変）**: 選択則の独立な子局面クエリ（同深さ検証・コウ経路検査の
 pool・クラス格上げ／コウ脱出の shortlist・コウ勝ち評価）は `_start_region_root` +
-`_wait_region_roots` で**全員分を発行してからまとめて待つ**（KataGo は `numAnalysisThreads=4`
+`_wait_region_roots` で**全員分を発行してからまとめて待つ**（KataGo は `numAnalysisThreads=12`
 で並列処理。クエリ内容・評価順序・タイブレークは直列版と同一、E2E 全ケース回帰で不変を確認）。
 選択手のコウ経路検査は ownership 付きで撃って生解析を memo し、同条件（同 visits・untilDepth・
 wRN=0）のクラス格上げ incumbent 検証だけが再利用する（wRN=0.04 の脱出・格下げ確認は対象外＝

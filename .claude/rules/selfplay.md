@@ -10,7 +10,7 @@ paths:
 
 # 自己対局ハーネス
 
-自己対局ハーネスを走らせる／触る前に読む。spec は `docs/superpowers/specs/2026-09-23-selfplay-harness-design.md`。2026-11-15 に CLAUDE.md から文言を変えずに移した。
+自己対局ハーネスを走らせる／触る前に読む。spec は `docs/superpowers/specs/2026-09-23-selfplay-harness-design.md`。
 
 **自己対局ハーネス**（`python -m katrain_debug.selfplay`・spec `2026-09-23-selfplay-harness-design.md`）: 戦略 vs humanSL ボット（実戦の相手に校正）を無人で N 局打たせ、本物の `game_report` で両者の一致率・勝敗・目差を集計する。**実戦中の KaTrain と同時に走らせない**（起動中の katago.exe があれば止まる。GPU を取り合うと実戦の AI が maxTime に当たる）。
 ```bash

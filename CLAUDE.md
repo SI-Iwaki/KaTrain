@@ -50,7 +50,7 @@ KaTrain v1.17.1.1 修正版。囲碁AI学習ツール。
 
 ## KataGo 解析結果の扱い（必読）
 
-- **winrate は常に黒視点**: `engine.py:127` で `reportAnalysisWinratesAs = "BLACK"` ハードコード。打つ側視点にするには `wr if player=="B" else (1-wr)` で変換
+- **winrate は常に黒視点**: `engine.py` の `override_settings` で `reportAnalysisWinratesAs = "BLACK"` ハードコード。打つ側視点にするには `wr if player=="B" else (1-wr)` で変換
 - **`parent_node.winrate` と `cands[0]["winrate"]` は別物**: 前者は `analysis["root"]["winrate"]`（手を打つ前の勝率）、後者は最善手を打った後の勝率。「現在の局面の勝率」を取るなら前者
 - **`pointsLost` は符号あり**: 負値 = KataGo 予想より良い手。ユーザー向けには `max(0, pointsLost)` でクランプ、メトリック計算には生の値を使う
 - **`request_analysis` に `next_move` を渡すと ownership が強制 OFF になる**: `engine.py` の `ownership = ... and not next_move` / `"includeOwnership": ownership and not next_move` で、呼び出し側が明示的に `ownership=True` を渡しても無効化される。ownership が要る子局面は、使い捨ての複製ゲームで実ノードを作って撃つ（`ai.tsumego_simulation_game` / `Game._region_prefetch_sim`）
@@ -119,7 +119,7 @@ katrain_debug/        -- 戦略デバッグCLIツール（KaTrain本体と独立
 
 **ランタイム設定ファイル**（`C:\Users\iwaki\.katrain\`）:
 - `config.json` — KaTrain全体の設定（エンジンパス、モデルパス、AI設定等）
-- `analysis_config.cfg` — **エンジンには参照されていない**（実測 2026-08-03）。`engine.py:140` の `cfg = find_package_resource(config["config"])` は `config.json` の `engine.config`（値=`"katrain/KataGo/analysis_config.cfg"`）をパッケージ相対パスとして解決するため、実際にエンジンへ渡されるのは**パッケージ同梱** `katrain/KataGo/analysis_config.cfg`（git管理・実効 `numAnalysisThreads=12`）。`-override-config` で上書きされるのは `homeDataDir` キーのみ。このファイルを編集しても効果がない
+- `analysis_config.cfg` — **エンジンには参照されていない**（実測 2026-08-03）。`engine.py` の `cfg = find_package_resource(config["config"])` は `config.json` の `engine.config`（値=`"katrain/KataGo/analysis_config.cfg"`）をパッケージ相対パスとして解決するため、実際にエンジンへ渡されるのは**パッケージ同梱** `katrain/KataGo/analysis_config.cfg`（git管理・実効 `numAnalysisThreads=12`）。`-override-config` で上書きされるのは `homeDataDir` キーのみ。このファイルを編集しても効果がない
 - `katago.exe` — 旧 KataGo v1.16.4 TensorRT 版（2026-09-04 まで本番）。本番は `katago-v1.18.2-cuda/katago.exe`（CUDA 版・DLL は pip の NVIDIA ホイール由来）。`katago-v1.18.1-trt/`（TRT 10.9）・`katago-v1.18.1-trt1016/`（TRT 10.16.1）は A/B 用に残置。`config_ab_*.json` は腕の設定
 - `b18c384nbt-humanv0.bin.gz` — humanSLモデル（`config.json`の`humanlike_model`が空だとhumanSLProfile系の全戦略が動作しない）
 
@@ -187,7 +187,7 @@ python -m katrain_debug.selfplay report-sgf FILE.sgf
 ## やってはいけないこと
 
 - **改修の効果を「以前失敗していたケース」だけで測らない** — それは**結果で選別した標本**で、手を入れ替える変更なら何であれ一定割合が「回復」する。必ず**以前成功していた側の破損率**も測り、差引で判断すること（実測 2026-08-10: 詰碁で「拮抗手番の読みを 1800→5000visits に深くする」案は、誤答手順145本のうち**22本＝15.2%が回復**したので採用しかけたが、**正解手順60本に同じ設定を掛けると9本＝15.0%が壊れた**＝ただのシャッフル。420手順に外挿して 回復+27.5 / 破損−35.9 ＝ **差引 −8.3手順**、しかも所要時間は倍。run 間ノイズ 3.3% と比べて「4倍だから本物」という推論は**回復側にしか適用していなかった**のが誤り）。**解析条件を変える改修は特にこれを踏みやすい**（手の入れ替えが盤面全体に及ぶ）。逆に、解析を一切変えず採用判断だけを狭める改修（例 `promotion_dominant_requires_success`）は、発火しない手番がビット単位で同一なのでこのシャッフルが構造的に起きない
-- **A/B を設計したら、着手する前に「両アームが本当に違う設定で走るか」を確かめる** — 計測ハーネスが既に片方の設定で走っていると、A/B は**両アーム同一の null 実験**になり、出た答えが「差分なし」でも「効果あり」でもどちらも情報量ゼロになる（実測 2026-08-16・spec §0.8）。踏んだ例が2つある。(1) **presolve の ROI 競合**（`__main__.py:1551` のスレッド起動が `:1572` の ROI 設定より前）を直す A/B を計画したが、`answer_book_replay.py` の `build_game`〈`:219` で ROI を設定しセッションは入れない〉も `generate_move_e2e.py:62` も戦略に `build_session_from_game` を呼ばせるので**すでに修正後の hint=ROI 側**で走っていた＝本番だけが hint=閉包 bbox になりうる。(2) **`--no-solver-cache` が部分 no-op**（`:486-487` がローカル settings dict しか書かず、`_solver_settings`〈`ai.py:4803-4810`〉は `katrain.config("tsumego_capture")` を引き直す）で、**出題前検算しか cold にならず手番ごとの solve は永続キャッシュ1673件を引いたまま**だった＝「cold で測った」と記録した過去の実験は手番側が warm。**フラグが効いていることを、フラグを読む側のコードで確認してから測ること**（同じ取りこぼしは `--capture-settings` 側で 2026-08-09 に一度直っていたのに、フラグ側に適用されていなかった＝片方だけ直す修正は再発する）
+- **A/B を設計したら、着手する前に「両アームが本当に違う設定で走るか」を確かめる** — 計測ハーネスが既に片方の設定で走っていると、A/B は**両アーム同一の null 実験**になり、出た答えが「差分なし」でも「効果あり」でもどちらも情報量ゼロになる。**フラグが効いていることを、フラグを読む側のコードで確認してから測ること**: ハーネスがローカルの settings dict だけを書き換えても、`_solver_settings`（`ai.py`）は `katrain.config("tsumego_capture")` を引き直すので戦略には届かない（この取りこぼしは `--capture-settings` と `--no-solver-cache` で1回ずつ起きた。`answer_book_replay.py` は両方とも戦略側へ伝播させる。`--no-solver-cache` の修正前に「cold で測った」と記録した実験は、手番側が warm）。本番と計測の差も見る: 本番の presolve スレッド（`__main__.py` の `_solver_presolve`）は `_apply_tsumego_region` より前に起動するので hint=閉包 bbox になりうるが、`answer_book_replay.py` と `generate_move_e2e.py` は hint=ROI で走る。経緯は spec `2026-08-15-tsumego-extraction-expansion-design.md` §0.8
 - **診断（ログ・計装）を足す前に、(a) 既存データが同じ問いに答えていないか (b) 答えが分かって初めて取れる行動があるか、を見る** — 両方 No なら実装しない。実測 2026-08-16: 「Rust カーネルの Err 種別（deadline/node/ply）を Python 側ログへ」（spec §0.6-2）は、**`opt-budget.jsonl`〈938行・コミット済み〉が既に答えていた** — cap を 500/1000/1500/3000ms と**6倍振った因果操作**で optimize の中央値経過が 507/1008/1506/3003ms と cap を 1:1 で追い、**Err は deadline** で確定（問題レベル status は7 arm すべて不変＝変化 0/134）。しかも種別が判った後に取れる唯一の行動（`OPT_TIME_MIN_MS` / `solver_time_limit_ms` を緩める）は `fac1edb` が**逆方向に締めて −26%** を取ったばかりで衝突する。**「未追跡だから調べる」は理由にならない**（spec に「未追跡」と書いてあっても、翌日のコミットが決着させていることがある＝起票前に直後のコミットを見る）。なお本環境は 2026-11-13 まで `cargo` が SAC でブロック（`os error 4551`）されていて **DLL を再ビルドできなかった**（SAC をオフにしたので今は再ビルドできるはず＝未確認）。DLL を再ビルドしないまま`native/tsumego/src/` だけ変更すると git 追跡済み DLL と乖離したままコミットされる
 - **ログファイルをReadで全読みしない** — 数百KB〜1MB超あるため、必ずGrepで必要行だけ抽出する
 - **詰碁ログの横断検索に Grep ツールを使わない** — 30日より古い問題は `logs/archive/*.zip` の中にいてGrep からは**見えない**（ヒット0が「そのログは無い」と読めてしまう静かな失敗）。`python tools/grep_tsumego_logs.py "<正規表現>"` を使う＝平文と zip を横断する。個別ログの読解は従来どおり Grep でよい
@@ -214,7 +214,7 @@ python -m katrain_debug.selfplay report-sgf FILE.sgf
 - **`extra_settings={"maxVisits": N}` で解析の visits を変えられると思わない** — `engine.request_analysis` は `maxVisits` を**クエリのトップレベル**に `visits` 引数（既定 `config["max_visits"]`）から入れ、`extra_settings` は `overrideSettings` にしか入らない。KataGo はトップレベルを優先するので override 側は無視される（実測 2026-08-06: top-level 1000 / override 600 のクエリが 1006 visits を返した）。visits を変えたいなら `request_analysis(..., visits=N)` を渡す
 - **Kivy/KivyMD のウィジェットを「状態を合わせるため」に作り直さない** — KivyMD のボタン類は `__init__` でグローバルな `theme_cls` に bound method を bind し、`theme_cls` のプロパティは一度も変わらないので死んだ WeakMethod が掃除されず溜まる。Kivy の `bind()` は重複チェックで既存 observer を**全部デリファレンス**するので 1 回の bind が observer 数に比例して遅くなる（実測 0.012ms@0 → 6.3ms@20k）。`CollapsablePanel` がプレイ／解析のモード切替のたびにタブボタンを作り直していたため、詰碁の自動ループでキャプチャ反映が **+12〜16ms/問 ずつ線形に**伸びた（300 問で 1.7→5.7 秒。オブジェクト数・メモリ・スレッド数は平坦＝普通のリーク指標では見えない。実測 2026-08-23・spec `2026-08-23-tsumego-capture-latency-growth.md`）。GUI スレッドの停止は関数をラップしても見えないので、フレーム間隔＋停止中の `sys._current_frames()` サンプリング＋`gc.get_objects()` の型別センサス差分で探す（プローブ `docs/superpowers/specs/calibration-data/tsumego/capture_loop_latency_probe.py`）
 
-**詰碁固有の44項目は `.claude/rules/tsumego.md` へ移した**（枠の採否と役割・コウのクラス裁定・ownership 検証・救済経路・ソルバ・問題抽出）。詰碁を触るなら必ずそちらを読むこと。
+**詰碁固有の注意事項は `.claude/rules/tsumego.md` の「やってはいけないこと（詰碁）」にある**（枠の採否と役割・コウのクラス裁定・ownership 検証・救済経路・ソルバ・問題抽出）。詰碁を触るなら必ずそちらを読むこと。
 
 ## 開発ワークフロー
 
@@ -227,13 +227,13 @@ python -m katrain_debug.selfplay report-sgf FILE.sgf
   | `katrain/core/constants.py` / `katrain/config.json` | `ai-settings-gui.md`（AI設定追加手順） |
   | `katrain/core/base_katrain.py` | `base-katrain-config.md`（JsonStore構造・起動時リセットパターン） |
   | `**/*.log` の分析 | `log-analysis.md`（Grepパターン、サブエージェントテンプレート） |
-  | 盤面監視（`board_watch.py` / `screen_marker.py` / `screen_cursor.py` / `move_difficulty.py` / `move_candidates.py`） | `board-watch.md`（機能の全体像と設定キー） |
+  | 盤面監視・観戦・小窓・重ね描き（`board_watch.py` / `board_spectate.py` / `screen_marker.py` / `screen_cursor.py` / `screen_ocr.py` / `move_difficulty.py` / `move_candidates.py` / `compact_window.py` / `compact_view.py` / `compact_panel.py` / `board_overlay.py` / `overlay_view.py`） | `board-watch.md`（機能の全体像と設定キー） |
   | 自己対局ハーネス（`katrain_debug/selfplay*.py`・走らせるときも） | `selfplay.md`（全コマンド例・投了モデル・校正・再開の検査） |
   | 上流の移植・エンジン／モデルの差し替え・WinError 4551 | `environment.md`（上流同期・エンジン切替・Smart App Control） |
 - **i18n変更時は `.po` 編集後に `python tools/compile_mo.py` で `.mo` を再コンパイルすること**
 - **パラメータ変更時はテーブルも同時に更新すること**: 戦略は `.claude/rules/ai-parameters.md`、詰碁は `.claude/rules/tsumego-parameters.md`
 - **独立した追加解析クエリは1本ずつ待たない**: KataGo はパッケージ同梱 `katrain/KataGo/analysis_config.cfg`（実効値。`~/.katrain/analysis_config.cfg` はエンジンに参照されない＝「ランタイム設定ファイル」節参照）の `numAnalysisThreads=12` で複数クエリを並列処理できる。詰碁の子局面解析は `_start_region_root` / `_wait_region_roots`（`ai.py`）で全部発行してからまとめて待つ形になっているので、解析を追加するときもこの形に合わせる（1本ずつ `_analyze_region_root` を呼ぶループに戻さない）
-- **`.claude/rules/` 配下のファイル編集時の注意**: `settings.local.json` で `Edit(.claude/rules/*)` を許可していても、`dontAsk` モードでEditが拒否されることがある（既知の問題）。拒否された場合は **サブエージェント（Agent tool）経由で編集・コミット** すること
+- **`.claude/rules/` 配下のファイル編集時の注意**: `settings.local.json` で `Edit(.claude/rules/*)` を許可していても、`dontAsk` モードでEditが拒否されることがある（既知の問題）。拒否されたら、サブエージェントやシェルなど別の経路では書き換えず、適用できなかった編集の内容をユーザーに伝えて判断を任せる
 
 ## 変更の検証方法
 
