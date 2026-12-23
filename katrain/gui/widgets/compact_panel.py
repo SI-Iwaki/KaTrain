@@ -7,15 +7,25 @@
 
 from kivy.clock import Clock
 from kivy.lang import Builder
-from kivy.properties import ObjectProperty, StringProperty
+from kivy.properties import NumericProperty, ObjectProperty, StringProperty
 from kivy.uix.boxlayout import BoxLayout
 
 from katrain.core.ai import game_report
 from katrain.core.lang import i18n
 from katrain.core.sgf_parser import Move
-from katrain.gui.kivyutils import TableCellLabel, TableStatLabel
+from katrain.gui.kivyutils import SizedRectangleButton, TableCellLabel, TableStatLabel
 from katrain.gui.theme import Theme
 from katrain.gui.widgets.graph import ScoreGraph
+
+# ワンクリックで選べる組み合わせ（ルール, コミ）。中国 7.5 は野狐囲碁の中国ルール（3又3/4子）
+RULE_PRESETS = (("japanese", 6.5), ("chinese", 7.0), ("chinese", 7.5))
+SHORT_RULES = {"japanese": "compact:japanese", "chinese": "compact:chinese"}  # ほかのルールは対局設定と同じ名前
+
+
+def rules_text(translate, rules, komi):
+    """「中国 7.5」。translate は kv から i18n._ を渡す（kv の式に書いてあると、言語が替わったときに表示も替わる）"""
+    return f"{translate(SHORT_RULES.get(rules, rules)) if rules else '?'} {komi:g}"
+
 
 REPORT_INTERVAL = 1.0  # 評価レポートの計算し直しは最短でもこの間隔（解析の途中経過が届くたびには計算しない）
 
@@ -73,8 +83,21 @@ class CompactLabelCell(TableCellLabel):
 
 
 class CompactBar(BoxLayout):
+    rules_text = staticmethod(rules_text)
     # rebind: 部品ができる時点では app.gui がまだ None。入った後の board_watch_status などの変化にも追従させる
     katrain = ObjectProperty(None, allownone=True, rebind=True)
+
+
+class CompactPreset(SizedRectangleButton):
+    """ルールとコミの組み合わせを1つ選ぶボタン。今の値と同じものが明るくなる"""
+
+    presets = RULE_PRESETS
+    rules_text = staticmethod(rules_text)
+    index = NumericProperty(0)
+    katrain = ObjectProperty(None, allownone=True, rebind=True)
+
+    def is_current(self, rules, komi):
+        return (rules, komi) == self.presets[self.index]
 
 
 class CompactPanel(BoxLayout):
@@ -147,6 +170,17 @@ Builder.load_string("""
     _font_size: sp(12)
     font_name: i18n.font_name
 
+<CompactPreset>:
+    size_hint: 1, None
+    height: dp(26)
+    padding_x: 0
+    _font_size: sp(12)
+    font_name: i18n.font_name
+    katrain: app.gui
+    text: self.rules_text(i18n._, *self.presets[self.index])
+    outline_color: Theme.BUTTON_BORDER_COLOR if root.katrain and self.is_current(root.katrain.compact_rules, root.katrain.compact_komi) else Theme.BUTTON_INACTIVE_COLOR
+    on_left_press: root.katrain.compact_select_rules(*self.presets[self.index])
+
 <CompactBar>:
     orientation: 'vertical'
     size_hint_y: None
@@ -172,6 +206,34 @@ Builder.load_string("""
         CompactButton:
             text: i18n._('compact:full')
             on_left_press: root.katrain.compact_exit()
+    # ルールとコミ（「グラフ＋レポート」だけ。盤のページでは畳んで盤を広く使う）
+    BoxLayout:
+        size_hint_y: None
+        height: dp(26) if root.katrain and root.katrain.compact_view == 'report' else 0
+        opacity: 1 if self.height else 0
+        disabled: not self.height
+        spacing: dp(3)
+        CompactPreset:
+            index: 0
+        CompactPreset:
+            index: 1
+        CompactPreset:
+            index: 2
+        CompactButton:
+            size_hint_x: 0.4
+            text: '-'
+            on_left_press: root.katrain.compact_step_komi(-0.5)
+        Label:
+            size_hint_x: 1
+            font_name: i18n.font_name
+            font_size: sp(12)
+            bold: True
+            color: Theme.TEXT_COLOR
+            text: root.rules_text(i18n._, root.katrain.compact_rules, root.katrain.compact_komi) if root.katrain else ''
+        CompactButton:
+            size_hint_x: 0.4
+            text: '+'
+            on_left_press: root.katrain.compact_step_komi(0.5)
     # 監視の状態と警告。長い警告は省略せず折り返す（小窓ではここが唯一の知らせ）
     Label:
         size_hint_y: None

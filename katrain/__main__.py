@@ -923,7 +923,10 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
             self.game.set_region_of_interest([0, 0, 0, 0])  # 解除（詰碁キャプチャの残骸）
         size_x, size_y = self.game.board_size
         current = stones_to_grid(((s.coords, s.player) for s in self.game.stones), size_x) if size_x == size_y else None
-        if force_import or current != grid or size_x != size:
+        importing = force_import or current != grid or size_x != size
+        if not importing:
+            self.compact_align_rules()  # 取り込まない＝開いている碁のコミのまま始まるので、小窓の値に合わせる
+        if importing:
             # 取り込みの手番は純関数に決めさせる（判定ロジックは __main__ に置かない・spec §1）。
             # 盤上2子以内は取りが起き得ないので石数から確定でき、それ以外は取りでパリティが
             # 崩れる（b-w = cw-cb）ので安全側の human_color に倒す。根拠は reason で受け取り

@@ -2142,6 +2142,12 @@ msgstr "Full view"
 msgid "compact:ai-settings"
 msgstr "AI settings"
 
+msgid "compact:japanese"
+msgstr "JP"
+
+msgid "compact:chinese"
+msgstr "CN"
+
 msgid "compact:accuracy"
 msgstr "Accuracy"
 

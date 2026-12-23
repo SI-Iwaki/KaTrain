@@ -3101,6 +3101,12 @@ msgstr "全体表示"
 msgid "compact:ai-settings"
 msgstr "AI設定"
 
+msgid "compact:japanese"
+msgstr "日本"
+
+msgid "compact:chinese"
+msgstr "中国"
+
 msgid "compact:accuracy"
 msgstr "正確度"
 

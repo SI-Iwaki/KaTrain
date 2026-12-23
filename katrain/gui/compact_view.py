@@ -14,7 +14,7 @@ import time
 from kivy.clock import Clock
 from kivy.core.window import Window
 from kivy.metrics import dp
-from kivy.properties import BooleanProperty, OptionProperty, StringProperty
+from kivy.properties import BooleanProperty, NumericProperty, OptionProperty, StringProperty
 
 from katrain.core import compact_window as cw
 from katrain.core.constants import (
@@ -26,7 +26,9 @@ from katrain.core.constants import (
     PLAYER_AI,
     PLAYER_HUMAN,
     PLAYING_NORMAL,
+    PRIORITY_GAME_ANALYSIS,
 )
+from katrain.core.engine import BaseEngine
 from katrain.gui.theme import Theme
 
 TICK_SEC = 0.5
@@ -34,7 +36,19 @@ CAPTURE_GUARD_SETTLE_SEC = 0.05  # 除外を掛けてから次の画面合成に
 # SDL は既定で「窓を前に出しただけのクリック」を捨てる＝対局アプリを触った直後は、小窓のボタンが1回目に必ず空振りする
 CLICK_THROUGH_HINT = "SDL_MOUSE_FOCUS_CLICKTHROUGH"  # SDL がクリックのたびに読むので、動作中でも切り替わる
 REPEAT_PRESS_SEC = 0.6  # 監視ボタンをこの間隔より短く続けて押したら1回とみなす（止めた直後にまた始めない）
+RULES_SETTLE_SEC = 0.8  # コミを続けて押す間は待ち、最後に押してからこの時間で対局へ1回だけ反映する
 FOCUS_CLICK_SEC = 0.3  # 窓が前に出てからこの時間内のクリックは、前に出すためのクリックとみなす（盤だけ）
+
+
+def step_komi(komi, delta):
+    """コミを delta だけ動かす。KataGo が受け取れる 0.5 目刻み・±150 目に収める"""
+    return max(-150.0, min(150.0, round((komi + delta) * 2) / 2))
+
+
+def rules_name(ruleset):
+    """棋譜や設定のルール → KataGo の名前。細かい指定（dict）の棋譜は名前が無いので \"\""""
+    rules = BaseEngine.get_rules(str(ruleset))
+    return rules if isinstance(rules, str) else ""
 
 
 def strategy_side(players_info):
@@ -46,6 +60,8 @@ def strategy_side(players_info):
 class CompactViewMixin:
     compact_view = OptionProperty("", options=["", *cw.PAGES])  # "" ＝全体表示
     compact_watching = BooleanProperty(False)  # 対局の監視か観戦が動いている（ボタンの文字）
+    compact_rules = StringProperty("japanese")  # 小窓に出すルールとコミ（_compact_sync_rules が合わせる）
+    compact_komi = NumericProperty(6.5)
     compact_note = StringProperty("")  # 監視の知らせが無いときに出す文（エンジンの起動中・エラーなど）
 
     _compact_full = None  # 全体表示に戻すときの窓 {"size": [w, h], "left": x, "top": y, "maximized": bool}
@@ -55,6 +71,8 @@ class CompactViewMixin:
     _compact_exclusion_failed = False
     _compact_bound = False
     _compact_board_located = False  # 監視が盤の位置をつかんでいる（開始待ちの間は False）
+    _compact_rules_event = None
+    _compact_rules_pending = None  # 選んだ値をまだ反映していない対局（Game）。この間は表示を対局の値に戻さない
     _compact_focused_at = float("-inf")
     _compact_pressed_at = float("-inf")
 
@@ -231,6 +249,81 @@ class CompactViewMixin:
         if not info.ai or info.player_subtype != subtype:  # 表示を合わせるための更新（同じ戦略）では何もしない
             self.update_player(side, player_type=PLAYER_AI, player_subtype=subtype)
 
+    # --- ルールとコミ ---
+    def compact_select_rules(self, rules, komi):
+        """小窓でルールとコミが選ばれた。設定（game/rules・game/komi）はすぐ、監視中の対局へは押し終わってから反映する"""
+        rules = rules or self.compact_rules
+        if (rules, komi) == (self.compact_rules, self.compact_komi):
+            return
+        self.compact_rules, self.compact_komi = rules, komi
+        spectating = self._spectate_session is not None
+        if not spectating:  # 観戦の値はその対局だけのもの＝自分の対局の設定には残さない
+            self._config["game"].update(rules=rules, komi=komi)
+            self.save_config("game")
+        if spectating or getattr(self, "_board_watch_kind", None) == "game":
+            self._compact_rules_pending = self.game
+            if self._compact_rules_event is not None:
+                self._compact_rules_event.cancel()
+            self._compact_rules_event = Clock.schedule_once(self._compact_send_rules, RULES_SETTLE_SEC)
+
+    def compact_step_komi(self, delta):
+        self.compact_select_rules(None, step_komi(self.compact_komi, delta))
+
+    def _compact_send_rules(self, _dt=None):
+        self._compact_rules_event = None
+        if self._compact_rules_pending is self.game:  # 待つ間に次の対局が始まったら、そちらは設定の値で始まっている
+            self("compact-rules", self.compact_rules, self.compact_komi)
+
+    def _do_compact_rules(self, rules, komi):
+        """監視・観戦中の対局に反映する（メッセージループ）"""
+        try:
+            if self._spectate_session is not None:
+                self._do_spectate_info(rules, komi, None, None, None)
+            elif getattr(self, "_board_watch_kind", None) == "game":
+                self._compact_set_game_rules(rules, komi)
+        finally:
+            if self._compact_rules_event is None:  # 反映を待つ間にまた押されていたら、その分が済むまで残す
+                self._compact_rules_pending = None
+
+    def compact_align_rules(self):
+        """小窓から監視を始めるとき: 盤が同じで開いている碁をそのまま使う場合も、小窓に出ているルールとコミにする"""
+        if self.compact_view:
+            self._compact_set_game_rules(self.config("game/rules", "japanese"), self.config("game/komi", 6.5))
+
+    def _compact_set_game_rules(self, rules, komi):
+        """開いている碁のルールとコミを替え、違っていたら解析をやり直す。AI が打つ今の局面だけ先に、通常の読みで行う"""
+        from katrain.core.board_spectate import komi_offset_after_rules_change
+
+        game, rules, komi = self.game, rules_name(rules), float(komi)
+        root, engines = game.root, game.engines
+        if (rules_name(root.ruleset), root.komi) == (rules, komi):
+            return
+        self.log(f"compact: ルールとコミを {root.ruleset}・{root.komi:g} から {rules}・{komi:g} に変えました", OUTPUT_INFO)
+        root.set_property("RU", rules)
+        root.set_property("KM", komi)
+        offset = komi_offset_after_rules_change(rules, getattr(game, "capture_base", None))
+        if offset is not None:
+            root.engine_komi_offset = offset
+        self.engine.on_new_game()  # 走っている古いコミの問い合わせを先に捨てる（遅れて届いた結果を混ぜない）
+        current = game.current_node
+        for node in game.root.nodes_in_tree:
+            node.clear_analysis()
+        current.analyze(engines[current.next_player])
+        for node in game.root.nodes_in_tree:
+            if node is not current:
+                node.analyze(engines[node.next_player], priority=PRIORITY_GAME_ANALYSIS, analyze_fast=True)
+
+    def _compact_sync_rules(self):
+        """表示を合わせる: 監視・観戦中はその対局の値、それ以外は次の対局に使う設定の値"""
+        if self._compact_rules_pending is not None and self._compact_rules_pending is self.game:
+            return
+        live = self._spectate_session is not None or getattr(self, "_board_watch_kind", None) == "game"
+        if live and self.game:
+            self.compact_rules, self.compact_komi = rules_name(self.game.root.ruleset), self.game.root.komi
+        else:
+            self.compact_rules = rules_name(self.config("game/rules", "japanese"))
+            self.compact_komi = float(self.config("game/komi", 6.5))
+
     def compact_restore_strategy(self):
         """小窓で起動したとき: KaTrain は両者人間で始まるので、前回の戦略を入れてすぐ監視を始められるようにする"""
         if not any(info.ai for info in self.players_info.values()):
@@ -378,4 +471,5 @@ class CompactViewMixin:
         # 監視していない間は除外しない＝ユーザーが小窓のスクリーンショットを撮れる
         busy = getattr(self, "_board_watch_busy", False) or getattr(self, "_tsumego_capture_busy", False)
         self._compact_set_excluded(watching or busy)
+        self._compact_sync_rules()
         self.compact_note = self.controls.status.text
