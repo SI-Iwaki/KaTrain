@@ -1,4 +1,4 @@
-"""難解＋9路・13路の黒番の初手を速くするための準備（spec 2026-12-23-enigma9-speed-design.md §12）。
+"""難解＋（9路・13路・19路）の黒番の初手を速くするための準備（spec 2026-12-23-enigma9-speed-design.md §12）。
 
 対局の開始を待つ間に、空の盤で初手を決めるのと同じ読みを1回だけ済ませておく。**結果は全部捨てる**＝KataGo の
 NN キャッシュが温まるだけで、本番の問い合わせの条件も手の選び方も変わらない。
@@ -12,16 +12,16 @@ from katrain.core.board_watch import EMPTY, board_sgf
 from katrain.core.constants import (
     AI_ENIGMA_9_PLUS,
     AI_ENIGMA_13_PLUS,
+    AI_ENIGMA_19_PLUS,
     OUTPUT_DEBUG,
     PRIORITY_ENIGMA_PONDER,
     PRIORITY_GAME_ANALYSIS,
 )
 from katrain.core.game import BaseGame, KaTrainSGF
+from katrain.core.opening_fast import opening_fast_window
 
-WARM_STRATEGIES = {
-    AI_ENIGMA_9_PLUS: 9,
-    AI_ENIGMA_13_PLUS: 13,
-}  # 空の盤を読んでおく戦略と、その盤の一辺（効果を測ったものだけ）
+# 空の盤を読んでおく戦略と、その盤の一辺（効果を測ったものだけ）
+WARM_STRATEGIES = {AI_ENIGMA_9_PLUS: 9, AI_ENIGMA_13_PLUS: 13, AI_ENIGMA_19_PLUS: 19}
 SETTLE_SEC = 0.5  # 戦略・コミの連続した変更や、監視の開始とのすれ違いが落ち着くまで待つ
 READY_TIMEOUT_SEC = 60.0  # 盤用のプロセスへの切り替えと、走っている解析の終わりを待つ上限
 
@@ -57,6 +57,17 @@ class _WarmEngine:
         return getattr(self._engine, name)
 
 
+def _opening_fast(strategy, settings, side):
+    """本番の最初の解析が、難解＋19路の「序盤を速く打つ」で浅くなるか（`Game._opening_fast_applies` と同じ条件）"""
+    return strategy == AI_ENIGMA_19_PLUS and opening_fast_window(
+        settings.get("enigma19plus_opening_fast_moves"),
+        settings.get("enigma19plus_opening_humanstyle_moves"),
+        (side, side),
+        0,
+        0,
+    )
+
+
 def warm_first_move(katrain, engine, strategy, rules, komi, settings, wanted):
     """空の盤の黒番の初手を1回決めて捨てる。最後まで済んだら True、途中で不要になったら False"""
     side = WARM_STRATEGIES[strategy]
@@ -67,7 +78,7 @@ def warm_first_move(katrain, engine, strategy, rules, komi, settings, wanted):
     game.engines = {"B": relay, "W": relay}
     try:
         move_maker = STRATEGY_REGISTRY[strategy](game, settings)
-        game.root.analyze(relay, priority=PRIORITY_GAME_ANALYSIS)
+        game.root.analyze(relay, priority=PRIORITY_GAME_ANALYSIS, analyze_fast=_opening_fast(strategy, settings, side))
         move_maker.generate_move()
         return relay.query_generation is not None
     except AnalysisDiscardedException:

@@ -1,6 +1,6 @@
-"""小窓で開始待ち -> 9路（13路）の空の盤が出る -> 黒番の初手、までを本物の GUI と KataGo で測る（盤の読み取りだけ偽物）。
+"""小窓で開始待ち -> 9路（13路・19路）の空の盤が出る -> 黒番の初手、までを本物の GUI と KataGo で測る（盤の読み取りだけ偽物）。
 
-使い方: python gui_first9.py <katrain のルート> <一時フォルダ> <開始を押してから盤が出るまでの秒数> [<路数 9|13>]
+使い方: python gui_first9.py <katrain のルート> <一時フォルダ> <開始を押してから盤が出るまでの秒数> [<路数 9|13|19>]
 設定は本物の config.json のコピーを一時フォルダで使う（書き戻さない）。KaTrain を閉じてから走らせる。
 """
 import json, os, sys, tempfile, threading, time
@@ -61,8 +61,9 @@ class App(KaTrainApp):
                 wait(lambda: g.game.current_node.move is not None, "first move"); t2 = time.time()
                 print("%s: buffer when the board appears %d, detect %.2f, first move %.2f (%s), engines started meanwhile %d" % (label, buffer, t1 - t0, t2 - t1, g.game.current_node.move.gtp(), sum(t > t0 for t in spawned)), flush=True)
             ui(lambda: g.compact_enter("report")); time.sleep(1.0)
-            setup(19, [], "ai:enigma%dplus" % SIDE); first_move("empty 19x19 before")
-            big = 13 if SIDE == 9 else 19  # 開いていると小さいバッファへ切り替えられない碁
+            start = 13 if SIDE == 19 else 19  # 同じ路数の空の盤だと取り込みが起きない
+            setup(start, [], "ai:enigma%dplus" % SIDE); first_move("empty %dx%d before" % (start, start))
+            big = {9: 13, 13: 19, 19: 13}[SIDE]  # 9路・13路では、開いていると小さいバッファへ切り替えられない碁
             setup(big, [("B", "K10"), ("W", "D4"), ("B", "K4"), ("W", "D10")], "ai:enigma%dplus" % big); first_move("%dx%d game before" % (big, big))
             again(); first_move("next game, cache cleared")
             print("GUI OK", flush=True)
