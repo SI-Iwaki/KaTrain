@@ -144,6 +144,10 @@
 <CompactLayer>:
     outline_color: Theme.BUTTON_BORDER_COLOR if self.shown else Theme.BUTTON_INACTIVE_COLOR
 
+# 小窓の評価レポートのタブ。置き場所の理由は <CompactLayer> と同じ
+<CompactPhase>:
+    outline_color: Theme.BUTTON_BORDER_COLOR if self.selected else Theme.BUTTON_INACTIVE_COLOR
+
 <SizedRectangleToggleButton>:
     inactive_outline_color: Theme.BUTTON_INACTIVE_COLOR
     active_outline_color: Theme.BUTTON_BORDER_COLOR

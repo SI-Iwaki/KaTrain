@@ -1,5 +1,6 @@
 """小窓の切り替え（spec 2026-12-22-compact-window-design.md）。Kivy の窓は作らず、純関数と kv / po / ソースだけを検査する"""
 
+import ast
 import os
 import pathlib
 import re
@@ -9,12 +10,13 @@ os.environ.setdefault("KIVY_NO_ARGS", "1")
 
 import pytest
 
+from katrain.core.ai import game_report
 from katrain.core.base_katrain import Player
 from katrain.core.constants import PLAYER_AI, PLAYER_HUMAN, PLAYING_NORMAL
 from katrain.gui import compact_view
 from katrain.gui.compact_view import CompactViewMixin, strategy_side
 from katrain.gui.theme import Theme
-from katrain.gui.widgets.compact_panel import REPORT_STATS, report_rows
+from katrain.gui.widgets.compact_panel import REPORT_PHASES, REPORT_STATS, report_rows
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 THRESHOLDS = [12, 6, 3, 1.5, 0.5, 0]
@@ -122,6 +124,22 @@ def test_kv_hides_the_full_view_panels_in_the_small_window():
     assert kv.index("<CompactStatCell>:") > kv.index("<TableStatLabel>:") > kv.index("<TableCellLabel>:")
     # 重ね描きのボタンの色も同じ（前に置くと、起動直後は消してある種類まで明るく出る）
     assert kv.index("<CompactLayer>:") > kv.index("<SizedRectangleButton>:")
+    assert kv.index("<CompactPhase>:") > kv.index("<SizedRectangleButton>:")
+
+
+def test_report_tabs_use_the_same_ranges_as_the_report_popup():
+    kv = read("katrain/popups.kv")
+    popup = kv[kv.index("<GameReportPopup>") :]
+    tabs = re.findall(r"text: i18n\._\('([^']+)'\)(?:(?!text:).)*?set_depth_filter\((.+?)\)\s*\n", popup, re.S)
+    assert [(key, ast.literal_eval(value)) for key, value in tabs] == list(REPORT_PHASES)
+
+
+def test_report_of_a_phase_not_reached_yet_is_empty():
+    root = SimpleNamespace(children=[], nodes_from_root=[])
+    game = SimpleNamespace(current_node=root, board_size=(19, 19))
+    for _key, depth_filter in REPORT_PHASES:
+        rows = report_rows(*game_report(game, THRESHOLDS, depth_filter), THRESHOLDS, COLORS)
+        assert [cells["B"][0] for _t, _c, cells in rows] == [""] * len(REPORT_STATS) + ["0"] * len(THRESHOLDS)
 
 
 def test_watch_buttons_stay_put_when_the_message_grows():

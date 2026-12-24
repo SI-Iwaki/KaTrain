@@ -38,6 +38,9 @@ REPORT_STATS = (
     ("compact:top5", "{:.1%}", "ai_top5_move", 1, True),
 )
 
+# 評価レポートのタブ (訳文のキー, game_report の depth_filter＝盤の広さに対する手数の割合)。評価レポート（popups.kv）と同じ区切り
+REPORT_PHASES = (("Entire Game", None), ("Opening", (0, 0.14)), ("Midgame", (0.14, 0.4)), ("Endgame", (0.4, 10)))
+
 
 def report_rows(sum_stats, histogram, player_ptloss, thresholds, eval_colors):
     """game_report の結果 → 表の行 [(見出し, 見出しの色 or None, {"B"/"W": (文字, 値, 満量, 棒の色)})]。
@@ -109,8 +112,17 @@ class CompactLayer(SizedRectangleButton):
     katrain = ObjectProperty(None, allownone=True, rebind=True)
 
 
+class CompactPhase(SizedRectangleButton):
+    """評価レポートの範囲（全局・序盤・中盤・終盤）を選ぶタブ。選んでいるものが明るくなる"""
+
+    phases = REPORT_PHASES
+    index = NumericProperty(0)
+    selected = BooleanProperty(False)
+
+
 class CompactPanel(BoxLayout):
     katrain = ObjectProperty(None, allownone=True)
+    report_phase = NumericProperty(0)  # REPORT_PHASES の番号
     winrate_text = StringProperty("")
     score_text = StringProperty("")
     black_name = StringProperty("")
@@ -127,6 +139,7 @@ class CompactPanel(BoxLayout):
         game = self.katrain.game
         if game is not self._game:
             self._game = game
+            self.report_phase = 0  # 終盤のまま次の対局に入ると、表がずっと空になる
             self.graph.initialize_from_game(game.root)
             self.winrate_text = self.score_text = ""
         self.graph.update_value(node)
@@ -135,13 +148,19 @@ class CompactPanel(BoxLayout):
             self.score_text = node.format_score() or ""
         self._report_trigger()
 
+    def select_phase(self, index):
+        self.report_phase = index
+        self.refresh_report()
+
     def refresh_report(self, *_args):
         katrain = self.katrain
         if katrain is None or katrain.game is None:
             return
         thresholds = katrain.config("trainer/eval_thresholds")
         colors = Theme.EVAL_COLORS[katrain.config("trainer/theme")]
-        rows = report_rows(*game_report(katrain.game, thresholds=thresholds), thresholds, colors)
+        depth_filter = REPORT_PHASES[self.report_phase][1]
+        report = game_report(katrain.game, thresholds=thresholds, depth_filter=depth_filter)
+        rows = report_rows(*report, thresholds, colors)
         self._ensure_rows(len(rows))
         for (black, label, white), (title, color, cells) in zip(self._rows, rows):
             label.text = i18n._(title) if color is None else title
@@ -200,6 +219,14 @@ Builder.load_string("""
     shown: bool(root.katrain) and self.layer in root.katrain.board_overlay
     text: i18n._('overlay:' + self.layer) if self.layer else ''
     on_left_press: root.katrain.overlay_toggle_layer(self.layer)
+
+<CompactPhase>:
+    size_hint: 1, None
+    height: dp(26)
+    padding_x: 0
+    _font_size: sp(12)
+    font_name: i18n.font_name
+    text: i18n._(self.phases[self.index][0])
 
 <CompactBar>:
     orientation: 'vertical'
@@ -376,4 +403,25 @@ Builder.load_string("""
             cols: 3
             size_hint_y: 0.66
             spacing: dp(1)
+        # 表の範囲のタブ。上の警告が伸びても動かないように、いちばん下に置く
+        BoxLayout:
+            size_hint_y: None
+            height: dp(26)
+            spacing: dp(3)
+            CompactPhase:
+                index: 0
+                selected: root.report_phase == self.index
+                on_left_press: root.select_phase(self.index)
+            CompactPhase:
+                index: 1
+                selected: root.report_phase == self.index
+                on_left_press: root.select_phase(self.index)
+            CompactPhase:
+                index: 2
+                selected: root.report_phase == self.index
+                on_left_press: root.select_phase(self.index)
+            CompactPhase:
+                index: 3
+                selected: root.report_phase == self.index
+                on_left_press: root.select_phase(self.index)
 """)
