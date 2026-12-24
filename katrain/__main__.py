@@ -385,8 +385,11 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
         nodes = self.game.current_node.nodes_from_root
         # 開始待ちの間に開いている碁はもう終わったもの＝次の対局の盤に合わせる。大きい盤のままだと、対局の開始と
         # 同時に切り替えが始まって初手の読みと GPU を取り合う（実測 2026-12-24: 9路の初手 1.8 → 4.4 秒）
-        waiting = self._awaiting_app_game()
-        in_use = not waiting and any(n.placements or (n.move and self.players_info[n.player].human) for n in nodes)
+        # （盤が出て取り込むまでは同じ扱い。先に「待っていない」とすると、19路用の起動が一瞬はさまる）
+        watcher = getattr(self, "_board_watcher", None) if getattr(self, "_board_watch_kind", None) == "waiting" else None
+        waiting = watcher is not None and watcher.waiting
+        old_game = watcher is not None and watcher.old_game is self.game
+        in_use = not old_game and any(n.placements or (n.move and self.players_info[n.player].human) for n in nodes)
         ai_subtypes = [info.player_subtype for info in self.players_info.values() if info.ai]
         if not ai_subtypes and self.compact_view and not (self._spectate_session or self._spectate_importing):
             ai_subtypes = [self.compact_panel.strategy.selected[1]]  # 小窓で選んである戦略（監視を始めたときに AI になる）
@@ -398,11 +401,6 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
         self._first_move_warmer.request(
             ai_subtypes[0] if ready else None, self.config("game/rules", "japanese"), self.config("game/komi", 6.5)
         )
-
-    def _awaiting_app_game(self):
-        """アプリの盤が出るのを待っているか（開始待ち）。盤が決まって監視の開始に移ったら False"""
-        watcher = getattr(self, "_board_watcher", None)
-        return getattr(self, "_board_watch_kind", None) == "waiting" and getattr(watcher, "waiting", False)
 
     def set_note(self, note):
         self.game.current_node.note = note
@@ -867,6 +865,7 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
             timeout_sec=watch_settings_from_config(watch_cfg).auto_stop_sec,
             timeout_hint=f"（{watch_cfg.get('hotkey') or 'ctrl+alt+d'} で再開）",
         )
+        waiter.old_game = self.game
         self._board_watcher = waiter
         self._board_watch_kind = "waiting"
         waiter.start()
@@ -1026,7 +1025,7 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
             if getattr(self, "_board_watch_kind", None) != "waiting":  # 開始待ちからの引き継ぎは重複ではない
                 self.log("board_watch: 開始が重複したため前の監視スレッドを停止しました", OUTPUT_INFO)
         self._board_watcher = watcher
-        self._first_move_warmer.request(None, None, None)  # 対局が始まった＝準備の残りがあればやめる
+        self._first_move_warmer.game_started()
         self._board_watch_kind = "game"  # _do_new_game の詰碁専用フックに巻き込まれないように
         # 相手の応手 top-K の子局面を先読みして NN キャッシュを温める（spec 追記4）。
         # 監視 OFF まで有効。0 で無効＝先読み導入前と同じ挙動

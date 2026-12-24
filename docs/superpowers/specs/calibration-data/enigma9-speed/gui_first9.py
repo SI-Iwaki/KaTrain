@@ -49,16 +49,21 @@ class App(KaTrainApp):
                 for bw, p in moves: node = node.play(Move.from_gtp(p, player=bw))
                 ui(lambda: g._do_new_game(move_tree=root)); ui(lambda: g.game.set_current_node(node))
                 ui(lambda: g.compact_panel.strategy.select_key(strategy)); wait(e.is_idle, "idle"); time.sleep(6)
+            spawn, spawned = e._spawn, []
+            e._spawn = lambda command: spawned.append(time.time()) or spawn(command)
+            def again():
+                ui(lambda: g._stop_board_watcher()); Reader.shown = False; wait(e.is_idle, "idle"); e.send_query({"action": "clear_cache"}, None, None); time.sleep(0.5)
             def first_move(label):
                 ui(lambda: g.compact_panel.strategy.select_key("ai:enigma9plus")); time.sleep(1.5)
                 g("board-watch-wait", Reader, "test"); time.sleep(WAIT)
                 before, buffer = g.game, e.nn_board_len; Reader.shown = True; t0 = time.time()
                 wait(lambda: g.game is not before, "import"); t1 = time.time()
                 wait(lambda: g.game.current_node.move is not None, "first move"); t2 = time.time()
-                print("%s: buffer when the board appears %d, detect %.2f, first move %.2f (%s)" % (label, buffer, t1 - t0, t2 - t1, g.game.current_node.move.gtp()), flush=True)
+                print("%s: buffer when the board appears %d, detect %.2f, first move %.2f (%s), engines started meanwhile %d" % (label, buffer, t1 - t0, t2 - t1, g.game.current_node.move.gtp(), sum(t > t0 for t in spawned)), flush=True)
             ui(lambda: g.compact_enter("report")); time.sleep(1.0)
             setup(19, [], "ai:enigma9plus"); first_move("empty 19x19 before")
             setup(13, [("B", "K10"), ("W", "D4"), ("B", "K4"), ("W", "D10")], "ai:enigma13plus"); first_move("13x13 game before")
+            again(); first_move("next 9x9 game, cache cleared")
             print("GUI OK", flush=True)
         except BaseException as ex: print("GUI FAIL", repr(ex), flush=True)
         Clock.schedule_once(lambda _dt: self.stop(), 0.3)

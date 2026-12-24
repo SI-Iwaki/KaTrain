@@ -68,7 +68,7 @@ def warm_first_move(katrain, engine, strategy, rules, komi, settings, wanted):
 
 
 class FirstMoveWarmer:
-    """準備の読みを裏で1つだけ走らせる。同じ条件を同じ KataGo で済ませていれば何もしない"""
+    """準備の読みを裏で1つだけ走らせる。次の対局までに同じ条件を同じ KataGo で済ませていれば何もしない"""
 
     def __init__(self, katrain, clock=time.monotonic, warm=warm_first_move):
         self.katrain, self.clock, self.warm = katrain, clock, warm
@@ -85,6 +85,11 @@ class FirstMoveWarmer:
                 return  # 走っているスレッドは、終わる前に _target を見直す
             self._thread = threading.Thread(target=self._run, daemon=True)
             self._thread.start()
+
+    def game_started(self):
+        """監視する対局が始まった。準備の残りをやめ、次の対局の前にはまた準備する（1局の読みでキャッシュは入れ替わりうる）"""
+        with self._lock:
+            self._target = self._done = None
 
     def _run(self):
         while True:
@@ -115,7 +120,9 @@ class FirstMoveWarmer:
             return
         started = self.clock()
         if self.warm(self.katrain, engine, strategy, rules, komi, self.katrain.config(f"ai/{strategy}"), wanted):
-            self._done = done
+            with self._lock:
+                if self._target == target:  # 済んだ直後に対局が始まっていたら、次の対局の前にやり直す
+                    self._done = done
             self.katrain.log(f"First move warmed for {strategy} in {self.clock() - started:.1f}s", OUTPUT_DEBUG)
 
     def _wait_ready(self, engine, side, wanted):

@@ -56,7 +56,7 @@ def rig(monkeypatch):
     )
 
 
-def test_the_same_condition_is_warmed_once_per_engine_process(rig):
+def test_the_same_condition_is_warmed_once_before_each_game(rig):
     for _ in range(3):
         rig.warmer.request(AI_ENIGMA_9_PLUS, "chinese", 7.0)
         rig.done()
@@ -65,6 +65,10 @@ def test_the_same_condition_is_warmed_once_per_engine_process(rig):
     rig.warmer.request(AI_ENIGMA_9_PLUS, "chinese", 7.0)
     rig.done()
     assert len(rig.calls) == 2
+    rig.warmer.game_started()  # 次の対局の前にはまた温める
+    rig.warmer.request(AI_ENIGMA_9_PLUS, "chinese", 7.0)
+    rig.done()
+    assert len(rig.calls) == 3
 
 
 def test_it_waits_for_the_9x9_buffer_and_running_queries(rig):

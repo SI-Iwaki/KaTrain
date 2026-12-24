@@ -1039,6 +1039,7 @@ class BoardStartWaiter:
         self._forget_board()
         self._stopped = threading.Event()
         self._thread = None
+        self.old_game = None  # 待ち始めたときに開いていた碁（__main__ が入れる）。次の対局とは関係ない
 
     @property
     def waiting(self):
