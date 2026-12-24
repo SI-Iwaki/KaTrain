@@ -132,7 +132,7 @@ BlueStacks の縦画面の野狐囲碁。盤は木目盤経路（格子線検出
 
 ## 重ね描き（spec `2026-12-22-board-overlay-design.md`）
 
-アプリの盤の真上に、地の見込み・死にそうな石・候補手の損失を直接描く。設定は `board_watch.overlay`（`off` / `all` / `territory`・同梱の既定 `off`）、切り替えは `board_watch.overlay_hotkey`（既定 `ctrl+alt+e`。`ctrl+alt+z/x/c/v` はユーザー設定で詰碁キャプチャが使っている＝2026-12-23 に `v` で衝突した）と小窓の「重ね」ボタン。対局監視と観戦で動く（詰碁では出さない）。
+アプリの盤の真上に、地の見込み・死にそうな石・候補手の損失を直接描く。設定は `board_watch.overlay`（`on` / `off`・同梱の既定 `off`）と `board_watch.overlay_layers`（`territory` / `dead` / `moves`・既定は後の2つ）、表示と非表示の切り替えは `board_watch.overlay_hotkey`（既定 `ctrl+alt+e`。`ctrl+alt+z/x/c/v` はユーザー設定で詰碁キャプチャが使っている＝2026-12-23 に `v` で衝突した）、種類ごとの ON/OFF は小窓の「地」「死活」「候補」ボタン（spec §6）。対局監視と観戦で動く（詰碁では出さない）。
 
 - ファイル: `board_overlay.py`（印の決定・描画・窓・監視との照合 `OverlayFeed`。Kivy 非依存）、`gui/overlay_view.py`（KaTrain とのつなぎ）。回帰は `tests/test_board_overlay.py` / `tests/test_overlay_view.py`
 - **アプリに今出ている盤と一致する局面だけを描く**。監視の `get_state_fn` を包み、監視が判定に使った盤（`current_grid` / `previous_grid`）と観測した盤を比べる。`game.stones` を読み直すと監視とずれる

@@ -7,7 +7,7 @@
 
 from kivy.clock import Clock
 from kivy.lang import Builder
-from kivy.properties import NumericProperty, ObjectProperty, StringProperty
+from kivy.properties import BooleanProperty, NumericProperty, ObjectProperty, StringProperty
 from kivy.uix.boxlayout import BoxLayout
 
 from katrain.core.ai import game_report
@@ -100,6 +100,14 @@ class CompactPreset(SizedRectangleButton):
         return (rules, komi) == self.presets[self.index]
 
 
+class CompactLayer(SizedRectangleButton):
+    """重ね描きの種類を1つ出す・消すボタン。見えている間は明るくなる"""
+
+    layer = StringProperty("")
+    shown = BooleanProperty(False)
+    katrain = ObjectProperty(None, allownone=True, rebind=True)
+
+
 class CompactPanel(BoxLayout):
     katrain = ObjectProperty(None, allownone=True)
     winrate_text = StringProperty("")
@@ -181,6 +189,17 @@ Builder.load_string("""
     outline_color: Theme.BUTTON_BORDER_COLOR if root.katrain and self.is_current(root.katrain.compact_rules, root.katrain.compact_komi) else Theme.BUTTON_INACTIVE_COLOR
     on_left_press: root.katrain.compact_select_rules(*self.presets[self.index])
 
+<CompactLayer>:
+    size_hint: 1, None
+    height: dp(26)
+    padding_x: 0
+    _font_size: sp(12)
+    font_name: i18n.font_name
+    katrain: app.gui
+    shown: bool(root.katrain) and self.layer in root.katrain.board_overlay
+    text: i18n._('overlay:' + self.layer) if self.layer else ''
+    on_left_press: root.katrain.overlay_toggle_layer(self.layer)
+
 <CompactBar>:
     orientation: 'vertical'
     size_hint_y: None
@@ -201,11 +220,25 @@ Builder.load_string("""
             text: i18n._('compact:to-report') if root.katrain and root.katrain.compact_view == 'board' else i18n._('compact:to-board')
             on_left_press: root.katrain.compact_toggle_page()
         CompactButton:
-            text: i18n._('overlay:' + (root.katrain.board_overlay if root.katrain else 'off'))
-            on_left_press: root.katrain.overlay_cycle()
-        CompactButton:
             text: i18n._('compact:full')
             on_left_press: root.katrain.compact_exit()
+    # アプリの盤への重ね描き。見えている種類のボタンが明るい
+    BoxLayout:
+        size_hint_y: None
+        height: dp(26)
+        spacing: dp(3)
+        Label:
+            size_hint_x: 0.6
+            font_name: i18n.font_name
+            font_size: sp(12)
+            color: Theme.TEXT_COLOR
+            text: i18n._('overlay:label')
+        CompactLayer:
+            layer: 'territory'
+        CompactLayer:
+            layer: 'dead'
+        CompactLayer:
+            layer: 'moves'
     # ルールとコミ（「グラフ＋レポート」だけ。盤のページでは畳んで盤を広く使う）
     BoxLayout:
         size_hint_y: None

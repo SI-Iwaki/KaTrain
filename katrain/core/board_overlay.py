@@ -18,18 +18,24 @@ from typing import NamedTuple, Optional
 
 from katrain.core.screen_marker import _MARKERS, ScreenMarker, _update_layered, load_font
 
-OVERLAY_OFF, OVERLAY_ALL, OVERLAY_TERRITORY = "off", "all", "territory"
-OVERLAY_MODES = (OVERLAY_OFF, OVERLAY_ALL, OVERLAY_TERRITORY)  # 切り替えの順
+OVERLAY_OFF, OVERLAY_ON = "off", "on"
+LAYER_AREA, LAYER_DEAD, LAYER_MOVES = "territory", "dead", "moves"
+OVERLAY_LAYERS = (LAYER_AREA, LAYER_DEAD, LAYER_MOVES)  # 小窓のボタンの順
+DEFAULT_LAYERS = (LAYER_DEAD, LAYER_MOVES)
+LEGACY_MODES = {"all": OVERLAY_LAYERS, "territory": (LAYER_AREA, LAYER_DEAD)}  # 2026-12-24 より前の overlay の値
 
 EMPTY = "."
-OWNERSHIP_MIN = 0.3  # これより弱い見込みは描かない（序盤の盤が印だらけになる）
-MAX_CANDIDATES = 8
-AREA_RATIO, DEAD_RATIO = 0.34, 0.44  # 四角の一辺 ÷ セル幅（ownership が 1 のとき）
-MOVE_RATIO = 0.92  # 丸の直径 ÷ セル幅（隣の交点に掛からない）
-MOVE_ALPHA = 0.88
+AREA_MIN = 0.5  # これより弱い地の見込みは塗らない（序盤の盤が塗りだらけになる）
+DEAD_MIN = 0.3
+MAX_CANDIDATES = 4
+MAX_LOSS = 2.5  # 目。これより損な候補手は描かない（最善手と決定手は除く）
+DEAD_RATIO = 0.5  # ×の一辺 ÷ セル幅（ownership が 1 のとき）
+MOVE_RATIO = 0.88  # 丸の直径 ÷ セル幅（隣の交点に掛からない）
 TEXT_RATIO = 0.42
-BEST_EDGE_COLOR = (10, 200, 250)  # Theme.TOP_MOVE_BORDER_COLOR と同じ水色
-SIDE_COLORS = {"B": (0, 0, 0), "W": (255, 255, 255)}
+AREA_COLORS = {"B": (0, 0, 0, 70), "W": (255, 255, 255, 105)}  # マス全体を薄く塗る。盤の線と石は透けて見える
+DEAD_COLOR = (225, 40, 40)
+BEST_ALPHA = 235  # 最善手だけ評価の色で塗りつぶす
+MOVE_FILL = (255, 255, 255, 170)  # ほかの候補手は淡い白の地に評価の色の輪
 SUPERSAMPLE = 8
 
 MISS_GRACE_SEC = 0.7  # 盤を読めない・一致しない状態がこれだけ続いたら消す（石が動く間のちらつき防止）
@@ -37,15 +43,27 @@ MISS_GRACE_COUNT = 2
 REDRAW_MIN_SEC = 0.25  # 同じ局面の描き直しの間隔（解析の途中結果は頻繁に届く）
 
 
-def overlay_mode(cfg):
-    """設定 board_watch.overlay。未知の値は「なし」"""
-    mode = (cfg or {}).get("overlay")
-    return mode if mode in OVERLAY_MODES else OVERLAY_OFF
+def overlay_state(cfg):
+    """設定 board_watch の overlay / overlay_layers → (表示中か, 選んである種類)。
+
+    種類は OVERLAY_LAYERS の順で、空にはならない（無い・壊れている・空なら既定の組み合わせ）
+    """
+    cfg = cfg or {}
+    mode, chosen = cfg.get("overlay"), cfg.get("overlay_layers")
+    layers = tuple(layer for layer in OVERLAY_LAYERS if isinstance(chosen, (list, tuple)) and layer in chosen)
+    legacy = LEGACY_MODES.get(mode) if isinstance(mode, str) else None
+    return mode == OVERLAY_ON or legacy is not None, layers or legacy or DEFAULT_LAYERS
 
 
-def next_overlay_mode(mode):
-    index = OVERLAY_MODES.index(mode) if mode in OVERLAY_MODES else 0
-    return OVERLAY_MODES[(index + 1) % len(OVERLAY_MODES)]
+def visible_layers(cfg):
+    """今描く種類。非表示なら空"""
+    on, layers = overlay_state(cfg)
+    return layers if on else ()
+
+
+def toggle_layer(visible, layer):
+    """ボタンを押した後に見える種類。非表示のときに押すと、その種類だけが出る"""
+    return tuple(name for name in OVERLAY_LAYERS if (name in visible) != (name == layer))
 
 
 # --- 印の決定（純関数） ---
@@ -80,45 +98,75 @@ def loss_text(loss):
     return f"-{loss:.0f}" if loss >= 9.95 else f"-{loss:.1f}"
 
 
-def overlay_marks(grid, ownership, candidates, color_fn, min_visits=0, plain_points=(), no_dead_points=(), keep=()):
+def overlay_marks(
+    grid,
+    ownership,
+    candidates,
+    color_fn,
+    min_visits=0,
+    plain_points=(),
+    no_dead_points=(),
+    keep=(),
+    layers=OVERLAY_LAYERS,
+):
     """描く印の一覧。
 
     grid: 観測した盤（"." / "B" / "W"）。ownership: 上の行から並んだ size² 個の値（黒の地が正）or None。
     candidates: Candidate の列（最善から順）。color_fn(loss) -> RGB。
     plain_points: 字のある輪が出ている点＝数字を省く。no_dead_points: 死に石の印を付けない点。
-    keep: 上位 MAX_CANDIDATES 手に入らなくても描く点（AI の決定手）
+    keep: 手数・損失・探索数の条件から外れても描く点（AI の決定手）。layers: 描く種類（LAYER_*）
     """
     size = len(grid)
     moves = {}
-    for c in candidates:
-        if len(moves) >= MAX_CANDIDATES and (c.row, c.col) not in keep:
+    for c in candidates if LAYER_MOVES in layers else ():
+        if grid[c.row][c.col] != EMPTY:
             continue
-        if grid[c.row][c.col] != EMPTY or not (c.best or c.visits >= min_visits):
-            continue
+        if not c.best and (c.row, c.col) not in keep:
+            if len(moves) >= MAX_CANDIDATES or c.visits < min_visits or c.loss > MAX_LOSS:
+                continue
         text = "" if (c.row, c.col) in plain_points else loss_text(c.loss)
         moves[c.row, c.col] = MoveMark(c.row, c.col, text, tuple(color_fn(max(0.0, c.loss))), c.best)
     marks = []
     if ownership is not None and len(ownership) == size * size:
         for row in range(size):
             for col in range(size):
-                value = ownership[row * size + col]
-                if abs(value) < OWNERSHIP_MIN or (row, col) in moves or (row, col) in plain_points:
+                value, stone = ownership[row * size + col], grid[row][col]
+                on_stone = stone != EMPTY
+                if (LAYER_DEAD if on_stone else LAYER_AREA) not in layers:
                     continue
-                side, stone = "B" if value > 0 else "W", grid[row][col]
-                if stone == side or (stone != EMPTY and (row, col) in no_dead_points):
+                if abs(value) < (DEAD_MIN if on_stone else AREA_MIN) or (row, col) in moves or (row, col) in plain_points:
+                    continue
+                side = "B" if value > 0 else "W"
+                if stone == side or (on_stone and (row, col) in no_dead_points):
                     continue  # 生きている石には何も描かない
-                marks.append(AreaMark(row, col, side, min(1.0, abs(value)), stone != EMPTY))
+                marks.append(AreaMark(row, col, side, min(1.0, abs(value)), on_stone))
     return marks + list(moves.values())
 
 
 # --- 配置と描画（純関数） ---
 class Sprite(NamedTuple):
-    """1つの印の絵。同じ絵は使い回す（_sprite のキャッシュのキー）"""
+    """死に石の×か候補手の丸の絵。同じ絵は使い回す（_sprite のキャッシュのキー）"""
 
     size: int
     color: tuple
-    text: Optional[str]  # None ＝四角、文字列 ＝丸
+    text: Optional[str]  # None ＝×、文字列 ＝丸
     best: bool = False
+
+    @property
+    def width(self):
+        return self.size
+
+    @property
+    def height(self):
+        return self.size
+
+
+class Tile(NamedTuple):
+    """マス全体を塗る長方形。隣のマスとすき間も重なりも作らない"""
+
+    width: int
+    height: int
+    color: tuple  # RGBA
 
 
 class Picture(NamedTuple):
@@ -126,7 +174,13 @@ class Picture(NamedTuple):
     top: int
     width: int
     height: int
-    items: tuple  # ((x, y, Sprite), ...) 絵の左上（窓の中の座標）
+    items: tuple  # ((x, y, Sprite か Tile), ...) 絵の左上（窓の中の座標）
+
+
+def _cell_edges(centers, cell):
+    """交点の座標の列 → マスの境目（len + 1 個の整数）。隣り合うマスは同じ境目を使う"""
+    middles = [(a + b) / 2 for a, b in zip(centers, centers[1:])]
+    return [round(v) for v in (centers[0] - cell / 2, *middles, centers[-1] + cell / 2)]
 
 
 def place_marks(marks, points, cell):
@@ -134,39 +188,55 @@ def place_marks(marks, points, cell):
     margin = cell / 2 + 1
     left, top = int(points[0][0][0] - margin), int(points[0][0][1] - margin)
     right, bottom = int(points[-1][-1][0] + margin) + 1, int(points[-1][-1][1] + margin) + 1
+    xs = _cell_edges([x for x, _y in points[0]], cell)
+    ys = _cell_edges([row[0][1] for row in points], cell)
     items = []
     for mark in marks:
         x, y = points[mark.row][mark.col]
+        if isinstance(mark, AreaMark) and not mark.on_stone:
+            x0, y0 = xs[mark.col], ys[mark.row]
+            tile = Tile(xs[mark.col + 1] - x0, ys[mark.row + 1] - y0, AREA_COLORS[mark.side])
+            items.append((x0 - left, y0 - top, tile))
+            continue
         if isinstance(mark, AreaMark):
-            ratio = DEAD_RATIO if mark.on_stone else AREA_RATIO
-            size = max(4, round(cell * ratio * mark.strength**0.5))
-            sprite = Sprite(size, SIDE_COLORS[mark.side], None)
+            sprite = Sprite(max(6, round(cell * DEAD_RATIO * mark.strength**0.5)), DEAD_COLOR, None)
         else:
             sprite = Sprite(max(8, round(cell * MOVE_RATIO)), mark.color, mark.text, mark.best)
         items.append((round(x - left - sprite.size / 2), round(y - top - sprite.size / 2), sprite))
     return Picture(left, top, right - left, bottom - top, tuple(items))
 
 
-def _with_text(img, text):
-    """丸の中央に白い字（黒い縁つき）を書く。丸からはみ出す字は小さくする。フォントが無ければ字を省く"""
+def _with_text(img, text, best):
+    """丸の中央に数字を書く。丸からはみ出す字は小さくする。フォントが無ければ字を省く
+
+    最善手（塗りつぶし）は白い字に黒い縁、ほか（淡い地）は黒い字
+    """
     from PIL import Image, ImageDraw
 
     size = img.width
     layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
     draw = ImageDraw.Draw(layer)
-    stroke = max(1, round(size * 0.04))
+    stroke = max(1, round(size * 0.04)) if best else 0
     height = max(8, round(size / MOVE_RATIO * TEXT_RATIO))
     while True:
         font = load_font(height)
         if font is None:
             return img
         left, top, right, bottom = draw.textbbox((0, 0), text, font=font, stroke_width=stroke)
-        if right - left <= size or height <= 8:
+        if right - left <= size * 0.86 or height <= 8:
             break
         height -= 1
     at = ((size - right - left) / 2, (size - bottom - top) / 2)
-    draw.text(at, text, font=font, fill="white", stroke_width=stroke, stroke_fill="black")
+    draw.text(at, text, font=font, fill="white" if best else (20, 20, 20), stroke_width=stroke, stroke_fill="black")
     return Image.alpha_composite(img, layer)
+
+
+def _premultiplied(img):
+    """RGBA → 事前乗算・B,G,R,A の順"""
+    from PIL import Image, ImageChops
+
+    r, g, b, a = img.split()
+    return Image.merge("RGBA", (*(ImageChops.multiply(c, a) for c in (b, g, r)), a))
 
 
 @functools.lru_cache(maxsize=512)
@@ -174,31 +244,46 @@ def _sprite(sprite):
     """印の絵（事前乗算・B,G,R,A の順の PIL 画像）"""
     from PIL import Image, ImageChops, ImageDraw
 
-    size = sprite.size
-    if sprite.text is None:  # 四角。白黒どちらの盤面・石の上でも見えるように、逆の色で縁を付ける
-        edge = tuple(255 - c for c in sprite.color)
-        img = Image.new("RGBA", (size, size), (*edge, 215))
-        img.paste((*sprite.color, 240), (1, 1, size - 1, size - 1))
+    if isinstance(sprite, Tile):
+        return _premultiplied(Image.new("RGBA", (sprite.width, sprite.height), sprite.color))
+    size, big = sprite.size, sprite.size * SUPERSAMPLE
+
+    def smooth(draw_fn):  # 大きく描いて縮めた濃淡（縁を滑らかにする）
+        mask = Image.new("L", (big, big), 0)
+        draw_fn(ImageDraw.Draw(mask))
+        return mask.resize((size, size), Image.BOX)
+
+    def cross(width):
+        end = max(1.0, size * 0.1) * SUPERSAMPLE
+
+        def draw_fn(draw):
+            draw.line((end, end, big - end, big - end), fill=255, width=round(width * SUPERSAMPLE))
+            draw.line((end, big - end, big - end, end), fill=255, width=round(width * SUPERSAMPLE))
+
+        return smooth(draw_fn)
+
+    def disc(inset):
+        low, high = inset * SUPERSAMPLE, big - 1 - inset * SUPERSAMPLE
+        return smooth(lambda draw: draw.ellipse((low, low, high, high), fill=255))
+
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    if sprite.text is None:  # 黒石の上でも沈まないように白い縁を付ける
+        line = max(1.5, size * 0.17)
+        for color, width in (((255, 255, 255), line + max(1.5, size * 0.12)), (sprite.color, line)):
+            layer = Image.new("RGBA", (size, size), (*color, 0))
+            layer.putalpha(cross(width))
+            img = Image.alpha_composite(img, layer)
+        return _premultiplied(img)
+    if sprite.best:
+        img = Image.new("RGBA", (size, size), (*sprite.color, 0))
+        img.putalpha(disc(0).point(lambda a: round(a * BEST_ALPHA / 255)))
     else:
-        big = size * SUPERSAMPLE
-
-        def disc(inset):
-            mask = Image.new("L", (big, big), 0)
-            low, high = inset * SUPERSAMPLE, big - 1 - inset * SUPERSAMPLE
-            ImageDraw.Draw(mask).ellipse((low, low, high, high), fill=255)
-            return mask.resize((size, size), Image.BOX)
-
-        alpha = disc(0).point(lambda a: round(a * MOVE_ALPHA))
-        if sprite.best:
-            img = Image.new("RGBA", (size, size), (*BEST_EDGE_COLOR, 0))
-            img.paste(sprite.color, (0, 0), disc(max(2, round(size * 0.09))))
-        else:
-            img = Image.new("RGBA", (size, size), (*sprite.color, 0))
-        img.putalpha(alpha)
-        if sprite.text:
-            img = _with_text(img, sprite.text)
-    r, g, b, a = img.split()
-    return Image.merge("RGBA", (*(ImageChops.multiply(c, a) for c in (b, g, r)), a))
+        img = Image.new("RGBA", (size, size), (*sprite.color, 255))
+        img.paste(MOVE_FILL, (0, 0), disc(max(2, round(size * 0.08))))
+        img.putalpha(ImageChops.multiply(img.getchannel("A"), disc(0)))
+    if sprite.text:
+        img = _with_text(img, sprite.text, sprite.best)
+    return _premultiplied(img)
 
 
 def render_bgra(picture):
@@ -292,15 +377,15 @@ class OverlayFeed:
     使い方: 監視の capture_fn に `capture` を渡し、局面のスナップショットを作った直後に
     `sync([(ノード, 盤), ...])` を呼ぶ。観測した盤と一致した最初のノードを描く。
 
-    marks_fn(node, grid) -> 印の一覧。mode_fn() -> OVERLAY_*。
+    marks_fn(node, grid) -> 印の一覧。visible_fn() -> 表示中か。
     ここで起きた例外は監視に伝えない（記録して、次の周でやり直す）。
     """
 
-    def __init__(self, reader, view, marks_fn, mode_fn, clock=time.monotonic, log=None):
+    def __init__(self, reader, view, marks_fn, visible_fn, clock=time.monotonic, log=None):
         self._reader = reader
         self._view = view
         self._marks_fn = marks_fn
-        self._mode_fn = mode_fn
+        self._visible_fn = visible_fn
         self._clock = clock
         self._log = log or (lambda message: None)
         self._observed = None
@@ -337,7 +422,7 @@ class OverlayFeed:
 
     def _sync(self, positions):
         observed = self._observed
-        if self._mode_fn() == OVERLAY_OFF:
+        if not self._visible_fn():
             self._hide()
             return
         node = next((n for n, grid in positions if n is not None and grid is not None and grid == observed), None)

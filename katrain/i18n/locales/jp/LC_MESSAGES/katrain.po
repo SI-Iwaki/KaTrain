@@ -3119,20 +3119,20 @@ msgstr "最善手一致"
 msgid "compact:top5"
 msgstr "上位5手一致"
 
-msgid "overlay:off"
-msgstr "重ね:なし"
-
-msgid "overlay:all"
-msgstr "重ね:全部"
+msgid "overlay:label"
+msgstr "重ね"
 
 msgid "overlay:territory"
-msgstr "重ね:地"
+msgstr "地"
 
-msgid "overlay:status:off"
-msgstr "アプリの盤への重ね描き: なし"
+msgid "overlay:dead"
+msgstr "死活"
 
-msgid "overlay:status:all"
-msgstr "アプリの盤への重ね描き: 地の見込み・死に石・候補手"
+msgid "overlay:moves"
+msgstr "候補"
 
-msgid "overlay:status:territory"
-msgstr "アプリの盤への重ね描き: 地の見込み・死に石"
+msgid "overlay:none"
+msgstr "なし"
+
+msgid "overlay:status"
+msgstr "アプリの盤への重ね描き"

@@ -4,7 +4,7 @@
 局面・解析の受け渡しだけをする。局面を渡す側（`overlay_*_state`）は監視スレッドで動く。
 """
 
-from kivy.properties import OptionProperty
+from kivy.properties import ListProperty
 
 from katrain.core import board_overlay as ov
 from katrain.core.constants import OUTPUT_INFO, STATUS_INFO
@@ -15,26 +15,37 @@ from katrain.gui.theme import Theme
 
 
 class BoardOverlayMixin:
-    board_overlay = OptionProperty(ov.OVERLAY_OFF, options=list(ov.OVERLAY_MODES))  # 小窓のボタンの表示
+    board_overlay = ListProperty([])  # 今見えている種類（小窓のボタンの明るさ）
 
     _overlay_feed = None
     _overlay_lettered = frozenset()  # 字のある輪が出ている交点 (行, 列)
 
     # --- 切り替え（Kivy スレッド） ---
     def overlay_load_mode(self):
-        self.board_overlay = ov.overlay_mode(self._config.get("board_watch"))
+        self.board_overlay = list(ov.visible_layers(self._config.get("board_watch")))
 
-    def overlay_cycle(self):
-        """なし → 全部 → 地だけ → なし。監視していなくても切り替わり、次の監視から効く"""
+    def overlay_toggle(self):
+        """選んである組み合わせの表示と非表示（ctrl+alt+e）。監視していなくても切り替わり、次の監視から効く"""
+        on, layers = ov.overlay_state(self._config.get("board_watch"))
+        self._overlay_save(not on, layers)
+
+    def overlay_toggle_layer(self, layer):
+        """小窓のボタン。その種類だけを出す・消す。最後の1つを消したら非表示（ctrl+alt+e でその1つが戻る）"""
+        _on, layers = ov.overlay_state(self._config.get("board_watch"))
+        shown = ov.toggle_layer(ov.visible_layers(self._config.get("board_watch")), layer)
+        self._overlay_save(bool(shown), shown or layers)
+
+    def _overlay_save(self, on, layers):
         if not ov.BoardOverlay.available():
             self.log("board_overlay: 重ね描きは Windows 専用です", OUTPUT_INFO)
             return
-        mode = ov.next_overlay_mode(self.board_overlay)
-        self._config.setdefault("board_watch", {})["overlay"] = mode
+        state = {"overlay": ov.OVERLAY_ON if on else ov.OVERLAY_OFF, "overlay_layers": list(layers)}
+        self._config.setdefault("board_watch", {}).update(state)
         self.save_config("board_watch")
-        self.board_overlay = mode
+        self.overlay_load_mode()
         self.overlay_mark_dirty()
-        self.controls.set_status(i18n._("overlay:status:" + mode), STATUS_INFO)
+        names = " + ".join(i18n._("overlay:" + layer) for layer in self.board_overlay)
+        self.controls.set_status(f"{i18n._('overlay:status')}: {names or i18n._('overlay:none')}", STATUS_INFO)
 
     # --- 監視の開始と終了 ---
     def overlay_open(self, reader):
@@ -46,7 +57,7 @@ class BoardOverlayMixin:
             reader,
             ov.BoardOverlay(log=lambda message: self.log(message, OUTPUT_INFO)),
             self._overlay_marks,
-            lambda: ov.overlay_mode(self._config.get("board_watch")),
+            lambda: bool(ov.visible_layers(self._config.get("board_watch"))),
             log=lambda message: self.log(message, OUTPUT_INFO),
         )
         return self._overlay_feed.capture
@@ -106,8 +117,8 @@ class BoardOverlayMixin:
         if not ownership and node.parent:
             ownership = node.parent.ownership
             fresh = {cell(m.coords) for m in node.move_with_placements if m.coords}  # 打つ前の見込みでは死に石に見える
-        candidates = []
-        if ov.overlay_mode(self._config.get("board_watch")) == ov.OVERLAY_ALL and node.analysis.get("moves"):
+        candidates, layers = [], ov.visible_layers(self._config.get("board_watch"))
+        if ov.LAYER_MOVES in layers and node.analysis.get("moves"):
             for d in node.candidate_moves:
                 coords = Move.from_gtp(d["move"]).coords
                 if coords is not None:
@@ -130,4 +141,5 @@ class BoardOverlayMixin:
             self._overlay_lettered,
             fresh,
             {cell(ahead)} if ahead else (),
+            layers,
         )

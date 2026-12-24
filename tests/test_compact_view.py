@@ -120,6 +120,8 @@ def test_kv_hides_the_full_view_panels_in_the_small_window():
     assert "transition: NoTransition()" in kv and "name: 'compact'" in kv
     # 表の文字の大きさは <TableCellLabel> の規則に上書きされるので、必ずその後ろに置く
     assert kv.index("<CompactStatCell>:") > kv.index("<TableStatLabel>:") > kv.index("<TableCellLabel>:")
+    # 重ね描きのボタンの色も同じ（前に置くと、起動直後は消してある種類まで明るく出る）
+    assert kv.index("<CompactLayer>:") > kv.index("<SizedRectangleButton>:")
 
 
 def test_watch_buttons_stay_put_when_the_message_grows():

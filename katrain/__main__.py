@@ -1395,7 +1395,7 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
 
     def _overlay_trigger(self):
         """重ね描きの切り替え（board_watch/overlay_hotkey・既定 ctrl+alt+e）。ワーカースレッドなので Kivy スレッドへ回す"""
-        Clock.schedule_once(lambda _dt: self.overlay_cycle(), 0)
+        Clock.schedule_once(lambda _dt: self.overlay_toggle(), 0)
 
     def _tsumego_capture_trigger(self, black_to_attack=None, frameless=False, force=False):
         # ホットキースレッドが起こした作業スレッドで実行される。

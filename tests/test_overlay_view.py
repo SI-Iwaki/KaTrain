@@ -22,18 +22,19 @@ class Engine:
 
 
 class Host(BoardOverlayMixin, KaTrainBase):
-    board_overlay = "off"  # Kivy の部品ではないので普通の属性にする
+    board_overlay = ()  # Kivy の部品ではないので普通の属性にする
 
     def __init__(self):
         super().__init__(force_package_config=True, debug_level=0)
-        self._config["board_watch"] = {**self._config["board_watch"], "overlay": "all"}
+        self._config["board_watch"] = {**self._config["board_watch"], "overlay": "on", "overlay_layers": list(ov.OVERLAY_LAYERS)}
         self.saved, self.status = [], []
         self.controls = types.SimpleNamespace(set_status=lambda text, *_: self.status.append(text))
         self.game = Game(self, Engine(), game_properties={"SZ": SIZE})
         self.state = None
 
     def save_config(self, key=None):
-        self.saved.append((key, self._config["board_watch"]["overlay"]))
+        cfg = self._config["board_watch"]
+        self.saved.append((key, cfg["overlay"], cfg["overlay_layers"]))
 
     def _board_watch_state(self):
         return self.state
@@ -97,7 +98,7 @@ def test_marks_use_the_katrain_coordinates_and_the_mover_side(host):
 
 
 def test_territory_mode_has_no_candidates(host):
-    host._config["board_watch"]["overlay"] = "territory"
+    host._config["board_watch"]["overlay_layers"] = ["territory"]
     analysed(host.game.root, {"C8": 0.9}, [("G3", 0.0, 400)])
     assert host._overlay_marks(host.game.root, host.grid()) == [ov.AreaMark(1, 2, "B", 0.9, False)]
 
@@ -111,7 +112,7 @@ def test_until_analysed_the_parent_ownership_is_used_without_marking_the_new_sto
 
 def test_the_ai_move_not_yet_played_in_the_app_is_always_drawn(host):
     before = host.grid()
-    moves = [(f"{c}5", i * 0.1, 100) for i, c in enumerate("ABCDEFGHJ")]
+    moves = [(f"{c}5", i * 0.5, 100) for i, c in enumerate("ABCDEFGHJ")]
     analysed(host.game.root, {}, moves)
     assert len(host._overlay_marks(host.game.root, before)) == ov.MAX_CANDIDATES
     host.play("J5")  # 9番目の候補
@@ -153,15 +154,30 @@ def test_spectating_offers_every_position_newest_first(host):
     assert feed.synced == [((tip, grids[2]), (tip.parent, grids[1]), (tip.parent.parent, grids[0]))]
 
 
-def test_cycle_saves_and_reports_every_mode(host, monkeypatch):
+def test_hotkey_and_buttons_save_what_is_shown(host, monkeypatch):
     monkeypatch.setattr(ov.BoardOverlay, "available", staticmethod(lambda: True))
     feed = host._overlay_feed = Feed()
     host.overlay_load_mode()
-    assert host.board_overlay == "all"
-    for mode in ("territory", "off", "all"):
-        host.overlay_cycle()
-        assert host.board_overlay == mode and host.saved[-1] == ("board_watch", mode)
-    assert feed.dirty == 3 and len(set(host.status)) == 3
+    assert host.board_overlay == ["territory", "dead", "moves"]
+
+    def check(shown, on, layers):
+        assert host.board_overlay == shown and host.saved[-1] == ("board_watch", on, layers)
+
+    host.overlay_toggle_layer("territory")
+    check(["dead", "moves"], "on", ["dead", "moves"])
+    host.overlay_toggle()
+    check([], "off", ["dead", "moves"])
+    host.overlay_toggle()  # 選んだ組み合わせが戻る
+    check(["dead", "moves"], "on", ["dead", "moves"])
+    host.overlay_toggle_layer("dead")
+    host.overlay_toggle_layer("moves")  # 最後の1つを消す
+    check([], "off", ["moves"])
+    host.overlay_toggle()
+    check(["moves"], "on", ["moves"])
+    host.overlay_toggle()
+    host.overlay_toggle_layer("territory")  # 非表示から押すと、押した種類だけが出る
+    check(["territory"], "on", ["territory"])
+    assert feed.dirty == len(host.saved) == len(host.status) == 8
 
 
 def test_only_a_change_of_the_lettered_rings_redraws(host):

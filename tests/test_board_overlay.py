@@ -4,20 +4,23 @@ import pytest
 from PIL import Image
 
 from katrain.core.board_overlay import (
-    OVERLAY_ALL,
-    OVERLAY_OFF,
-    OVERLAY_TERRITORY,
+    LAYER_AREA,
+    LAYER_DEAD,
+    LAYER_MOVES,
+    MAX_CANDIDATES,
+    OVERLAY_LAYERS,
     REDRAW_MIN_SEC,
     AreaMark,
     Candidate,
     MoveMark,
     OverlayFeed,
     loss_text,
-    next_overlay_mode,
     overlay_marks,
-    overlay_mode,
+    overlay_state,
     place_marks,
     render_bgra,
+    toggle_layer,
+    visible_layers,
 )
 from katrain.core.board_watch import AppBoardReader
 
@@ -49,11 +52,11 @@ def points(cell=40, left=100, top=200):
 
 def test_territory_and_dead_stones():
     grid = board((2, 6, "B"), (3, 6, "W"), (4, 6, "B"))
-    ownership = owned((1, 7, -0.9), (2, 6, 0.9), (3, 6, 0.8), (4, 6, -0.5), (0, 0, 0.2))
+    ownership = owned((1, 7, -0.9), (2, 6, 0.9), (3, 6, 0.8), (4, 6, -0.4), (0, 0, 0.4))
     assert overlay_marks(grid, ownership, [], color) == [
         AreaMark(1, 7, "W", 0.9, False),
         AreaMark(3, 6, "B", 0.8, True),  # 黒に取られそうな白石
-        AreaMark(4, 6, "W", 0.5, True),
+        AreaMark(4, 6, "W", 0.4, True),
     ]  # 生きている黒石 (2,6) と弱い見込み (0,0) は描かない
 
 
@@ -63,10 +66,28 @@ def test_candidates_hide_the_territory_below_and_skip_stones():
         Candidate(0, 7, -0.3, 5, True),  # 探索が少なくても最善手は出す
         Candidate(5, 1, 0.5, 900, False),  # 盤には石がある
         Candidate(6, 2, 2.34, 100, False),
-        Candidate(7, 2, 3.0, 10, False),  # 探索が足りない
+        Candidate(7, 2, 1.0, 10, False),  # 探索が足りない
+        Candidate(8, 2, 2.6, 100, False),  # 損が大きい
     ]
     marks = overlay_marks(grid, owned((0, 7, 1.0), (6, 2, 1.0)), candidates, color, min_visits=25)
     assert marks == [MoveMark(0, 7, "0", GREEN, True), MoveMark(6, 2, "-2.3", RED, False)]
+
+
+def test_only_a_few_moves_are_drawn_but_the_ai_move_always_is():
+    candidates = [Candidate(0, col, 0.1 * col, 100, col == 0) for col in range(8)] + [Candidate(5, 1, 7.0, 3, False)]
+    marks = overlay_marks(board(), None, candidates, color, min_visits=25, keep={(5, 1)})
+    assert [(m.row, m.col) for m in marks] == [(0, col) for col in range(MAX_CANDIDATES)] + [(5, 1)]
+
+
+def test_each_layer_is_drawn_separately():
+    grid = board((3, 6, "W"))
+    args = grid, owned((3, 6, 0.8), (1, 7, -0.9), (0, 2, 0.9)), [Candidate(0, 2, 0.0, 99, True)], color
+    area, dead = AreaMark(1, 7, "W", 0.9, False), AreaMark(3, 6, "B", 0.8, True)
+    move = MoveMark(0, 2, "0", GREEN, True)
+    assert overlay_marks(*args, layers=(LAYER_AREA,)) == [AreaMark(0, 2, "B", 0.9, False), area]
+    assert overlay_marks(*args, layers=(LAYER_DEAD,)) == [dead]
+    assert overlay_marks(*args, layers=(LAYER_MOVES,)) == [move]
+    assert overlay_marks(*args, layers=OVERLAY_LAYERS) == [area, dead, move]
 
 
 def test_points_with_a_lettered_ring_keep_the_color_but_not_the_number():
@@ -92,8 +113,9 @@ def test_marks_are_drawn_on_their_own_intersection():
     grid = points()
     marks = [AreaMark(1, 7, "B", 1.0, False), MoveMark(6, 2, "", RED, False)]
     picture = place_marks(marks, grid, 40)
-    assert pixel(picture, *grid[1][7])[3] > 200 and pixel(picture, *grid[1][7])[:3] == (0, 0, 0)
-    red = pixel(picture, *grid[6][2])
+    assert pixel(picture, *grid[1][7]) == (0, 0, 0, 70)
+    x, y = grid[6][2]
+    red = pixel(picture, x - 16, y)  # 最善手でない丸は、輪だけが評価の色
     assert red[0] > 150 and red[1:3] == (0, 0)
     assert pixel(picture, *grid[7][1])[3] == 0 and pixel(picture, *grid[2][6])[3] == 0
     assert picture.left <= 100 - 20 and picture.top <= 200 - 20  # 端の交点の印が切れない
@@ -114,9 +136,48 @@ def test_every_sprite_stays_inside_the_window_and_its_cell():
         assert len(render_bgra(picture)) == picture.width * picture.height * 4
 
 
-def test_modes():
-    assert overlay_mode({}) == overlay_mode({"overlay": "broken"}) == overlay_mode(None) == OVERLAY_OFF
-    assert [next_overlay_mode(m) for m in ("off", "all", "territory", "broken")] == ["all", "territory", "off", "all"]
+def test_territory_tiles_leave_no_gap_and_no_overlap():
+    marks = [AreaMark(row, col, "W", 1.0, False) for row in range(SIZE) for col in range(SIZE)]
+    for cell in (18.3, 30.7, 61.5):
+        grid = [[(7.4 + col * cell, 3.8 + row * cell) for col in range(SIZE)] for row in range(SIZE)]
+        picture = place_marks(marks, grid, cell)
+        width = max(x + t.width for x, _y, t in picture.items) - min(x for x, _y, _t in picture.items)
+        height = max(y + t.height for _x, y, t in picture.items) - min(y for _x, y, _t in picture.items)
+        assert sum(t.width * t.height for _x, _y, t in picture.items) == width * height
+        alpha = Image.frombytes("RGBA", (picture.width, picture.height), render_bgra(picture)).getchannel("A")
+        assert alpha.histogram()[105] == width * height
+
+
+def test_dead_stone_cross_is_red_in_the_middle_only():
+    grid = points()
+    picture = place_marks([AreaMark(1, 7, "B", 1.0, True)], grid, 40)
+    x, y = grid[1][7]
+    red = pixel(picture, x, y)
+    assert red[0] > 200 and red[1] < 80
+    assert pixel(picture, x - 9, y)[3] == 0  # ×の腕の間は石が見える
+
+
+@pytest.mark.parametrize(
+    "cfg, on, layers",
+    [
+        (None, False, ("dead", "moves")),
+        ({"overlay": "broken", "overlay_layers": "moves"}, False, ("dead", "moves")),
+        ({"overlay": "on", "overlay_layers": []}, True, ("dead", "moves")),
+        ({"overlay": "on", "overlay_layers": ["moves", "territory", "x"]}, True, ("territory", "moves")),
+        ({"overlay": "off", "overlay_layers": ["territory"]}, False, ("territory",)),
+        ({"overlay": "all"}, True, OVERLAY_LAYERS),  # 前の版の値
+        ({"overlay": "territory"}, True, ("territory", "dead")),
+    ],
+)
+def test_overlay_state(cfg, on, layers):
+    assert overlay_state(cfg) == (on, layers)
+    assert visible_layers(cfg) == (layers if on else ())
+
+
+def test_toggle_layer():
+    assert toggle_layer(("dead", "moves"), "territory") == OVERLAY_LAYERS
+    assert toggle_layer(("dead", "moves"), "dead") == ("moves",)
+    assert toggle_layer((), "dead") == ("dead",)
 
 
 @pytest.mark.parametrize(
@@ -157,10 +218,10 @@ class Feed:
     """1周ずつ進める試験台。frame には読めた盤か例外を渡す"""
 
     def __init__(self):
-        self.now, self.mode, self.frame, self.logs, self.asked = 100.0, OVERLAY_ALL, None, [], []
+        self.now, self.on, self.frame, self.logs, self.asked = 100.0, True, None, [], []
         self.points, self.marks = points(), lambda node, grid: [AreaMark(1, 7, "B", 1.0, False)]
         self.view = View()
-        self.feed = OverlayFeed(self, self.view, self._marks, lambda: self.mode, lambda: self.now, self.logs.append)
+        self.feed = OverlayFeed(self, self.view, self._marks, lambda: self.on, lambda: self.now, self.logs.append)
 
     def read(self):
         if isinstance(self.frame, Exception):
@@ -259,10 +320,10 @@ def test_follows_the_app_window():
 def test_off_hides_and_on_draws_again():
     t = Feed()
     t.step(NOW, ("n", NOW))
-    t.mode = OVERLAY_OFF
+    t.on = False
     t.step(NOW, ("n", NOW))
     assert not t.visible
-    t.mode = OVERLAY_TERRITORY
+    t.on = True
     t.step(NOW, ("n", NOW))
     assert t.visible
 

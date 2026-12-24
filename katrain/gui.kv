@@ -140,6 +140,10 @@
     outline_color: Theme.BUTTON_BORDER_COLOR
     text_color: self.outline_color
 
+# 小窓の重ね描きのボタン。<SizedRectangleButton> の規則に色を上書きされるので、その後ろに置く
+<CompactLayer>:
+    outline_color: Theme.BUTTON_BORDER_COLOR if self.shown else Theme.BUTTON_INACTIVE_COLOR
+
 <SizedRectangleToggleButton>:
     inactive_outline_color: Theme.BUTTON_INACTIVE_COLOR
     active_outline_color: Theme.BUTTON_BORDER_COLOR

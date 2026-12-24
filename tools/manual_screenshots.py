@@ -49,6 +49,7 @@ cfg["ui_state"].update({"restoresize": True, "size": [1500, 1000], "left": 40, "
 cfg["ui_state"]["compact"] = {"strategy": "ai:enigma19plus"}  # 自分の小窓の大きさ・場所・戦略を画像に持ち込まない（盤は19路）
 cfg["tsumego_capture"]["enabled"] = False  # グローバルホットキーは撮影中に要らない
 cfg["board_watch"]["enabled"] = False
+cfg["board_watch"].update({"overlay": "on", "overlay_layers": ["dead", "moves"]})  # 小窓の重ね描きのボタン
 cfg["tsumego_autoloop"]["enabled"] = False
 with open(os.path.join(tmp_katrain, "config.json"), "w", encoding="utf-8") as f:
     json.dump(cfg, f, ensure_ascii=False, indent=2)
