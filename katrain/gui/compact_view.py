@@ -260,6 +260,7 @@ class CompactViewMixin:
         if not spectating:  # 観戦の値はその対局だけのもの＝自分の対局の設定には残さない
             self._config["game"].update(rules=rules, komi=komi)
             self.save_config("game")
+            self._sync_engine_board_len()  # 開始待ちの準備（空の盤の初手）を新しい値でやり直す
         if spectating or getattr(self, "_board_watch_kind", None) == "game":
             self._compact_rules_pending = self.game
             if self._compact_rules_event is not None:

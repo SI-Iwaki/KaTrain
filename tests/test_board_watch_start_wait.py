@@ -138,6 +138,8 @@ def h(monkeypatch):
     h.screen = ValueError("no board")
     monkeypatch.setattr(bw, "AppBoardReader", lambda title, sizes: Reader(h.screen))
     h.started = []
+    h.synced = []
+    h._sync_engine_board_len = lambda: h.synced.append((h._board_watch_kind, getattr(h._board_watcher, "waiting", None)))
 
     def start_watch(reader, grid, size, near_color=None, force_import=False):
         h.started.append((grid, size, near_color))
@@ -173,6 +175,14 @@ def test_stop_cancels_the_wait_even_if_the_board_was_just_found(h):
     h._board_watch_trigger("stop")
     h.dispatch()
     assert not h.started and h._board_watcher is None and h.banner[-1] == ("", "")
+
+
+def test_the_engine_is_prepared_while_waiting_and_put_back_when_cancelled(h):
+    press(h, "start")
+    assert h.synced == [("waiting", True)]
+    waiter = h._board_watcher
+    press(h, "stop")
+    assert h.synced[1:] == [(None, None)] and not waiter.waiting
 
 
 def test_a_rejected_start_does_not_leave_the_wait_behind(h):

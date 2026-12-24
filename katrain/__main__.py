@@ -77,6 +77,7 @@ from katrain.core.board_watch import (
     engine_board_len,
 )
 
+from katrain.core.first_move_warmup import FirstMoveWarmer
 from katrain.core.lang import DEFAULT_LANGUAGE, i18n
 from katrain.core.constants import (
     OUTPUT_ERROR,
@@ -188,6 +189,7 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
         self._autoloop = None  # 詰碁自動ループのコントローラ（ctrl+alt+a で開始/停止）
         self._autoloop_lock = threading.Lock()  # ホットキーの二重起動を排他（起動処理は数秒かかる）
         self._autoloop_instances = []  # 起動したコントローラ全部（孤児が出ても停止で取りこぼさない）
+        self._first_move_warmer = FirstMoveWarmer(self)
         self._spectate_session = None  # 観戦モードのセッション（dict）。None＝観戦していない
         self._spectate_importing = False  # 観戦自身の取り込み中（_do_new_game の「観戦を終える」フックを外す）
         self.overlay_load_mode()
@@ -381,11 +383,26 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
         if prefer is None or not self.game:
             return
         nodes = self.game.current_node.nodes_from_root
-        in_use = any(n.placements or (n.move and self.players_info[n.player].human) for n in nodes)
+        # 開始待ちの間に開いている碁はもう終わったもの＝次の対局の盤に合わせる。大きい盤のままだと、対局の開始と
+        # 同時に切り替えが始まって初手の読みと GPU を取り合う（実測 2026-12-24: 9路の初手 1.8 → 4.4 秒）
+        waiting = self._awaiting_app_game()
+        in_use = not waiting and any(n.placements or (n.move and self.players_info[n.player].human) for n in nodes)
         ai_subtypes = [info.player_subtype for info in self.players_info.values() if info.ai]
         if not ai_subtypes and self.compact_view and not (self._spectate_session or self._spectate_importing):
             ai_subtypes = [self.compact_panel.strategy.selected[1]]  # 小窓で選んである戦略（監視を始めたときに AI になる）
         prefer(engine_board_len(ai_subtypes, self.game.board_size, in_use))
+        # 盤を待つ間に、空の盤の黒番の初手を読んでおく（結果は捨てる。spec 同 §12）。小窓で監視を押す前も同じ
+        idle = bool(self.compact_view) and getattr(self, "_board_watcher", None) is None and not in_use
+        spectating = self._spectate_session or self._spectate_importing
+        ready = (waiting or idle) and not spectating and len(set(ai_subtypes)) == 1
+        self._first_move_warmer.request(
+            ai_subtypes[0] if ready else None, self.config("game/rules", "japanese"), self.config("game/komi", 6.5)
+        )
+
+    def _awaiting_app_game(self):
+        """アプリの盤が出るのを待っているか（開始待ち）。盤が決まって監視の開始に移ったら False"""
+        watcher = getattr(self, "_board_watcher", None)
+        return getattr(self, "_board_watch_kind", None) == "waiting" and getattr(watcher, "waiting", False)
 
     def set_note(self, note):
         self.game.current_node.note = note
@@ -853,6 +870,7 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
         self._board_watcher = waiter
         self._board_watch_kind = "waiting"
         waiter.start()
+        self._sync_engine_board_len()
         self.log(f"board_watch: 盤面をまだ認識できないため、対局の開始を待ちます: {reason}", OUTPUT_INFO)
 
     def _do_board_watch_ready(self, waiter, reader, grid, size, near_color):
@@ -1008,6 +1026,7 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
             if getattr(self, "_board_watch_kind", None) != "waiting":  # 開始待ちからの引き継ぎは重複ではない
                 self.log("board_watch: 開始が重複したため前の監視スレッドを停止しました", OUTPUT_INFO)
         self._board_watcher = watcher
+        self._first_move_warmer.request(None, None, None)  # 対局が始まった＝準備の残りがあればやめる
         self._board_watch_kind = "game"  # _do_new_game の詰碁専用フックに巻き込まれないように
         # 相手の応手 top-K の子局面を先読みして NN キャッシュを温める（spec 追記4）。
         # 監視 OFF まで有効。0 で無効＝先読み導入前と同じ挙動
@@ -2056,6 +2075,8 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
         self._board_watcher = None
         self._board_watch_kind = None
         self._board_watch_marker_close()
+        if stopped_kind == "waiting":
+            self._sync_engine_board_len()  # 次の対局に合わせていた KataGo を、開いている碁に合わせ直す
         if stopped_kind == "game":
             # 監視 OFF で先読み系のフラグも戻す（game.py の board_watch_* の契約）。戻さないと監視を
             # 止めた後も応手先読みや難解のヨセの Probe 省略が効き続ける。停止経路（ホットキー OFF・

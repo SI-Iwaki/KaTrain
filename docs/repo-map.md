@@ -42,6 +42,7 @@ katrain/
     sgf_parser.py     -- SGFパーサ
     base_katrain.py   -- 設定管理・アプリベース
     board_watch.py    -- 対局盤面の監視モード（アプリ側の着手を検出し人間側の手として注入。トグル ctrl+alt+d）
+    first_move_warmup.py -- 難解＋9路の黒番の初手の準備（対局を待つ間に空の盤を読み、KataGo のキャッシュだけ温める）
     compact_window.py -- 小窓の配置計算と Win32（spec 2026-12-22-compact-window-design.md。Kivy 非依存）
     board_overlay.py  -- アプリの盤への重ね描き（地の見込み・死に石・候補手の損失。印の決定・描画・窓。Kivy 非依存）
     board_spectate.py -- 観戦モード（黒白とも画面から来る対局を取り込んで分析。同期判定・取り込み・対局情報。トグル ctrl+alt+w）

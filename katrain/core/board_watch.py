@@ -1040,6 +1040,11 @@ class BoardStartWaiter:
         self._stopped = threading.Event()
         self._thread = None
 
+    @property
+    def waiting(self):
+        """まだ盤を待っているか。盤が決まって監視の開始に移った・時間切れ・停止なら False"""
+        return not self._stopped.is_set()
+
     def step(self):
         now = self.clock()
         if self._started is None:

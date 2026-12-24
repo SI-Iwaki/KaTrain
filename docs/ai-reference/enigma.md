@@ -402,5 +402,6 @@ CLI: `python -m katrain_debug --sgf <SGF> --move N --strategy enigma9plus|enigma
 ### 9路＋の先読みの始め方
 
 **9路＋の先読みの始め方**（2026-12-23・spec `2026-12-23-enigma9-speed-design.md`・選ぶ手は変えない）は他の路数と違う: (1) `_generate_move` の間は `_start_ponder` を預かり（`_hold_ponder`）、読み直しが済んで打つ手が決まってから 1 回だけ始める。選んだ時点で始めると、読み直しが先読みの 2500 visits と GPU を取り合って約 3 倍遅い。(2) 子局面を読まずに決めた手番は `own_first=True`＝自ノードのフル解析が済んでから応手 5 手とその子局面を温める（その手の子局面の humanSL があるかで分ける。選択の側は読んでいない手でも `_start_ponder(gtp, None, …)` を呼ぶので、呼ばれたかどうかで分けると先読みが黙って始まらない）。(3) 応手 3〜5 番手の子局面も、自ノードのフル解析が済んだ後に 1 本ずつ温める（`PONDER_EXTRA_WAVE2`）。
+- **黒番の初手は対局の前に温める**（`first_move_warmup.py`・同 spec §12）— 開始待ちの間と、小窓で監視を押す前に、空の盤で `generate_move` を1回走らせて結果を捨てる。初手 1.7 → 0.5 秒。対象の戦略は `WARM_STRATEGIES`（9路＋だけ測った）
 - **自ノードのフル解析より先に先読みを足さない** — その深さは終局レポートと `enigma_live_report` → `need_acc_drop` に効く。済む前に相手が打つと 200 visits のまま残る
 - **先読みで足したクエリのノードは必ず `game._enigma_ponder` に載せる** — 載せないと相手の着手で打ち切られず、次の手番の解析が遅れる

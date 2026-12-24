@@ -297,20 +297,29 @@ class TestGuiWiring:
             self.tree = ast.parse(f.read())
         self.methods = {n.name: n for n in ast.walk(self.tree) if isinstance(n, ast.FunctionDef)}
         scope = {"engine_board_len": engine_board_len}
-        exec(compile(ast.Module([self.methods["_sync_engine_board_len"]], []), path, "exec"), scope)
+        for name in ("_sync_engine_board_len", "_awaiting_app_game"):
+            exec(compile(ast.Module([self.methods[name]], []), path, "exec"), scope)
+        self.awaiting = scope["_awaiting_app_game"]
         return scope["_sync_engine_board_len"]
 
-    def app(self, engine, size=9, moves=(), ai=True, compact="", spectating=False):
+    def app(self, engine, size=9, moves=(), ai=True, compact="", spectating=False, waiting=None):
         player = lambda ai: types.SimpleNamespace(ai=ai, human=not ai, player_subtype=AI_ENIGMA_9_PLUS if ai else "")
         node = GameNode(properties={"SZ": size, "RU": "chinese", "KM": 7.0})
         for color, gtp in moves:
             node = node.play(Move.from_gtp(gtp, player=color))
         game = types.SimpleNamespace(current_node=node, board_size=(size, size))
         panel = types.SimpleNamespace(strategy=types.SimpleNamespace(selected=(0, AI_ENIGMA_9_PLUS, "")))
-        return types.SimpleNamespace(
+        app = types.SimpleNamespace(
             engine=engine, game=game, players_info={"B": player(ai), "W": player(False)}, compact_view=compact,
             compact_panel=panel, _spectate_session=None, _spectate_importing=spectating,
         )
+        self.warm = []
+        app._first_move_warmer = types.SimpleNamespace(request=lambda *args: self.warm.append(args))
+        app.config = lambda key, default=None: {"game/rules": "chinese", "game/komi": 7.0}[key]
+        app._awaiting_app_game = lambda: self.awaiting(app)
+        if waiting is not None:  # 開始待ち（False = 盤が決まって監視の開始に移った後）
+            app._board_watcher, app._board_watch_kind = types.SimpleNamespace(waiting=waiting), "waiting"
+        return app
 
     @pytest.mark.parametrize(
         "size, moves, compact, spectating, expected",
@@ -335,6 +344,31 @@ class TestGuiWiring:
         asked = []
         sync(self.app(types.SimpleNamespace(prefer_board_len=asked.append), size, moves))
         assert asked == [expected]
+
+    PLAYED = (("B", "K10"), ("W", "D4"))
+
+    @pytest.mark.parametrize("waiting, expected", [(True, 9), (False, None), (None, None)])
+    def test_the_finished_game_on_the_board_does_not_matter_while_waiting(self, sync, waiting, expected):
+        """13路を打ち終えて 9路の戦略で待つ間に切り替える。対局の開始と同時だと初手が遅い"""
+        asked = []
+        sync(self.app(types.SimpleNamespace(prefer_board_len=asked.append), 13, self.PLAYED, waiting=waiting))
+        assert asked == [expected]
+
+    @pytest.mark.parametrize(
+        "options, warmed",
+        [
+            (dict(waiting=True), True),
+            (dict(waiting=True, size=13, moves=PLAYED), True),
+            (dict(waiting=False), False),  # 監視の開始に移った
+            (dict(compact="report", ai=False), True),  # 小窓で監視を押す前
+            (dict(compact="report", size=13, moves=PLAYED), False),  # 棋譜を開いている
+            (dict(compact="report", ai=False, spectating=True), False),
+            (dict(), False),  # 全体表示での普通の対局
+        ],
+    )
+    def test_the_first_move_is_warmed_only_before_a_watched_game(self, sync, options, warmed):
+        sync(self.app(types.SimpleNamespace(prefer_board_len=lambda side: None), **options))
+        assert self.warm == [(AI_ENIGMA_9_PLUS if warmed else None, "chinese", 7.0)]
 
     def test_an_imported_larger_board_keeps_the_full_size(self, sync):
         """途中の 19路の盤を取り込んだ直後。小さくすると次の1手で 19路用に戻すことになる"""
