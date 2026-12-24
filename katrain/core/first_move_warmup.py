@@ -1,4 +1,4 @@
-"""難解＋9路の黒番の初手を速くするための準備（spec 2026-12-23-enigma9-speed-design.md §12）。
+"""難解＋9路・13路の黒番の初手を速くするための準備（spec 2026-12-23-enigma9-speed-design.md §12）。
 
 対局の開始を待つ間に、空の盤で初手を決めるのと同じ読みを1回だけ済ませておく。**結果は全部捨てる**＝KataGo の
 NN キャッシュが温まるだけで、本番の問い合わせの条件も手の選び方も変わらない。
@@ -9,10 +9,19 @@ import time
 
 from katrain.core.ai import STRATEGY_REGISTRY, AnalysisDiscardedException
 from katrain.core.board_watch import EMPTY, board_sgf
-from katrain.core.constants import AI_ENIGMA_9_PLUS, OUTPUT_DEBUG, PRIORITY_ENIGMA_PONDER, PRIORITY_GAME_ANALYSIS
+from katrain.core.constants import (
+    AI_ENIGMA_9_PLUS,
+    AI_ENIGMA_13_PLUS,
+    OUTPUT_DEBUG,
+    PRIORITY_ENIGMA_PONDER,
+    PRIORITY_GAME_ANALYSIS,
+)
 from katrain.core.game import BaseGame, KaTrainSGF
 
-WARM_STRATEGIES = {AI_ENIGMA_9_PLUS: 9}  # 空の盤を読んでおく戦略と、その盤の一辺（効果を測ったものだけ）
+WARM_STRATEGIES = {
+    AI_ENIGMA_9_PLUS: 9,
+    AI_ENIGMA_13_PLUS: 13,
+}  # 空の盤を読んでおく戦略と、その盤の一辺（効果を測ったものだけ）
 SETTLE_SEC = 0.5  # 戦略・コミの連続した変更や、監視の開始とのすれ違いが落ち着くまで待つ
 READY_TIMEOUT_SEC = 60.0  # 盤用のプロセスへの切り替えと、走っている解析の終わりを待つ上限
 

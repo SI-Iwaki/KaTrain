@@ -40,7 +40,7 @@ paths:
 - **`_board_watcher` があることを「対局を監視中」とみなさない** — 開始待ちの間も入っている。盤の位置や対局に関わる処理は `_board_watch_kind` を見る
 - **待っている間に `AppBoardReader` を使い回さない** — 画面の切り替わり途中で決めた盤の位置が残り、ずれたまま空盤として安定して読める
 - **待つ前に `compact_prepare_watch()` を呼ばない** — 開いている棋譜の続きを AI が打ち始める
-- **待つ間に KataGo を次の対局に合わせる** — 開いている碁の盤の大きさは見ず、戦略の路数の NN バッファに切り替える（`BoardStartWaiter.old_game`）。難解＋9路はさらに空の盤の黒番の初手を読んでおく（`first_move_warmup.py`・結果は捨てる・spec `2026-12-23-enigma9-speed-design.md` §12）
+- **待つ間に KataGo を次の対局に合わせる** — 開いている碁の盤の大きさは見ず、戦略の路数の NN バッファに切り替える（`BoardStartWaiter.old_game`）。難解＋9路・13路はさらに空の盤の黒番の初手を読んでおく（`first_move_warmup.py`・結果は捨てる・spec `2026-12-23-enigma9-speed-design.md` §12・§13）
 
 ## 野狐囲碁のスマホ版（spec 追記17・2026-12-17）
 
