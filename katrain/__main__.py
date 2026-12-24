@@ -159,6 +159,7 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
     spectate_panel_hidden = BooleanProperty(False)
     spectate_eval = StringProperty("")
     controls = ObjectProperty(None)
+    global_hotkeys = ObjectProperty({})  # 登録できたグローバルホットキー {(ハンドラ名, 引数): "ctrl+alt+d"}（画面のキー一覧が使う）
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -1365,6 +1366,9 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
             registered.append((hotkey_id, spec, action, label, feature))
         if not registered:
             return
+        # 画面のショートカット一覧（widgets/shortcut_hints.py）。登録できたキーだけを出す
+        shown = {action: spec for _id, spec, action, _label, _feature in registered}
+        Clock.schedule_once(lambda _dt: setattr(self, "global_hotkeys", shown), 0)
         actions = {hotkey_id: action for hotkey_id, _spec, action, _label, _feature in registered}
         for feature in sorted({f for *_rest, f in registered}):
             entries = [(spec, label) for _id, spec, _action, label, f in registered if f == feature]

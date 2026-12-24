@@ -297,13 +297,13 @@
             id: mid_circles_container
             CircleWithText:
                 size_hint: 5/8, 1
-                pos_hint: {'center_x': 0.5-3/16}
+                pos_hint: {'center_x': 0.5-3/16, 'center_y': 0.5}
                 id: black_circle
                 player: 'B'
                 text: ''
             CircleWithText:
                 size_hint: 5/8, 1
-                pos_hint: {'center_x': 0.5+3/16}
+                pos_hint: {'center_x': 0.5+3/16, 'center_y': 0.5}
                 id: white_circle
                 player: 'W'
                 text: ''
@@ -1221,8 +1221,14 @@
             transition: NoTransition()
             Screen:
                 name: 'gui'
+                ShortcutHints:  # よく使うキーの一覧（窓の最下段）。最小表示（F12）では隠す。小窓では CompactBar の中に出る
+                    id: shortcut_hints
+                    text: '' if root.zen or root.compact_view else self.hint_text(i18n._, root.global_hotkeys, 'full')
                 BGBoxLayout:
                     background_color: Theme.BACKGROUND_COLOR
+                    size_hint_y: None
+                    height: self.parent.height - shortcut_hints.height
+                    y: shortcut_hints.height
                     MDBoxLayout:
                         orientation: 'vertical'
                         CompactBar:  # 小窓の「盤」ページのときだけ出る

@@ -61,6 +61,7 @@ katrain/
     ...               -- utils.py, lang.py, contribute_engine.py, tsumego_frame.py 等
   gui/                -- Kivy GUIウィジェット
     compact_view.py   -- 小窓の切り替え（ctrl+alt+s・`python -m katrain --compact`）。中身は widgets/compact_panel.py
+    widgets/shortcut_hints.py -- 画面に常に出すショートカットの一覧（全体表示の最下段と小窓）。ホットキーを足したら GLOBAL_HINTS にも足す
     overlay_view.py   -- 重ね描きと KaTrain のつなぎ（ctrl+alt+e・設定 board_watch/overlay・overlay_layers）
     theme_manager.py  -- 盤面テーマ（盤・碁石）の一覧と切り替え（設定 general/board_theme）
     ai_help.py        -- AI設定画面の説明欄（概要＋「■ 英語キー（日本語名）［既定］: 解説」の一覧。訳文は .po の aiopt:<key>）

@@ -372,6 +372,7 @@ python -m katrain</code></pre>
     <tr><th>右パネル下: 目差グラフ／手順ツリー</th><td>対局モードでは時計、分析モードでは手順ツリー（分岐）と目差の推移グラフ。</td></tr>
     <tr><th>右下のランプ</th><td>エンジンの状態。<span class="dot" style="background:#1e9600"></span>緑＝空き、<span class="dot" style="background:#e66619"></span>オレンジ＝解析中、<span class="dot" style="background:#cc0000"></span>赤＝エンジン停止／起動失敗。</td></tr>
     <tr><th>盤の下の ← → ボタン</th><td>手を戻す／進める。赤い矢印は「次（前）の悪手の直前」へジャンプ。</td></tr>
+    <tr><th>窓の最下段</th><td>よく使うショートカットキーの一覧。<code>Ctrl+Alt +</code> に続く行は、他のアプリが前面でも効くキーです。設定で変えたキーはそのとおりに出て、登録できなかったキーは出ません。最小表示（<kbd>F12</kbd>）では隠れます。</td></tr>
   </tbody>
 </table>
 </div>
@@ -1660,6 +1661,7 @@ KaTrain を、監視に必要なものだけの<b>小さい窓</b>に切り替�
   <li><b>野狐囲碁</b>は、日本ルールならコミ 6.5、中国ルールなら 7.5（画面の表記は「3又3/4子」）です。対局画面の表記を見て合わせてください。</li>
   <li>窓の大きさと場所は自由に変えられ、ページごとに覚えます。</li>
   <li>監視中の小窓は<b>スクリーンショットや画面録画に写りません</b>（KaTrain が盤を読み違えないようにするためです）。監視を止めると写ります。</li>
+  <li>ボタンの下に、小窓で使うショートカットキーがいつも出ています。</li>
   <li>小窓では、着手や手戻しなど対局を動かすキーは効きません。設定画面は全体表示に戻って開きます。</li>
 </ul>
 
@@ -1831,6 +1833,8 @@ KaTrain を、監視に必要なものだけの<b>小さい窓</b>に切り替�
 python -m katrain_debug --sgf 棋譜.sgf --strategy enigma13 --batch --player W   # 1局通しの一致率・損失</code></pre>
 
 <h2 id="shortcuts"><span class="num">11</span>キーボード・マウス操作一覧</h2>
+
+<p>よく使うキーは KaTrain の窓の最下段と、小窓のボタンの下にいつも出ています。</p>
 
 <div class="grid2">
 <div class="tablewrap">

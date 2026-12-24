@@ -16,6 +16,7 @@ from katrain.core.sgf_parser import Move
 from katrain.gui.kivyutils import SizedRectangleButton, TableCellLabel, TableStatLabel
 from katrain.gui.theme import Theme
 from katrain.gui.widgets.graph import ScoreGraph
+from katrain.gui.widgets.shortcut_hints import ShortcutHints  # noqa: F401  (下の kv で使う)
 
 # ワンクリックで選べる組み合わせ（ルール, コミ）。中国 7.5 は野狐囲碁の中国ルール（3又3/4子）
 RULE_PRESETS = (("japanese", 6.5), ("chinese", 7.0), ("chinese", 7.5))
@@ -283,6 +284,10 @@ Builder.load_string("""
             Rectangle:
                 pos: self.pos
                 size: self.size
+    ShortcutHints:
+        halign: 'center'
+        font_size: sp(11)
+        text: self.hint_text(i18n._, root.katrain.global_hotkeys, root.katrain.compact_view) if root.katrain else ''
 
 <CompactPanel>:
     katrain: app.gui

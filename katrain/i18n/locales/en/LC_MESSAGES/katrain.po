@@ -2177,3 +2177,57 @@ msgstr "off"
 
 msgid "overlay:status"
 msgstr "Marks on the app's board"
+
+msgid "shortcut:watch"
+msgstr "Watch"
+
+msgid "shortcut:compact"
+msgstr "Compact"
+
+msgid "shortcut:overlay"
+msgstr "Overlay"
+
+msgid "shortcut:spectate"
+msgstr "Spectate"
+
+msgid "shortcut:tsumego"
+msgstr "Tsumego"
+
+msgid "shortcut:tsumego-attack"
+msgstr "Tsumego (attack)"
+
+msgid "shortcut:tsumego-defend"
+msgstr "Tsumego (defend)"
+
+msgid "shortcut:tsumego-noframe"
+msgstr "Tsumego (no frame)"
+
+msgid "shortcut:autoloop"
+msgstr "Tsumego loop"
+
+msgid "shortcut:toggles"
+msgstr "Toggles above"
+
+msgid "shortcut:ai-move"
+msgstr "AI move"
+
+msgid "shortcut:report"
+msgstr "Report"
+
+msgid "shortcut:ai-settings"
+msgstr "AI settings"
+
+msgid "shortcut:settings"
+msgstr "Settings"
+
+msgid "shortcut:zen"
+msgstr "Minimal view"
+
+msgid "shortcut:full"
+msgstr "Full view"
+
+msgid "shortcut:hints"
+msgstr "Top moves"
+
+msgid "shortcut:territory"
+msgstr "Territory"

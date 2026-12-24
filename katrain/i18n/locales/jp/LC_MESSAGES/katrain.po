@@ -3136,3 +3136,57 @@ msgstr "なし"
 
 msgid "overlay:status"
 msgstr "アプリの盤への重ね描き"
+
+msgid "shortcut:watch"
+msgstr "監視"
+
+msgid "shortcut:compact"
+msgstr "小窓"
+
+msgid "shortcut:overlay"
+msgstr "重ね描き"
+
+msgid "shortcut:spectate"
+msgstr "観戦"
+
+msgid "shortcut:tsumego"
+msgstr "詰碁"
+
+msgid "shortcut:tsumego-attack"
+msgstr "詰碁(攻め)"
+
+msgid "shortcut:tsumego-defend"
+msgstr "詰碁(守り)"
+
+msgid "shortcut:tsumego-noframe"
+msgstr "詰碁(枠なし)"
+
+msgid "shortcut:autoloop"
+msgstr "詰碁の自動ループ"
+
+msgid "shortcut:toggles"
+msgstr "上の表示(左から順)"
+
+msgid "shortcut:ai-move"
+msgstr "AIが打つ"
+
+msgid "shortcut:report"
+msgstr "レポート"
+
+msgid "shortcut:ai-settings"
+msgstr "AI設定"
+
+msgid "shortcut:settings"
+msgstr "一般設定"
+
+msgid "shortcut:zen"
+msgstr "最小表示"
+
+msgid "shortcut:full"
+msgstr "全体表示"
+
+msgid "shortcut:hints"
+msgstr "上位候補"
+
+msgid "shortcut:territory"
+msgstr "地合推定"
