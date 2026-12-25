@@ -17,7 +17,7 @@ def real(f):
             if q and 1000 <= q.get("priority", 0) < 2000 and "moves" in q and (best is None or len(q["moves"]) >= len(best["moves"])): best = q
         elif l.startswith("盤面監視") and "の難易度" in l:
             m = re.match(r"盤面監視: (\S+) の難易度 (\S+?)（(?:9段の期待損失 ([\d.]+)目・)?第一感 (\S+) (\d+)%", l)
-            if m: ring.append([m[1], {"普通": "norm", "明らか": "obv", "難解": "hard"}[m[2]], float(m[3]) if m[3] else None, m[4], int(m[5]) / 100])
+            if m: ring.append([m[1], {"普通": "norm", "明らか": "obv", "難解": "hard", "速着手": "obv", "長考手": "hard"}[m[2]], float(m[3]) if m[3] else None, m[4], int(m[5]) / 100])
         elif "Strategy] 着手決定" in l: strat[l[1 : l.index("]")]] += 1
     if best is None or not ring: return None
     mv = [["BW".index(c), pt(g)] for c, g in best["moves"]]; init = [["BW".index(c), pt(g)] for c, g in best.get("initialStones", [])]

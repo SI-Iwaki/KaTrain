@@ -57,7 +57,7 @@ katrain/
     tsumego_answer_book.py -- 回答帳（正解手順の記録と、盤の8対称キーで一致する再出題の0秒再生）
     log_archive.py    -- 30日より古い詰碁ログを logs/archive/tsumego_YYYYMM.zip へ畳む
     opening_fast.py   -- 難解＋19路の「序盤を速く打つ」の窓の判定と探索数（ai.py と game.py が共有）
-    move_difficulty.py -- 盤面監視の輪の難易度判定（明らか／普通／難解）
+    move_difficulty.py -- 盤面監視の輪の難易度判定（13・19路は 速着手／普通／長考手、ほかは 明らか／普通／難解）
     move_candidates.py -- 盤面監視の複数候補の表示（最＝最善手／感＝第一感／人＝人間らしい手／全／罠）と差し替え対象の判定
     ...               -- utils.py, lang.py, contribute_engine.py, tsumego_frame.py 等
   gui/                -- Kivy GUIウィジェット

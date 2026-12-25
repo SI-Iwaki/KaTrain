@@ -43,10 +43,72 @@ def analysis(rows, player="B"):
     return move_infos, cands
 
 
-def classify(rows=ROWS, hp=OBVIOUS_HP, chosen="E5", player="B"):
+def classify(rows=ROWS, hp=OBVIOUS_HP, chosen="E5", player="B", size=SIZE):
     infos, cands = analysis(rows, player)
-    policy = hp_array(hp) if isinstance(hp, dict) else hp
-    return classify_ring_difficulty(infos, cands, policy, chosen, player, (SIZE, SIZE))
+    policy = hp_array(hp, size) if isinstance(hp, dict) else hp
+    return classify_ring_difficulty(infos, cands, policy, chosen, player, (size, size))
+
+
+# --- 13路・19路: 手にかける時間（速着手 / 長考手・move-classification spec の R1） ---
+
+TEMPO = pytest.mark.parametrize("size", [13, 19])
+SCATTERED_HP = {"E5": 0.3, "D4": 0.35, "F6": 0.35}
+CLOSE_ROWS = [("E5", 3.0, 1500), ("D4", 2.9, 200), ("F6", 2.8, 100)]
+
+
+@TEMPO
+def test_tempo_fast_when_the_move_is_a_clear_9d_first_instinct(size):
+    assert classify(size=size)[0] == RING_OBVIOUS
+    assert classify(size=size, player="W")[0] == RING_OBVIOUS
+    # 次善との差が小さくても、最善手でなくても、損が 2 目以内なら速着手
+    assert classify(size=size, rows=CLOSE_ROWS)[0] == RING_OBVIOUS
+    assert classify(size=size, hp={"D4": 0.85, "E5": 0.15}, chosen="D4")[0] == RING_OBVIOUS
+
+
+@TEMPO
+def test_tempo_fast_needs_the_first_instinct_a_high_hp_and_a_small_loss(size):
+    assert classify(size=size, chosen="D4")[0] == RING_NORMAL  # 第一感を外した手
+    assert classify(size=size, hp={"E5": 0.79, "D4": 0.21})[0] == RING_NORMAL
+    kind, info = classify(size=size, hp={"F6": 0.85, "E5": 0.15}, chosen="F6")  # 2.5 目損する第一感
+    assert info["loss"] == pytest.approx(2.5)
+    assert kind == RING_NORMAL
+    kind, info = classify(size=size, hp={"G7": 0.9, "E5": 0.1}, chosen="G7")  # KataGo が読んでいない第一感
+    assert info["loss"] is None
+    assert kind == RING_NORMAL
+
+
+@TEMPO
+def test_tempo_long_when_the_9d_is_split_and_there_is_something_to_lose(size):
+    assert classify(size=size, hp=SCATTERED_HP)[0] == RING_HARD
+    assert classify(size=size, hp=SCATTERED_HP, chosen="F6")[0] == RING_HARD  # 局面で決まる＝選んだ手によらない
+    kind, info = classify(size=size, hp=SCATTERED_HP, rows=CLOSE_ROWS)  # 割れていても、どれを打っても同じ
+    assert info["E"] < 0.3
+    assert kind == RING_NORMAL
+    assert classify(size=size, hp={"E5": 0.3, "D4": 0.45, "F6": 0.25})[0] == RING_NORMAL  # 45% ちょうどは入らない
+
+
+def test_tempo_rule_applies_only_to_13_and_19():
+    # 第一感ははっきりしているが残りが大損: 従来の判定は難解、13路・19路は速着手
+    rows, hp = [("E5", 3.0, 1500), ("D4", 1.0, 200), ("F6", -5.0, 100)], {"E5": 0.8, "F6": 0.2}
+    assert [classify(rows=rows, hp=hp, size=n)[0] for n in (9, 13, 19)] == [RING_HARD, RING_OBVIOUS, RING_OBVIOUS]
+    # 割れていて損は小さめ（E 0.7 目）: 従来は普通、13路・19路は長考手
+    rows, hp = [("E5", 3.0, 1500), ("D4", 2.0, 200), ("F6", 2.0, 100)], {"E5": 0.3, "D4": 0.35, "F6": 0.35}
+    assert [classify(rows=rows, hp=hp, size=n)[0] for n in (9, 13, 19)] == [RING_NORMAL, RING_HARD, RING_HARD]
+    infos, cands = analysis(rows)
+    policy = [0.0] * (13 * 9 + 1)
+    policy[0] = 0.3
+    assert classify_ring_difficulty(infos, cands, policy, "E5", "B", (13, 9))[0] == RING_NORMAL  # 長方形は従来の判定
+
+
+@TEMPO
+def test_tempo_log_line_uses_its_own_words(size):
+    assert format_ring_difficulty("E5", *classify(size=size)).endswith("の難易度 速着手（第一感 E5 90%・損 0.0目）")
+    line = format_ring_difficulty("E5", *classify(size=size, hp=SCATTERED_HP))
+    assert "長考手（9段の期待損失 1.6目・第一感" in line
+    assert "普通（9段の期待損失" in format_ring_difficulty("D4", *classify(size=size, chosen="D4"))
+
+
+# --- 9路とそれ以外の盤: 損の大きさ（従来の判定） ---
 
 
 def test_obvious_when_best_is_the_9d_first_instinct_and_no_close_alternative():

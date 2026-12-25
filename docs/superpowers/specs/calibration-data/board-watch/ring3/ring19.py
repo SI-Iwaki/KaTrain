@@ -18,7 +18,7 @@ def one(f):
         if m:
             mv,k,e,top,hp=m[1],m[2],m[3],m[4],int(m[5])/100; ply+=1
             own=hp if mv==top else score.get(mv); 
-            out.append(dict(f=f,i=ply,mv=mv,k={'普通':'norm','明らか':'obv','難解':'hard'}[k],E=float(e) if e else None,top=hp,own=own,mv_top=mv==top,ub=min(hp,1-hp),route=route[0] if route and route[1]==mv else 'best/other')); score={};route=None
+            out.append(dict(f=f,i=ply,mv=mv,k={'普通':'norm','明らか':'obv','難解':'hard','速着手':'obv','長考手':'hard'}[k],E=float(e) if e else None,top=hp,own=own,mv_top=mv==top,ub=min(hp,1-hp),route=route[0] if route and route[1]==mv else 'best/other')); score={};route=None
     return out if n19 else []
 with ThreadPoolExecutor(8) as ex: A=[x for r in ex.map(one,fs) for x in r]
 n=len(A); print('19x19 AI turns',n,'games',len({x['f'] for x in A}))

@@ -4,10 +4,20 @@
 - 親局面の KataGo 通常解析（`strategy.cn` そのもの。監視モードでも親局面はフル解析）
 - 親局面の humanSL 9段の humanPolicy（`Game._maybe_ring_hp_prefetch` が相手の着手と同時に 8visits で先回り取得）
 
+判定は盤の広さで 2 通りある。どちらも緑（RING_OBVIOUS）／赤（RING_HARD）／設定色（RING_NORMAL）を返す。
+
+**13路・19路（RING_TEMPO_SIZES）＝手にかける時間**（spec 2026-12-25-move-classification-design.md の R1）:
+速着手（緑）= AI の手が 9段の第一感で、その確率 >= RING_FAST_MIN_HP かつ損が RING_FAST_MAX_LOSS 目以内。
+長考手（赤）= 9段の第一感の確率 < RING_LONG_MAX_HP（どの手にも決まらない）かつ E >= RING_LONG_MIN_E（どれを打っても
+同じ局面を除く）。確率の条件が離れているので両方に当たることはない。
+
+**9路とそれ以外の盤＝損の大きさ**（従来のまま。9路は新しい緑が合格ラインに届かなかった）:
 難解 = 9段がこの局面で打った場合の期待損失 E（難解戦略と同じ関数）>= RING_HARD_MIN_E。
 明らか = AI の手が KataGo の最善手 かつ 9段の第一感が同じ手で hp >= RING_OBVIOUS_MIN_HP かつ
 visits >= RING_GAP_MIN_VISITS の他候補が RING_OBVIOUS_MIN_GAP 目以上悪い（または居ない）。
-優先は 難解 > 明らか（第一感が 8割でも残りが大損する局面は明らかではない）。それ以外が普通。
+優先は 難解 > 明らか（第一感が 8割でも残りが大損する局面は明らかではない）。
+
+どちらの判定でも、当たらなければ普通。
 humanPolicy が無い・解析が無い・パスは判定なし（None）＝輪は普通の色。
 
 判定は着手ノードに**最初の1回だけ**記憶する（`ring_difficulty_of`）。輪の色は着手直後・監視スレッドの毎周・
@@ -33,7 +43,15 @@ RING_OBVIOUS_MIN_HP = 0.8  # 実戦の最善手の hp >= 0.8 は 20〜26%
 RING_OBVIOUS_MIN_GAP = 1.0  # 次善手との差（目）
 RING_GAP_MIN_VISITS = 10  # 次善手として数える候補の visits（= ENIGMA9_REPLY_REF_MIN_VISITS）
 
+# 13路・19路の判定。強い人の考慮時間（9路・13路の実戦）で選び、難解＋19路の実戦 821 手番で赤 25%・緑 22%
+RING_TEMPO_SIZES = (13, 19)
+RING_FAST_MIN_HP = 0.8
+RING_FAST_MAX_LOSS = 2.0  # 9段がよく間違える手を緑にしない（= move_candidates.CANDIDATE_MAX_LOSS「悪手でない」）
+RING_LONG_MAX_HP = 0.45
+RING_LONG_MIN_E = 0.3
+
 _KIND_TEXT = {RING_OBVIOUS: "明らか", RING_NORMAL: "普通", RING_HARD: "難解"}
+_TEMPO_KIND_TEXT = {RING_OBVIOUS: "速着手", RING_NORMAL: "普通", RING_HARD: "長考手"}  # ログでどちらの判定かが分かる
 _NO_JUDGEMENT_TEXT = {
     "no_hp": "humanPolicy が間に合わず",
     "bad_hp": "humanPolicy の形が盤と合わない",
@@ -82,6 +100,19 @@ def classify_ring_difficulty(move_infos, candidate_moves, human_policy, chosen_g
         "gap": gap,
         "chosen": chosen_gtp,
     }
+    if tuple(board_size) in {(n, n) for n in RING_TEMPO_SIZES}:
+        info["tempo"] = True
+        info["loss"] = next((r["loss"] for r in replies if r["gtp"] == chosen_gtp), None)  # None = 読まれていない手
+        if (
+            chosen_gtp == top_gtp
+            and top_hp >= RING_FAST_MIN_HP
+            and info["loss"] is not None
+            and info["loss"] <= RING_FAST_MAX_LOSS
+        ):
+            return RING_OBVIOUS, info
+        if top_hp < RING_LONG_MAX_HP and e >= RING_LONG_MIN_E:
+            return RING_HARD, info
+        return RING_NORMAL, info
     if e >= RING_HARD_MIN_E:
         return RING_HARD, info
     if (
@@ -144,14 +175,18 @@ def current_move_ring_kind(game, move, log=None):
 
 
 def format_ring_difficulty(gtp, kind, info):
-    """対局ログの1行（例: `盤面監視: R10 の難易度 明らか（第一感 R10 92%・次善 -2.1目）`）"""
+    """対局ログの1行（例: `盤面監視: R10 の難易度 明らか（第一感 R10 92%・次善 -2.1目）`。
+    13路・19路は `… の難易度 速着手（第一感 R10 92%・損 0.3目）` / `長考手（9段の期待損失 0.8目・第一感 …）`）"""
     head = f"盤面監視: {gtp} の難易度"
     if kind is None:
         why = info.get("why")
         detail = f": {info['error']}" if info.get("error") else ""
         return f"{head} 判定なし（{_NO_JUDGEMENT_TEXT.get(why, why)}{detail}）"
     first = f"第一感 {info['top']} {info['top_hp']:.0%}"
+    if info.get("tempo") and kind == RING_OBVIOUS:
+        return f"{head} {_TEMPO_KIND_TEXT[kind]}（{first}・損 {info['loss']:.1f}目）"
     if kind == RING_OBVIOUS:
         rest = "他に候補なし" if info["gap"] is None else f"次善 -{info['gap']:.1f}目"
         return f"{head} 明らか（{first}・{rest}）"
-    return f"{head} {_KIND_TEXT[kind]}（9段の期待損失 {info['E']:.1f}目・{first}）"
+    text = (_TEMPO_KIND_TEXT if info.get("tempo") else _KIND_TEXT)[kind]
+    return f"{head} {text}（9段の期待損失 {info['E']:.1f}目・{first}）"
