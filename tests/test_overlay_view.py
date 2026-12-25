@@ -180,12 +180,20 @@ def test_hotkey_and_buttons_save_what_is_shown(host, monkeypatch):
     assert feed.dirty == len(host.saved) == len(host.status) == 8
 
 
-def test_only_a_change_of_the_lettered_rings_redraws(host):
+def test_only_a_change_of_the_rings_redraws(host):
     feed = host._overlay_feed = Feed()
-    host.overlay_set_lettered([(1, 2)])
-    host.overlay_set_lettered([(1, 2)])
-    host.overlay_set_lettered([])
-    assert feed.dirty == 2
+    host.overlay_set_rings([(1, 2)])
+    host.overlay_set_rings([(1, 2)])
+    host.overlay_set_rings([], [(1, 2)])
+    host.overlay_set_rings([])
+    assert feed.dirty == 3
+
+
+def test_a_ring_without_a_letter_always_shows_the_loss(host):
+    analysed(host.game.root, (), [("G3", 0.0, 400), ("A2", 6.0, 3)])
+    host.overlay_set_rings([], [(7, 0)])
+    marks = host._overlay_marks(host.game.root, host.grid())
+    assert [(m.row, m.col, m.text) for m in marks] == [(6, 6, "0"), (7, 0, "-6.0")]
 
 
 def test_without_the_window_support_the_watcher_reads_the_board_directly(host, monkeypatch):

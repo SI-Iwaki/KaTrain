@@ -292,11 +292,14 @@ def test_candidates_option_is_wired_into_settings_gui_translations_config_and_ma
     kv = open(os.path.join(root, "popups.kv"), encoding="utf-8").read()
     assert 'input_property: "board_watch/highlight_candidates"' in kv
     assert 'i18n._("board_watch:highlight_candidates")' in kv
+    assert 'input_property: "board_watch/highlight_letters"' in kv
     for locale in ("jp", "en"):
         po = open(os.path.join(root, "i18n", "locales", locale, "LC_MESSAGES", "katrain.po"), encoding="utf-8").read()
         assert 'msgid "board_watch:highlight_candidates"' in po, locale
+        assert 'msgid "board_watch:highlight_letters"' in po, locale
     pkg = json.load(open(os.path.join(root, "config.json"), encoding="utf-8"))["board_watch"]
     assert pkg["highlight_candidates"] is False and pkg["candidate_swap"] is True
+    assert pkg["highlight_letters"] is False
     assert pkg["candidates_max_loss"] == 2.0
     main = open(os.path.join(root, "__main__.py"), encoding="utf-8").read()
     assert "def _do_board_watch_swap(" in main and '"board-watch-swap"' in main
@@ -412,6 +415,17 @@ def test_main_state_offers_swap_moves_only_for_an_ai_move_with_the_option_on():
     assert state_fn(human).swap_moves == ()
 
 
+@pytest.mark.parametrize(
+    "text, decision, shape",
+    [("", True, ""), ("罠感", True, "=double"), ("全", True, ""), ("最", False, None), ("最人", False, "=dotted")]
+    + [("人", False, "=dotted"), ("感", False, ""), ("全", False, "")],
+)
+def test_mark_shape(text, decision, shape):
+    from katrain.core.move_candidates import mark_shape
+
+    assert mark_shape(text, decision) == shape
+
+
 def test_main_marks_add_thin_rings_with_glyphs_for_the_other_candidates():
     from types import SimpleNamespace
 
@@ -441,6 +455,15 @@ def test_main_marks_add_thin_rings_with_glyphs_for_the_other_candidates():
     assert marks == [(*point, "罠", True, red), (*f6, "最", False, cyan), (*d4, "感", False, cyan)]
     assert node.watch_swap_auto == {"F6", "D4"}
     assert any("候補" in m for m in app.logs)  # 対局ログに1行
+    # 重ね描きの「候補」が出ていれば字の代わりに輪の形。最善手は塗りで分かるので輪なし、差し替えは今までどおり
+    from katrain.core.screen_marker import RING_DOUBLE
+
+    shapes, lettered, ringed = {**ON, "overlay": "on", "overlay_layers": ["moves"]}, [], []
+    marks = marks_fn(app, shapes, reader, at("G7"), point, red, lettered, ringed)
+    assert marks == [(*point, RING_DOUBLE, True, red), (*d4, "", False, cyan)]
+    assert lettered == [] and ringed == [at("G7"), at("D4")] and node.watch_swap_auto == {"F6", "D4"}
+    for letters in ({**shapes, "highlight_letters": True}, {**shapes, "overlay_layers": ["dead"]}, {**shapes, "overlay": "off"}):
+        assert [m[3] for m in marks_fn(app, letters, reader, at("G7"), point, red)] == ["罠", "最", "感"]
     # OFF・人間側の手・輪の指す手が最終手でない → 決定手の輪だけ（今までと同じ）
     assert marks_fn(_FakeApp(game, {}), {}, reader, at("G7"), point, red) == [(*point, "", True, red)]
     human = _FakeApp(game, ON)

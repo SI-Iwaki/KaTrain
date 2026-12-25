@@ -478,6 +478,9 @@ msgstr "難易度"
 msgid "board_watch:highlight_candidates"
 msgstr "候補"
 
+msgid "board_watch:highlight_letters"
+msgstr "字"
+
 msgid "default"
 msgstr "デフォルト"
 

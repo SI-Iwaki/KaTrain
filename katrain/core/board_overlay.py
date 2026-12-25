@@ -30,12 +30,12 @@ DEAD_MIN = 0.3
 MAX_CANDIDATES = 4
 MAX_LOSS = 2.5  # 目。これより損な候補手は描かない（最善手と決定手は除く）
 DEAD_RATIO = 0.5  # ×の一辺 ÷ セル幅（ownership が 1 のとき）
-MOVE_RATIO = 0.88  # 丸の直径 ÷ セル幅（隣の交点に掛からない）
+MOVE_RATIO = 0.8  # 丸の直径 ÷ セル幅（隣の交点にも、外側の輪にも掛からない）
 TEXT_RATIO = 0.42
 AREA_COLORS = {"B": (0, 0, 0, 70), "W": (255, 255, 255, 105)}  # マス全体を薄く塗る。盤の線と石は透けて見える
 DEAD_COLOR = (225, 40, 40)
-BEST_ALPHA = 235  # 最善手だけ評価の色で塗りつぶす
-MOVE_FILL = (255, 255, 255, 170)  # ほかの候補手は淡い白の地に評価の色の輪
+BEST_ALPHA = 150  # 最善手だけ評価の色で塗りつぶす（盤の線が透ける濃さ）
+MOVE_FILL = (255, 255, 255, 120)  # ほかの候補手は淡い白の地に評価の色の輪
 SUPERSAMPLE = 8
 
 MISS_GRACE_SEC = 0.7  # 盤を読めない・一致しない状態がこれだけ続いたら消す（石が動く間のちらつき防止）
@@ -59,6 +59,11 @@ def visible_layers(cfg):
     """今描く種類。非表示なら空"""
     on, layers = overlay_state(cfg)
     return layers if on else ()
+
+
+def ring_shapes_enabled(cfg):
+    """輪の役割を字でなく形で示すか。最善手の塗りと損失の数字が見えていて、設定 highlight_letters が OFF のとき"""
+    return not (cfg or {}).get("highlight_letters") and LAYER_MOVES in visible_layers(cfg)
 
 
 def toggle_layer(visible, layer):
@@ -114,7 +119,7 @@ def overlay_marks(
     grid: 観測した盤（"." / "B" / "W"）。ownership: 上の行から並んだ size² 個の値（黒の地が正）or None。
     candidates: Candidate の列（最善から順）。color_fn(loss) -> RGB。
     plain_points: 字のある輪が出ている点＝数字を省く。no_dead_points: 死に石の印を付けない点。
-    keep: 手数・損失・探索数の条件から外れても描く点（AI の決定手）。layers: 描く種類（LAYER_*）
+    keep: 手数・損失・探索数の条件から外れても描く点（AI の決定手と輪の出ている点）。layers: 描く種類（LAYER_*）
     """
     size = len(grid)
     moves = {}

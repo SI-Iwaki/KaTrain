@@ -1905,6 +1905,7 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
         point = reader.screen_point(*move) if (move is not None and reader is not None) else None
         marker = getattr(self, "_board_watch_marker", None)
         lettered = []  # 字のある輪が出る交点＝重ね描きは数字を省く
+        ringed = []  # 字のない候補の輪が出る交点＝重ね描きは数字を必ず出す
         if marker is not None:
             color = ring_color(cfg.get("highlight_color"))  # None ＝設定「表示しない」
             if color is not None and cfg.get("highlight_difficulty"):
@@ -1915,22 +1916,24 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
             if point is None or color is None:
                 marker.hide()
             else:
-                marker.show(self._board_watch_marks(cfg, reader, move, point, color, lettered))
-        self.overlay_set_lettered(lettered)
+                marker.show(self._board_watch_marks(cfg, reader, move, point, color, lettered, ringed))
+        self.overlay_set_rings(lettered, ringed)
         parker = getattr(self, "_board_watch_cursor", None)
         if parker is not None:
             parker.park(move, point, enabled=bool(cfg.get("move_cursor", False)))
 
-    def _board_watch_marks(self, cfg, reader, move, point, color, lettered=None):
+    def _board_watch_marks(self, cfg, reader, move, point, color, lettered=None, ringed=None):
         """輪の一覧 [(x, y, セル幅, 字, 太い輪か, 色)]。先頭が決定手（今までの輪）。
 
         候補の表示（設定 highlight_candidates・spec 追記15）が ON で、輪の指す手が AI の最終手なら、最善手（最）・
         第一感（感）・人間らしい手（人・第一感と違うときだけ）を細い輪で足し、決定手が罠なら「罠」と書く。
         同じ点の役割は1つの輪にまとめる。ほかの候補は難易度で塗り分けず設定色のまま。
-        lettered（リスト）を渡すと、字を書いた輪の交点を足す。
+        重ね描きの「候補」が出ていて設定 highlight_letters が OFF なら、字の代わりに輪の形で示す（spec 追記20）。
+        lettered / ringed（リスト）を渡すと、字を書いた輪 / 字のない輪の交点を足す。
         """
+        from katrain.core.board_overlay import ring_shapes_enabled
         from katrain.core.board_watch import ring_candidates_enabled
-        from katrain.core.move_candidates import CANDIDATE_MAX_LOSS, current_move_marks
+        from katrain.core.move_candidates import CANDIDATE_MAX_LOSS, current_move_marks, mark_shape
         from katrain.core.screen_marker import ring_color
 
         decision_only = [(*point, "", True, color)]
@@ -1948,13 +1951,18 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
         if not marks:
             return decision_only
         base = ring_color(cfg.get("highlight_color"))
-        out = []
+        out, shapes = [], ring_shapes_enabled(cfg)
         for (i, j), text, decision in marks:
+            if shapes:
+                text = mark_shape(text, decision)
+                if text is None:
+                    continue
             at = point if decision else reader.screen_point(i, j)
             if at is not None:
                 out.append((*at, text, decision, color if decision else base))
-                if text and lettered is not None:
-                    lettered.append((i, j))
+                points = ringed if shapes else lettered if text else None
+                if points is not None:
+                    points.append((i, j))
         return out or decision_only
 
     def _board_watch_highlight_refresh(self):

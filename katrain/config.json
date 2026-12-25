@@ -112,6 +112,7 @@
         "move_cursor": false,
         "highlight_difficulty": false,
         "highlight_candidates": false,
+        "highlight_letters": false,
         "candidate_swap": true,
         "candidates_max_loss": 2.0,
         "spectate_hotkey": "ctrl+alt+w",

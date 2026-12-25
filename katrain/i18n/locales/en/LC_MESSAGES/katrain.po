@@ -729,6 +729,9 @@ msgstr "difficulty"
 msgid "board_watch:highlight_candidates"
 msgstr "more"
 
+msgid "board_watch:highlight_letters"
+msgstr "text"
+
 msgid "default"
 msgstr "default"
 

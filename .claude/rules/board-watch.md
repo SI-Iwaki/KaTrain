@@ -77,6 +77,7 @@ BlueStacks の縦画面の野狐囲碁。盤は木目盤経路（格子線検出
 設定画面の輪の行の「候補」チェック（`board_watch.highlight_candidates`・既定 OFF）で、決定手の太い輪に加えて細い輪＋輪の内側の字を出す。字は 最＝KataGo の最善手／感＝第一感（humanSL 9段の確率最大・悪手でもそのまま）／人＝悪手でない中で 9段の確率最大（第一感の損失が 2 目を超える・KataGo が読んでいない、のときだけ別の点に出る）／全＝最善手と第一感が同じ点／罠＝決定手が罠。同じ点の役割は 1 つの輪にまとめる（1 点に最大 2 字・輪は最大 4 つ）。表示した候補をアプリで打つと KaTrain の決定手をその手に差し替える（`board_watch.candidate_swap`・既定 ON）。候補以外の点は従来どおり警告。
 
 - ファイル: 判定 `katrain/core/move_candidates.py`（`candidate_roles` / `candidate_marks` / `ring_roles_of` / `swap_targets`）、描画 `screen_marker.py`（`mark_bgra`・`MarkerSet`）、差し替えの判定 `board_watch.swap_candidate`（verdict `swap`）と `BoardWatcher._on_swap_verdict` / `_resolve_swap`、本体 `__main__._board_watch_marks` / `_do_board_watch_swap`、盤の置き換え `Game.replace_last_move`
+- 重ね描きの「候補」が出ていて `highlight_letters`（false・設定画面の「字」）が OFF なら、字の代わりに輪の形と損失の数字で示す（`move_candidates.mark_shape`・`board_overlay.ring_shapes_enabled`・spec 追記20）。最善手は重ね描きの塗りで分かるので輪を出さない
 - 設定キー: `highlight_candidates`（false）／`candidate_swap`（true）／`candidates_max_loss`（2.0＝「悪手でない」の上限・目。GUI なし）
 - 罠の記録は戦略の `ring_decision` → 着手ノードの `ai_decision`（`generate_ai_move`）。難解 / 難解＋と擬態が書く
 
@@ -90,7 +91,7 @@ BlueStacks の縦画面の野狐囲碁。盤は木目盤経路（格子線検出
 - **差し替えの反映待ちを手数で見ない** — 差し替えは手数が変わらない。最終手が差し替え先になったかで見る（`_resolve_swap`）
 - **`swap_candidate` から「相手の 1 手つき」の分岐を外さない** — 早碁では確定前に相手の石が載り、外すと mismatch から戻れない
 - **差し替えで最終手のノードを分岐として残さない** — `children[0]` を辿る集計・保存が打たれなかった手へ進む。親から外す
-- **設定画面の輪の行にコントロールを足したら実際に起動して撮る** — `python tools/manual_screenshots.py --out <dir> --groups settings`。4 つ目でラベルが 2 行に折れた
+- **設定画面の輪の行にコントロールを足したら実際に起動して撮る** — `python tools/manual_screenshots.py --out <dir> --groups settings`。4 つ目と 5 つ目でラベルが 2 行に折れた
 
 ## 混んだ盤の格子線検出（spec 追記16・2026-11-20）
 

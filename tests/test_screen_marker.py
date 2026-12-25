@@ -70,7 +70,7 @@ def test_ring_geometry_centers_the_window_on_the_point():
 
 def test_ring_geometry_has_a_floor_for_tiny_cells():
     _left, _top, size, thickness = ring_geometry(0, 0, 2)
-    assert size == 8 and thickness == 3
+    assert size == 8 and thickness == 2
 
 
 win_only = pytest.mark.skipif(sys.platform != "win32", reason="Win32 の窓を実際に作るテスト")
@@ -209,6 +209,23 @@ def test_glyph_layout_keeps_every_glyph_inside_the_window():
             for cx, cy in centers:
                 assert height / 2 <= cx <= size - height / 2 and height / 2 <= cy <= size - height / 2
     assert glyph_layout(1, 38)[0] > glyph_layout(2, 38)[0] >= 15  # 19路相当（38px）の2字でも 15px 以上
+
+
+def test_ring_shapes():
+    """二重の輪は中央を空けたまま内側に線が増え、点線の輪はすき間が空く"""
+    from PIL import Image
+
+    from katrain.core.screen_marker import RING_DOTTED, RING_DOUBLE, mark_bgra
+
+    for size in (18, 38, 61):
+        thickness = ring_geometry(0, 0, size)[3]
+        alphas = {
+            shape: Image.frombytes("RGBA", (size, size), mark_bgra(size, thickness, (255, 0, 0), shape)).getchannel("A")
+            for shape in ("", RING_DOUBLE, RING_DOTTED)
+        }
+        ink = {shape: sum(alpha.tobytes()) for shape, alpha in alphas.items()}
+        assert ink[RING_DOUBLE] > ink[""] * 1.15 and 0.4 < ink[RING_DOTTED] / ink[""] < 0.7
+        assert all(alpha.getpixel((size // 2, size // 2)) == 0 for alpha in alphas.values())
 
 
 def test_thin_ring_geometry_for_the_other_candidates():

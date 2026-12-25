@@ -106,6 +106,21 @@ def candidate_marks(roles, chosen_gtp, trap=False):
     return [(gtp, texts[gtp], gtp == chosen_gtp) for gtp in order]
 
 
+def mark_shape(text, decision):
+    """字の代わりに使う輪の形を返す（純関数・spec 追記20）。None ＝輪を出さない。
+
+    重ね描きの「候補」が出ているときの表示: 最善手は塗りつぶした丸で分かるので輪を足さない。第一感は輪、
+    人間らしい手は点線の輪、罠は二重の輪。決定手の輪は必ず出す（第一感と重なっても形は変えない）。
+    """
+    from katrain.core.screen_marker import RING_DOTTED, RING_DOUBLE
+
+    if decision:
+        return RING_DOUBLE if MARK_TRAP in text else ""
+    if MARK_HUMAN in text:
+        return RING_DOTTED
+    return "" if MARK_INSTINCT in text or MARK_ALL in text else None
+
+
 def decision_is_trap(info):
     """戦略が着手ノードに残した記録（`ai_decision`）から、決定手を罠と表示するかを返す（純関数）。
 

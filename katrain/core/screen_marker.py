@@ -20,7 +20,7 @@ AA レイヤード窓でも 対照 2788 画素 → 除外 0 画素。WS_EX_LAYER
 除外に失敗した環境（Win10 2004 未満）では輪を**出さない**＝監視を壊すより表示を諦める。
 
 輪は複数出せる（`MarkerSet`・spec 追記15）: 決定手の太い輪に加えて、最善手・第一感・人間らしい手を細い輪で出し、
-役割を輪の内側の字で示す（`mark_bgra`。何を出すかは `move_candidates` が決める。ここは字と輪を描くだけ）。
+役割を輪の内側の字か、輪の形（二重・点線）で示す（`mark_bgra`。何を出すかは `move_candidates` が決める。ここは描くだけ）。
 1交点＝1窓で、どの窓も同じくキャプチャから除外する。
 
 座標系は `tsumego_capture.find_window_rect`（GetWindowRect）と同じ画面座標。窓の生成・描画・破棄は
@@ -78,10 +78,15 @@ def difficulty_ring_color(base_name, kind):
 
 
 RING_DIAMETER_RATIO = 1.0  # 輪の外径 = セル幅（隣の交点に掛からない）
-RING_THICKNESS_RATIO = 0.14  # 線の太さ = 外径 × これ
-RING_THIN_THICKNESS_RATIO = 0.07  # 決定手以外の候補（最善手・第一感など）の細い輪（spec 追記15）
-RING_MIN_THICKNESS = 3
+RING_THICKNESS_RATIO = 0.09  # 線の太さ = 外径 × これ
+RING_THIN_THICKNESS_RATIO = 0.05  # 決定手以外の候補（最善手・第一感など）の細い輪（spec 追記15）
+RING_MIN_THICKNESS = 2
 RING_MIN_SIZE = 8
+# 字の代わりに輪の形で役割を示す（spec 追記20）。show の text / mark_bgra の text に渡す
+RING_DOUBLE = "=double"
+RING_DOTTED = "=dotted"
+RING_INNER_RATIO = 0.74  # 二重の輪の内側の輪の外径 ÷ 外側の外径
+RING_DOTS = 10  # 点線の輪の点の数
 RING_SUPERSAMPLE = 8  # アンチエイリアス: この倍率で描いて面積平均で縮小する（縁は 64 段階）
 
 WDA_EXCLUDEFROMCAPTURE = 0x11
@@ -101,10 +106,11 @@ def ring_color(name):
     return RING_COLORS.get(name, RING_COLORS[RING_COLOR_DEFAULT])
 
 
-def ring_bgra(size, thickness, rgb):
+def ring_bgra(size, thickness, rgb, shape=""):
     """輪を size×size の 32bit 事前乗算 BGRA（UpdateLayeredWindow が読む形式）で描いて bytes で返す（純関数）。
 
     輪の外側・内側は透明、線の中は不透明、縁は縮小で中間の透明度＝アンチエイリアス。
+    shape: RING_DOUBLE ＝内側に細い輪を足す、RING_DOTTED ＝点線にする。
     """
     from PIL import Image, ImageChops, ImageDraw
 
@@ -115,6 +121,15 @@ def ring_bgra(size, thickness, rgb):
     draw.ellipse((0, 0, big - 1, big - 1), fill=255)
     inset = thickness * ss
     draw.ellipse((inset, inset, big - 1 - inset, big - 1 - inset), fill=0)
+    if shape == RING_DOUBLE:
+        inset = round(big * (1 - RING_INNER_RATIO) / 2)
+        draw.ellipse((inset, inset, big - 1 - inset, big - 1 - inset), fill=255)
+        inset += max(1, thickness // 2) * ss
+        draw.ellipse((inset, inset, big - 1 - inset, big - 1 - inset), fill=0)
+    elif shape == RING_DOTTED:
+        step = 360 / RING_DOTS
+        for i in range(RING_DOTS):  # すき間は輪の外まで切り取る
+            draw.pieslice((-big, -big, 2 * big, 2 * big), i * step + step * 0.55, (i + 1) * step, fill=0)
     # BOX＝面積平均: 線の内側は正確に 255・外は 0・縁だけ ss² 段階の中間値。LANCZOS は2値マスクで
     # リンギングを起こし内側が 253〜254 になる（実測）＝色の一致判定が揺れるので使わない
     alpha = mask.resize((size, size), Image.BOX)
@@ -173,7 +188,10 @@ def mark_bgra(size, thickness, rgb, text="", font_directory=None):
     """輪＋内側の字を size×size の事前乗算 BGRA で返す（純関数）。字が無ければ `ring_bgra` と同一のバイト列。
 
     フォントが見つからなければ字を省いて輪だけ返す（輪は従来どおり出す）。
+    text が RING_DOUBLE / RING_DOTTED なら、字ではなくその形の輪を描く。
     """
+    if text in (RING_DOUBLE, RING_DOTTED):
+        return ring_bgra(size, thickness, rgb, text)
     ring = ring_bgra(size, thickness, rgb)
     chars = list(text or "")[: max(GLYPH_LAYOUTS)]
     if not chars:
@@ -230,7 +248,7 @@ class ScreenMarker:
 
     # --- 外向き API ---
     def show(self, x, y, cell, text="", thick=True, color=None):
-        """輪を出す／動かす。text は輪の内側に書く字（複数候補の表示）、thick=False は細い輪。
+        """輪を出す／動かす。text は輪の内側に書く字か輪の形（RING_DOUBLE / RING_DOTTED）、thick=False は細い輪。
 
         color を渡すと位置と同時に色も替える（1回の描き直しで済む。別々に替えると一瞬だけ古い位置に新しい色が出る）
         """
