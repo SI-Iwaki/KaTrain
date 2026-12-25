@@ -32,8 +32,9 @@ MAX_LOSS = 2.5  # 目。これより損な候補手は描かない（最善手�
 DEAD_RATIO = 0.5  # ×の一辺 ÷ セル幅（ownership が 1 のとき）
 MOVE_RATIO = 0.8  # 丸の直径 ÷ セル幅（隣の交点にも、外側の輪にも掛からない）
 TEXT_RATIO = 0.42
-AREA_COLORS = {"B": (0, 0, 0, 70), "W": (255, 255, 255, 105)}  # マス全体を薄く塗る。盤の線と石は透けて見える
+AREA_COLORS = {"B": (0, 0, 0, 42), "W": (255, 255, 255, 68)}  # マス全体を薄く塗る。盤の線と石は透けて見える
 DEAD_COLOR = (225, 40, 40)
+DEAD_ALPHA = 160  # ×の濃さ（白い縁も同じ）。石の色が透ける
 BEST_ALPHA = 150  # 最善手だけ評価の色で塗りつぶす（盤の線が透ける濃さ）
 MOVE_FILL = (255, 255, 255, 120)  # ほかの候補手は淡い白の地に評価の色の輪
 SUPERSAMPLE = 8
@@ -278,6 +279,7 @@ def _sprite(sprite):
             layer = Image.new("RGBA", (size, size), (*color, 0))
             layer.putalpha(cross(width))
             img = Image.alpha_composite(img, layer)
+        img.putalpha(img.getchannel("A").point(lambda a: round(a * DEAD_ALPHA / 255)))
         return _premultiplied(img)
     if sprite.best:
         img = Image.new("RGBA", (size, size), (*sprite.color, 0))

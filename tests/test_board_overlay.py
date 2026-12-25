@@ -7,6 +7,8 @@ from katrain.core.board_overlay import (
     LAYER_AREA,
     LAYER_DEAD,
     LAYER_MOVES,
+    AREA_COLORS,
+    DEAD_ALPHA,
     MAX_CANDIDATES,
     OVERLAY_LAYERS,
     REDRAW_MIN_SEC,
@@ -113,7 +115,7 @@ def test_marks_are_drawn_on_their_own_intersection():
     grid = points()
     marks = [AreaMark(1, 7, "B", 1.0, False), MoveMark(6, 2, "", RED, False)]
     picture = place_marks(marks, grid, 40)
-    assert pixel(picture, *grid[1][7]) == (0, 0, 0, 70)
+    assert pixel(picture, *grid[1][7]) == AREA_COLORS["B"]
     x, y = grid[6][2]
     red = pixel(picture, x - 16, y)  # 最善手でない丸は、輪だけが評価の色
     assert red[0] > 150 and red[1:3] == (0, 0)
@@ -145,7 +147,7 @@ def test_territory_tiles_leave_no_gap_and_no_overlap():
         height = max(y + t.height for _x, y, t in picture.items) - min(y for _x, y, _t in picture.items)
         assert sum(t.width * t.height for _x, _y, t in picture.items) == width * height
         alpha = Image.frombytes("RGBA", (picture.width, picture.height), render_bgra(picture)).getchannel("A")
-        assert alpha.histogram()[105] == width * height
+        assert alpha.histogram()[AREA_COLORS["W"][3]] == width * height
 
 
 def test_dead_stone_cross_is_red_in_the_middle_only():
@@ -153,7 +155,7 @@ def test_dead_stone_cross_is_red_in_the_middle_only():
     picture = place_marks([AreaMark(1, 7, "B", 1.0, True)], grid, 40)
     x, y = grid[1][7]
     red = pixel(picture, x, y)
-    assert red[0] > 200 and red[1] < 80
+    assert red[3] == DEAD_ALPHA and red[0] > 0.8 * DEAD_ALPHA and red[1] < 0.3 * DEAD_ALPHA  # 事前乗算
     assert pixel(picture, x - 9, y)[3] == 0  # ×の腕の間は石が見える
 
 
