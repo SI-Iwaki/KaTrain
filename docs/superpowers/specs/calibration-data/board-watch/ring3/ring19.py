@@ -5,7 +5,7 @@ def one(f):
     out=[];score={};head='';route=None;ply=0;n19=False
     for l in open(f,encoding='utf-8',errors='replace'):
         if l.startswith('Sending') or l.startswith('['+'0'): 
-            if '"boardXSize": 19' in l: n19=True
+            if '"boardXSize": 19' in l and re.search(r'"priority": 1\d{3}[,}]',l): n19=True
             continue
         m=re.match(r'\[Enigma19PlusStrategy\] Score (\S+): .*?own_hp=([\d.]+)',l)
         if m: score[m[1]]=float(m[2]); continue
