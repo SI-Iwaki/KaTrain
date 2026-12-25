@@ -194,6 +194,9 @@ def test_a_ring_without_a_letter_always_shows_the_loss(host):
     host.overlay_set_rings([], [(7, 0)])
     marks = host._overlay_marks(host.game.root, host.grid())
     assert [(m.row, m.col, m.text) for m in marks] == [(6, 6, "0"), (7, 0, "-6.0")]
+    assert [m.ringed for m in marks] == [False, True]
+    host.overlay_set_rings([(7, 0)], [(7, 0)])  # 字のある輪は、条件から外れた手を描かない
+    assert len(host._overlay_marks(host.game.root, host.grid())) == 1
 
 
 def test_without_the_window_support_the_watcher_reads_the_board_directly(host, monkeypatch):

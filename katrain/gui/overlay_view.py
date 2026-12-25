@@ -19,7 +19,7 @@ class BoardOverlayMixin:
 
     _overlay_feed = None
     _overlay_lettered = frozenset()  # 字のある輪が出ている交点 (行, 列)
-    _overlay_ringed = frozenset()  # 字のない輪が出ている交点。損失の数字を必ず出す
+    _overlay_ringed = frozenset()  # 輪が出ている交点（字の有無を問わない）。字が無ければ損失の数字を必ず出す
 
     # --- 切り替え（Kivy スレッド） ---
     def overlay_load_mode(self):
@@ -141,6 +141,7 @@ class BoardOverlayMixin:
             trainer.get("low_visits", 25),
             self._overlay_lettered,
             fresh,
-            self._overlay_ringed | ({cell(ahead)} if ahead else set()),
+            (self._overlay_ringed - self._overlay_lettered) | ({cell(ahead)} if ahead else set()),
             layers,
+            self._overlay_ringed,
         )

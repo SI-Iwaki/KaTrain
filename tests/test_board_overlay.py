@@ -123,6 +123,27 @@ def test_marks_are_drawn_on_their_own_intersection():
     assert picture.left <= 100 - 20 and picture.top <= 200 - 20  # 端の交点の印が切れない
 
 
+def test_moves_share_the_exact_center_with_the_ring():
+    from katrain.core.screen_marker import ring_geometry
+
+    for cell in (18.3, 30.7, 38.0, 41.26, 55.5, 61.5):
+        for shift in (0.0, 0.3, 0.5, 0.8):
+            grid = [[(100 + shift + col * cell, 50 + shift + row * cell) for col in range(SIZE)] for row in range(SIZE)]
+            picture = place_marks([MoveMark(6, 2, "0", RED, False)], grid, cell)
+            (x, y, sprite), (left, top, size, _t) = picture.items[0], ring_geometry(*grid[6][2], cell)
+            assert 2 * (picture.left + x) + sprite.size == 2 * left + size
+            assert 2 * (picture.top + y) + sprite.size == 2 * top + size
+            assert sprite.size < size
+
+
+def test_a_move_under_a_ring_has_no_edge_of_its_own():
+    grid = points()
+    marks = overlay_marks(board(), None, [Candidate(6, 2, 2.0, 99, False)], color, rings={(6, 2)})
+    assert marks == [MoveMark(6, 2, "-2.0", RED, False, True)]
+    r, g, b, a = pixel(place_marks(marks, grid, 40), grid[6][2][0] - 14, grid[6][2][1])
+    assert r == g == b == a > 0
+
+
 def test_every_sprite_stays_inside_the_window_and_its_cell():
     marks = [
         MoveMark(row, col, "-9.9", RED, True) if (row + col) % 2 else AreaMark(row, col, "W", 1.0, True)

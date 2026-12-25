@@ -1905,7 +1905,7 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
         point = reader.screen_point(*move) if (move is not None and reader is not None) else None
         marker = getattr(self, "_board_watch_marker", None)
         lettered = []  # 字のある輪が出る交点＝重ね描きは数字を省く
-        ringed = []  # 字のない候補の輪が出る交点＝重ね描きは数字を必ず出す
+        ringed = []  # 輪が出る交点＝重ね描きは丸の縁を省き、字が無ければ数字を必ず出す
         if marker is not None:
             color = ring_color(cfg.get("highlight_color"))  # None ＝設定「表示しない」
             if color is not None and cfg.get("highlight_difficulty"):
@@ -1917,6 +1917,7 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
                 marker.hide()
             else:
                 marker.show(self._board_watch_marks(cfg, reader, move, point, color, lettered, ringed))
+                ringed = ringed or [tuple(move)]  # 決定手の輪だけのとき
         self.overlay_set_rings(lettered, ringed)
         parker = getattr(self, "_board_watch_cursor", None)
         if parker is not None:
@@ -1929,7 +1930,7 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
         第一感（感）・人間らしい手（人・第一感と違うときだけ）を細い輪で足し、決定手が罠なら「罠」と書く。
         同じ点の役割は1つの輪にまとめる。ほかの候補は難易度で塗り分けず設定色のまま。
         重ね描きの「候補」が出ていて設定 highlight_letters が OFF なら、字の代わりに輪の形で示す（spec 追記20）。
-        lettered / ringed（リスト）を渡すと、字を書いた輪 / 字のない輪の交点を足す。
+        lettered / ringed（リスト）を渡すと、字を書いた輪 / 候補の表示で出したすべての輪の交点を足す。
         """
         from katrain.core.board_overlay import ring_shapes_enabled
         from katrain.core.board_watch import ring_candidates_enabled
@@ -1960,9 +1961,10 @@ class KaTrainGui(CompactViewMixin, BoardOverlayMixin, Screen, KaTrainBase):
             at = point if decision else reader.screen_point(i, j)
             if at is not None:
                 out.append((*at, text, decision, color if decision else base))
-                points = ringed if shapes else lettered if text else None
-                if points is not None:
-                    points.append((i, j))
+                if ringed is not None:
+                    ringed.append((i, j))
+                if text and not shapes and lettered is not None:
+                    lettered.append((i, j))
         return out or decision_only
 
     def _board_watch_highlight_refresh(self):

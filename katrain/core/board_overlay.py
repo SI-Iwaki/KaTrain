@@ -16,7 +16,7 @@ import os
 import time
 from typing import NamedTuple, Optional
 
-from katrain.core.screen_marker import _MARKERS, ScreenMarker, _update_layered, load_font
+from katrain.core.screen_marker import _MARKERS, ScreenMarker, _update_layered, load_font, ring_geometry
 
 OVERLAY_OFF, OVERLAY_ON = "off", "on"
 LAYER_AREA, LAYER_DEAD, LAYER_MOVES = "territory", "dead", "moves"
@@ -95,6 +95,7 @@ class MoveMark(NamedTuple):
     text: str
     color: tuple
     best: bool
+    ringed: bool = False  # 着手表示の輪が同じ点に出ている＝丸の縁を描かない（輪が二重に見える）
 
 
 def loss_text(loss):
@@ -114,13 +115,15 @@ def overlay_marks(
     no_dead_points=(),
     keep=(),
     layers=OVERLAY_LAYERS,
+    rings=(),
 ):
     """描く印の一覧。
 
     grid: 観測した盤（"." / "B" / "W"）。ownership: 上の行から並んだ size² 個の値（黒の地が正）or None。
     candidates: Candidate の列（最善から順）。color_fn(loss) -> RGB。
     plain_points: 字のある輪が出ている点＝数字を省く。no_dead_points: 死に石の印を付けない点。
-    keep: 手数・損失・探索数の条件から外れても描く点（AI の決定手と輪の出ている点）。layers: 描く種類（LAYER_*）
+    keep: 手数・損失・探索数の条件から外れても描く点（AI の決定手と輪の出ている点）。layers: 描く種類（LAYER_*）。
+    rings: 着手表示の輪が出ている点
     """
     size = len(grid)
     moves = {}
@@ -131,7 +134,8 @@ def overlay_marks(
             if len(moves) >= MAX_CANDIDATES or c.visits < min_visits or c.loss > MAX_LOSS:
                 continue
         text = "" if (c.row, c.col) in plain_points else loss_text(c.loss)
-        moves[c.row, c.col] = MoveMark(c.row, c.col, text, tuple(color_fn(max(0.0, c.loss))), c.best)
+        ringed = (c.row, c.col) in rings
+        moves[c.row, c.col] = MoveMark(c.row, c.col, text, tuple(color_fn(max(0.0, c.loss))), c.best, ringed)
     marks = []
     if ownership is not None and len(ownership) == size * size:
         for row in range(size):
@@ -157,6 +161,7 @@ class Sprite(NamedTuple):
     color: tuple
     text: Optional[str]  # None ＝×、文字列 ＝丸
     best: bool = False
+    edge: bool = True  # 評価の色の縁
 
     @property
     def width(self):
@@ -207,7 +212,12 @@ def place_marks(marks, points, cell):
         if isinstance(mark, AreaMark):
             sprite = Sprite(max(6, round(cell * DEAD_RATIO * mark.strength**0.5)), DEAD_COLOR, None)
         else:
-            sprite = Sprite(max(8, round(cell * MOVE_RATIO)), mark.color, mark.text, mark.best)
+            # 着手表示の輪と中心を1画素の狂いもなくそろえる: 輪の窓の位置を基準にし、大きさの偶奇も合わせる
+            ring_left, ring_top, ring_size, _thickness = ring_geometry(x, y, cell)
+            inset = max(0, round((ring_size - cell * MOVE_RATIO) / 2))
+            sprite = Sprite(ring_size - 2 * inset, mark.color, mark.text, mark.best, not mark.ringed)
+            items.append((ring_left + inset - left, ring_top + inset - top, sprite))
+            continue
         items.append((round(x - left - sprite.size / 2), round(y - top - sprite.size / 2), sprite))
     return Picture(left, top, right - left, bottom - top, tuple(items))
 
@@ -286,7 +296,7 @@ def _sprite(sprite):
         img.putalpha(disc(0).point(lambda a: round(a * BEST_ALPHA / 255)))
     else:
         img = Image.new("RGBA", (size, size), (*sprite.color, 255))
-        img.paste(MOVE_FILL, (0, 0), disc(max(2, round(size * 0.08))))
+        img.paste(MOVE_FILL, (0, 0), disc(max(2, round(size * 0.08)) if sprite.edge else 0))
         img.putalpha(ImageChops.multiply(img.getchannel("A"), disc(0)))
     if sprite.text:
         img = _with_text(img, sprite.text, sprite.best)
