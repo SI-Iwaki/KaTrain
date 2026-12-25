@@ -142,7 +142,7 @@
 | `2026-11-15-spectate-watch-design.md` | 🟢 実装済み。観戦モード（トグル `ctrl+alt+w`）: 黒白とも画面から来る対局を取り込んで分析するだけ。`board_spectate.py` / `screen_ocr.py`。野狐は窓タイトルと文字認識でルール・コミ・アゲハマを読む。アゲハマのコミ換算は KataGo で検証済み（§5.4） |
 | `2026-12-22-compact-window-design.md` | 🟢 実装済み（実対局の指摘を 2026-12-23 に修正・修正後の実対局は未確認）。小窓（`ctrl+alt+s`・`--compact` 起動）: KaTrain の窓を「グラフ＋レポート」か「盤」だけの小さい表示に切り替え、対局アプリの横へ自動配置。2026-12-24 にルールとコミの行（§7・野狐のコミの調査も）。`compact_window.py` / `compact_view.py` / `compact_panel.py`。続きは重ね描き（次の行） |
 | `2026-12-22-board-overlay-design.md` | 🟢 実装済み（既定 OFF・実対局は未確認）。重ね描き（`ctrl+alt+e`）: 対局アプリの盤の真上に、地の見込み・死にそうな石・候補手の損失を描く。2026-12-24 に描き方を薄くし、種類ごとの ON/OFF にした（§6）。アプリに出ている盤と一致する局面だけを描く。`board_overlay.py` / `overlay_view.py` |
-| `2026-12-25-move-classification-design.md` | 📝 レビュー済み・Phase 0 の結果待ち。輪の色を「速着手（緑）・長考手（赤）」に作り直す（主な対象は難解＋19路・問い合わせは足さない）。研究手（青）は実戦で 1 局 0.4〜0.6 手しか無く見送りの見込み。下調べは `calibration-data/board-watch/ring3/`、計画は `../plans/2026-12-25-move-classification-phase0.md` |
+| `2026-12-25-move-classification-design.md` | 📝 レビュー済み・Phase 0 はユーザーの確認待ち（赤は検証側で合格・19路の配分も合格）。輪の色を「速着手（緑）・長考手（赤）」に作り直す（主な対象は難解＋19路・問い合わせは足さない）。研究手（青）は実戦で 1 局 0.4〜0.6 手しか無く見送り。下調べは `calibration-data/board-watch/ring3/`、計画は `../plans/2026-12-25-move-classification-phase0.md` |
 
 ---
 

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>この手にかける時間</title>
+<style>
+:root{--bg:#f4f1ea;--fg:#22201c;--sub:#6b655a;--line:#cfc8ba;--on:#2b5c8a;--card:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#1d1c1a;--fg:#ece8df;--sub:#a59e90;--line:#45413a;--on:#6ea8dc;--card:#292725}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 "Yu Gothic UI","Hiragino Sans",sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px}h1{font-size:18px;margin:0 0 4px}p{margin:0 0 10px;color:var(--sub);font-size:14px}
+#top{display:flex;justify-content:space-between;align-items:baseline;margin:8px 0;font-variant-numeric:tabular-nums}
+canvas{width:100%;aspect-ratio:1;display:block;border-radius:4px}
+.row{display:flex;gap:8px;margin-top:12px}button{flex:1;min-height:48px;font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--on);outline-offset:2px}button.on{background:var(--on);border-color:var(--on);color:var(--bg)}button small{display:block;color:inherit;opacity:.7;font-size:12px}
+.nav button{min-height:40px}#out{width:100%;height:84px;margin-top:10px;font:13px/1.4 monospace;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:8px}
+</style></head><body><main>
+<h1>青い輪の手を打つなら、どれくらい考えるのが自然ですか</h1>
+<p>黄色の点が相手の直前の手です。直感で選んでください（キーボードの 1・2・3 でも選べます）。途中で閉じても続きから始められます。</p>
+<div id="top"><b id="pos"></b><span id="info"></span></div><canvas id="cv" width="1140" height="1140"></canvas>
+<div class="row" id="ans"><button data-a="1">速い<small>1</small></button><button data-a="2">普通<small>2</small></button><button data-a="3">長考<small>3</small></button></div>
+<div class="row nav"><button id="prev">前へ</button><button id="next">次へ</button><button id="copy">結果をコピー</button></div>
+<textarea id="out" readonly aria-label="結果"></textarea>
+</main><script>
+const Q=/*DATA*/[],K="ring3-blind19-"+Q.map(q=>q.ply*361+q.mv).join("."),A=(()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return{}}})();
+let k=Math.max(0,Q.findIndex(q=>!A[q.n]));const $=i=>document.getElementById(i),cv=$("cv"),g=cv.getContext("2d"),S=60;
+const xy=p=>[S/2+(p%19)*S,S/2+Math.floor(p/19)*S];
+function draw(){const q=Q[k];g.fillStyle="#dcb468";g.fillRect(0,0,1140,1140);g.strokeStyle="#5b4522";g.lineWidth=2;
+ for(let i=0;i<19;i++){const a=S/2+i*S;g.beginPath();g.moveTo(S/2,a);g.lineTo(1140-S/2,a);g.moveTo(a,S/2);g.lineTo(a,1140-S/2);g.stroke()}
+ g.fillStyle="#5b4522";for(const r of[3,9,15])for(const c of[3,9,15]){const[x,y]=xy(r*19+c);g.beginPath();g.arc(x,y,6,0,7);g.fill()}
+ [...q.b].forEach((v,p)=>{if(v===".")return;const[x,y]=xy(p);g.beginPath();g.arc(x,y,28,0,7);g.fillStyle=v==="X"?"#1b1b1b":"#f7f7f4";g.fill();g.strokeStyle="#1b1b1b";g.lineWidth=1.5;g.stroke()});
+ if(q.last!=null){const[x,y]=xy(q.last);g.beginPath();g.arc(x,y,9,0,7);g.fillStyle="#f0b400";g.fill();g.strokeStyle="#1b1b1b";g.stroke()}
+ const[x,y]=xy(q.mv);g.beginPath();g.arc(x,y,26,0,7);g.lineWidth=8;g.strokeStyle="#1667c0";g.stroke();
+ $("pos").textContent=`${k+1} / ${Q.length}`;$("info").textContent=`${q.c?"白":"黒"}の番・${q.ply}手目　回答済み ${Object.keys(A).length}`;
+ document.querySelectorAll("#ans button").forEach(b=>{const on=A[q.n]===+b.dataset.a;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
+ $("out").value=Q.map(q=>A[q.n]||"-").join("").replace(/(.{10})(?=.)/g,"$1 ")}
+function ans(a){A[Q[k].n]=a;try{localStorage.setItem(K,JSON.stringify(A))}catch(e){}if(k<Q.length-1)k++;draw()}
+document.querySelectorAll("#ans button").forEach(b=>b.onclick=()=>ans(+b.dataset.a));
+$("prev").onclick=()=>{k=Math.max(0,k-1);draw()};$("next").onclick=()=>{k=Math.min(Q.length-1,k+1);draw()};
+$("copy").onclick=async()=>{const t="確認結果: "+$("out").value;try{await navigator.clipboard.writeText(t)}catch(e){$("out").select();document.execCommand("copy")}$("copy").textContent="コピーしました";setTimeout(()=>$("copy").textContent="結果をコピー",1500)};
+addEventListener("keydown",e=>{if("123".includes(e.key))ans(+e.key);else if(e.key==="ArrowLeft")$("prev").click();else if(e.key==="ArrowRight")$("next").click()});draw();
+</script></body></html>
